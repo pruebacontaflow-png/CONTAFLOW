@@ -60,6 +60,10 @@ export default function ExtractosPage() {
       setError(d.error || "Error al importar");
     } else {
       const d = await res.json();
+      const fmt = (n: number) => n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const hojas = (d.hojas || []).map((h: any) => `${h.hoja}: ${h.lineas}`).join(" · ");
+      alert(`Extracto importado: ${d.lineas} movimientos (${hojas}).\nSaldo inicial $ ${fmt(d.saldo_inicial)} · saldo final $ ${fmt(d.saldo_final)}.` +
+        (Math.abs(d.diferencia_saldo) > 0.01 ? `\n\nATENCIÓN: saldo inicial − débitos + créditos no da el saldo final. Diferencia $ ${fmt(d.diferencia_saldo)}. Revisá el saldo inicial cargado.` : `\nLos saldos cuadran.`));
       setShowForm(false);
       router.push(`/extractos/${d.id}`);
     }
@@ -170,17 +174,17 @@ export default function ExtractosPage() {
                 <label style={labelSt}>Archivo CSV o XLSX *</label>
                 <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" style={{ fontSize: "13px", padding: "6px", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", width: "100%", boxSizing: "border-box" }} />
                 <div style={{ fontSize: "11px", color: "#9ca3af", marginTop: "4px" }}>
-                  Columnas esperadas: fecha, descripcion/concepto, debito/credito (o importe con signo), saldo (opcional)
+                  Lee todas las hojas del archivo (por ejemplo una por mes). Columnas: Fecha, Concepto, Débito/Crédito (o Importe), Saldo; y si están, Cód., Detalle, Empresa y Cta. Tango.
                 </div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                 <div>
                   <label style={labelSt}>Saldo inicial</label>
-                  <input type="number" value={saldoInicial} onChange={e => setSaldoInicial(e.target.value)} placeholder="0.00" />
+                  <input type="text" value={saldoInicial} onChange={e => setSaldoInicial(e.target.value)} placeholder="Vacío = se calcula del extracto" />
                 </div>
                 <div>
                   <label style={labelSt}>Saldo final</label>
-                  <input type="number" value={saldoFinal} onChange={e => setSaldoFinal(e.target.value)} placeholder="0.00" />
+                  <input type="text" value={saldoFinal} onChange={e => setSaldoFinal(e.target.value)} placeholder="Vacío = último saldo del extracto" />
                 </div>
               </div>
               <div>

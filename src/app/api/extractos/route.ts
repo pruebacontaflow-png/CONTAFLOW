@@ -4,72 +4,11 @@ import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import * as XLSX from "xlsx";
 import crypto from "crypto";
+import { parseExtracto, normalizeAmount, type LineaExtracto } from "@/lib/extracto-parser";
 
 // ──────────────────────────────────────────────────────────────────
 // Helpers
 // ──────────────────────────────────────────────────────────────────
-
-function normalizeDate(raw: string): string {
-  if (!raw) return "";
-  // DD/MM/YYYY → YYYY-MM-DD
-  const match = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-  if (match) return `${match[3]}-${match[2].padStart(2,"0")}-${match[1].padStart(2,"0")}`;
-  // YYYY-MM-DD already
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0,10);
-  return raw;
-}
-
-function normalizeAmount(val: any): number {
-  if (val === null || val === undefined || val === "") return 0;
-  if (typeof val === "number") return val;
-  // Remove thousand separators (dots) and use period as decimal
-  const str = String(val).replace(/\./g, "").replace(",", ".");
-  const n = parseFloat(str);
-  return isNaN(n) ? 0 : n;
-}
-
-type CsvRow = Record<string, any>;
-
-function detectCol(headers: string[], candidates: string[]): number {
-  for (const h of headers) {
-    const low = h.toLowerCase().trim();
-    if (candidates.some(c => low.includes(c))) return headers.indexOf(h);
-  }
-  return -1;
-}
-
-function parseRows(rows: CsvRow[]): Array<{fecha:string;descripcion:string;referencia:string;debito:number;credito:number;saldo:number}> {
-  if (rows.length === 0) return [];
-  const headers = Object.keys(rows[0]);
-
-  const iDate = detectCol(headers, ["fecha","date","día","dia"]);
-  const iDesc = detectCol(headers, ["descripci","descrip","concepto","detalle","movimiento","transac"]);
-  const iRef  = detectCol(headers, ["ref","comprob","numero","nro","doc"]);
-  const iDeb  = detectCol(headers, ["debito","debe","egreso","cargo","salida","out"]);
-  const iCred = detectCol(headers, ["credito","haber","ingreso","abono","entrada","in"]);
-  const iSald = detectCol(headers, ["saldo","balance"]);
-  const iMov  = detectCol(headers, ["importe","monto","amount"]);
-
-  return rows.map(row => {
-    const vals = Object.values(row);
-    let debito  = iDeb  >= 0 ? normalizeAmount(vals[iDeb])  : 0;
-    let credito = iCred >= 0 ? normalizeAmount(vals[iCred]) : 0;
-    // Single amount column with sign
-    if (iDeb < 0 && iCred < 0 && iMov >= 0) {
-      const v = normalizeAmount(vals[iMov]);
-      if (v < 0) debito = Math.abs(v);
-      else credito = v;
-    }
-    return {
-      fecha:       normalizeDate(String(vals[iDate] ?? "")),
-      descripcion: String(vals[iDesc] ?? ""),
-      referencia:  iRef >= 0 ? String(vals[iRef] ?? "") : "",
-      debito:      Math.abs(debito),
-      credito:     Math.abs(credito),
-      saldo:       iSald >= 0 ? normalizeAmount(vals[iSald]) : 0,
-    };
-  }).filter(r => r.fecha && (r.debito > 0 || r.credito > 0));
-}
 
 // ──────────────────────────────────────────────────────────────────
 // GET — listar extractos
@@ -132,24 +71,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let rows: CsvRow[] = [];
-
+  let lineas: LineaExtracto[] = [];
+  let hojas: { hoja: string; lineas: number }[] = [];
   try {
-    const wb = XLSX.read(buf, { type: "buffer", cellDates: false });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+    ({ lineas, hojas } = parseExtracto(buf));
   } catch {
-    return NextResponse.json({ error: "No se pudo parsear el archivo. Usá formato CSV o XLSX." }, { status: 400 });
+    return NextResponse.json({ error: "No se pudo leer el archivo. Usá formato CSV o XLSX." }, { status: 400 });
   }
-
-  if (rows.length === 0) {
-    return NextResponse.json({ error: "El archivo está vacío o no tiene filas de datos" }, { status: 400 });
-  }
-
-  const lineas = parseRows(rows);
   if (lineas.length === 0) {
-    return NextResponse.json({ error: "No se encontraron movimientos válidos. Verificá que las columnas tengan los encabezados esperados (fecha, descripcion/concepto, debito/credito)." }, { status: 400 });
+    return NextResponse.json({ error: "No se encontraron movimientos. El archivo tiene que tener una fila de encabezados con Fecha y Débito/Crédito (o Importe)." }, { status: 400 });
   }
+  // Orden cronológico (las hojas pueden venir por mes)
+  lineas.sort((a, b) => a.fecha.localeCompare(b.fecha));
 
   // Calcular fechas y totales
   const fechas = lineas.map(l => l.fecha).filter(Boolean).sort();
@@ -158,21 +91,18 @@ export async function POST(req: NextRequest) {
   const totalDeb   = lineas.reduce((s, l) => s + l.debito,  0);
   const totalCred  = lineas.reduce((s, l) => s + l.credito, 0);
 
-  // Guardar mapeo de columnas detectado en la cuenta bancaria (para futuros imports)
-  if (rows.length > 0) {
-    const headers = Object.keys(rows[0]);
-    await db.run(
-      `UPDATE cuentas_bancarias SET config_columnas=? WHERE id=?`,
-      [JSON.stringify(headers), Number(cuentaId)]
-    );
-  }
+  // Saldos: si no se cargan, se calculan desde el extracto (saldo de la primera línea antes del movimiento; saldo de la última)
+  const primera = lineas[0], ultima = lineas[lineas.length - 1];
+  const saldoIni = String(saldoInicial ?? "").trim() !== "" ? normalizeAmount(saldoInicial)
+    : Math.round((primera.saldo + primera.debito - primera.credito) * 100) / 100;
+  const saldoFin = String(saldoFinal ?? "").trim() !== "" ? normalizeAmount(saldoFinal) : ultima.saldo;
 
   // Insertar extracto
   const r = await db.run(
     `INSERT INTO extractos_bancarios (cuenta_bancaria_id,fecha_desde,fecha_hasta,saldo_inicial,saldo_final,total_debitos,total_creditos,cantidad_lineas,nombre_archivo,observaciones,hash_archivo)
      VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
     [Number(cuentaId), fechaDesde, fechaHasta,
-     normalizeAmount(saldoInicial), normalizeAmount(saldoFinal),
+     saldoIni, saldoFin,
      totalDeb, totalCred, lineas.length, file.name, observaciones, hashArchivo]
   );
   const extractoId = Number(r.lastInsertRowid);
@@ -200,12 +130,27 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // La cuenta de Tango del extracto manda sobre la regla automática
+    if (l.cuenta_tango) {
+      const codigo = String(l.cuenta_tango).match(/\d{5,6}/)?.[0];
+      const pc: any = codigo ? await db.get(`SELECT id FROM plan_cuentas WHERE codigo = ?`, [codigo]) : null;
+      if (pc) cuentaContableId = Number(pc.id);
+    }
+
     await db.run(
-      `INSERT INTO extractos_lineas (extracto_id,fecha,descripcion,referencia,debito,credito,saldo,categoria,cuenta_contable_id)
-       VALUES (?,?,?,?,?,?,?,?,?)`,
-      [extractoId, l.fecha, l.descripcion, l.referencia, l.debito, l.credito, l.saldo, categoria, cuentaContableId]
+      `INSERT INTO extractos_lineas (extracto_id,fecha,descripcion,referencia,debito,credito,saldo,categoria,cuenta_contable_id,
+         nro_comprobante,codigo_banco,comentario,linea_negocio,cuenta_tango,tiene_dos_cuentas,origen)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [extractoId, l.fecha, l.descripcion, l.referencia, l.debito, l.credito, l.saldo, categoria, cuentaContableId,
+       l.referencia, l.codigo_banco, l.comentario, l.linea_negocio, l.cuenta_tango,
+       /\d{5}\D+\d{5}/.test(l.cuenta_tango) ? 1 : 0, "importacion"]
     );
   }
 
-  return NextResponse.json({ id: extractoId, lineas: lineas.length }, { status: 201 });
+  // Control: el saldo final calculado tiene que coincidir con el del extracto
+  const saldoCalc = Math.round((saldoIni - totalDeb + totalCred) * 100) / 100;
+  const diferencia = Math.round((saldoFin - saldoCalc) * 100) / 100;
+
+  return NextResponse.json({ id: extractoId, lineas: lineas.length, hojas, desde: fechaDesde, hasta: fechaHasta,
+    saldo_inicial: saldoIni, saldo_final: saldoFin, diferencia_saldo: diferencia }, { status: 201 });
 }
