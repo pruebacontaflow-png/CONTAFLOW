@@ -1,5 +1,21 @@
 # Estado actual de ContaFlow
-*Actualizado: 2026-11-03 — refleja el código real tras las Fases 1-5*
+*Actualizado: 2026-12-09 — sprint etapa 7 completo (Puntos 1–7)*
+
+---
+
+## Tabla de puntos — sprint 20/12
+
+| Punto | Descripción | Estado | Cómo probarlo |
+|-------|-------------|--------|---------------|
+| 1 | Correcciones pendientes (estado "pagada", PDF OP con datos impositivos, Fondo fijo) | ✅ Hecho | Ver checklist-20-12.md ítems 6–8 |
+| 2 | Lote de pagos completo (candidatos, NC, una línea por proveedor, circuito aprobación, ejecutar OPs, archivo banco) | ✅ Hecho (legajo PDF pendiente) | /lote-pagos |
+| 3 | Tesorería: nueva estructura bancos, extractos filtro por mes, conciliación con asiento, docs/conexion-banco.md | ✅ Hecho | /bancos, /extractos |
+| 4 | Dashboard con links a origen, aging CxC/CxP, botón "Agregar al lote" | ✅ Hecho | /dashboard |
+| 5 | Proveedores: maestro rediseñado, NC imputa factura, estado rechazada | ✅ Hecho | /proveedores |
+| 6 | Contabilidad: periodo_contable, Sumas y saldos, Excel retenciones, backup diario doc | ✅ Hecho | /asientos → Retenciones, Sumas y Saldos |
+| 7 | Facturación: recibos de cobro + asiento, tipo de cambio, alerta legales por plazo | ✅ Hecho | /recibos, /tipo-cambio |
+
+---
 
 ---
 
