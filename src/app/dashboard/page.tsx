@@ -4,9 +4,10 @@ import { useEffect, useState, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import {
   TrendingUp, Building2, ArrowUpCircle, ArrowDownCircle,
-  Clock, ChevronDown, ChevronRight,
+  Clock, ChevronDown, ChevronRight, ShoppingCart,
 } from "lucide-react";
 import { formatCurrency, formatDate, getDiasHastaVencimiento, getColorVencimiento } from "@/lib/utils";
+import Link from "next/link";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell, ReferenceLine,
@@ -160,6 +161,7 @@ export default function DashboardPage() {
                 sub="Neto sin IVA · NCs restan"
                 icon={<TrendingUp size={18} />}
                 color="#0F6E56" bg="#e6f4f0"
+                href="/facturas-emitidas"
               />
               <MetricCard
                 label="Ingresos por banco"
@@ -167,6 +169,7 @@ export default function DashboardPage() {
                 sub="Créditos en extracto"
                 icon={<ArrowUpCircle size={18} />}
                 color="#185fa5" bg="#e8f0fa"
+                href="/extractos"
               />
               <MetricCard
                 label="Egresos por banco"
@@ -174,6 +177,7 @@ export default function DashboardPage() {
                 sub="Débitos en extracto"
                 icon={<ArrowDownCircle size={18} />}
                 color="#993C1D" bg="#f9ece7"
+                href="/extractos"
               />
               <MetricCard
                 label="Cobros por vencer (7d)"
@@ -181,6 +185,7 @@ export default function DashboardPage() {
                 sub={formatCurrency(data.cobrosPorVencer7d.total)}
                 icon={<Clock size={18} />}
                 color="#854F0B" bg="#fef3e2"
+                href="/facturas-emitidas?vence=7d"
               />
               <MetricCard
                 label="Saldo total bancario"
@@ -188,12 +193,13 @@ export default function DashboardPage() {
                 sub="Suma cuentas ARS"
                 icon={<Building2 size={18} />}
                 color="#185fa5" bg="#e8f0fa"
+                href="/bancos"
               />
             </div>
 
             {/* ── Saldos por banco e Inversiones ── */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
-              <div style={{ background: 'white', borderRadius: '12px', padding: '18px', border: '0.5px solid rgba(0,0,0,0.10)' }}>
+              <Link href="/bancos" style={{ background: 'white', borderRadius: '12px', padding: '18px', border: '0.5px solid rgba(0,0,0,0.10)', textDecoration: 'none', display: 'block', cursor: 'pointer', transition: 'box-shadow 0.15s' }}>
                 <div style={{ fontSize: '12px', fontWeight: '600', color: '#6b7280', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Saldos por banco
                 </div>
@@ -209,7 +215,7 @@ export default function DashboardPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </Link>
               <div style={{ background: 'white', borderRadius: '12px', padding: '18px', border: '0.5px solid rgba(0,0,0,0.10)' }}>
                 <div style={{ fontSize: '12px', fontWeight: '600', color: '#6b7280', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Inversiones activas
@@ -247,7 +253,7 @@ export default function DashboardPage() {
 
             {/* ── Aging CxP / CxC ── */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
-              <AgingCard titulo="Antigüedad CxP (Pagar)" aging={data.agingCxP} />
+              <AgingCard titulo="Antigüedad CxP (Pagar)" aging={data.agingCxP} tipoCxP />
               <AgingCard titulo="Antigüedad CxC (Cobrar)" aging={data.agingCxC} />
             </div>
 
@@ -261,19 +267,22 @@ export default function DashboardPage() {
 }
 
 // ── MetricCard ───────────────────────────────────────────────────────────────
-function MetricCard({ label, value, sub, icon, color, bg }: {
-  label: string; value: string; sub?: string; icon: React.ReactNode; color: string; bg: string;
+function MetricCard({ label, value, sub, icon, color, bg, href }: {
+  label: string; value: string; sub?: string; icon: React.ReactNode; color: string; bg: string; href?: string;
 }) {
-  return (
-    <div style={{ background: 'white', borderRadius: '12px', padding: '16px', border: '0.5px solid rgba(0,0,0,0.10)' }}>
+  const inner = (
+    <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
         <div style={{ fontSize: '11px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.04em', lineHeight: 1.3 }}>{label}</div>
         <div style={{ background: bg, color, borderRadius: '8px', padding: '5px', display: 'flex', flexShrink: 0 }}>{icon}</div>
       </div>
       <div style={{ fontSize: '18px', fontWeight: '700', color: '#111827' }}>{value}</div>
       {sub && <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '3px' }}>{sub}</div>}
-    </div>
+    </>
   );
+  const baseStyle: React.CSSProperties = { background: 'white', borderRadius: '12px', padding: '16px', border: '0.5px solid rgba(0,0,0,0.10)', display: 'block', textDecoration: 'none' };
+  if (href) return <Link href={href} style={baseStyle}>{inner}</Link>;
+  return <div style={baseStyle}>{inner}</div>;
 }
 
 // ── Flujo de caja bancario ───────────────────────────────────────────────────
@@ -340,14 +349,14 @@ function FlujoContableChart({ data, year }: { data: any[]; year: number }) {
 }
 
 // ── Aging ────────────────────────────────────────────────────────────────────
-function AgingCard({ titulo, aging }: { titulo: string; aging: any }) {
+function AgingCard({ titulo, aging, tipoCxP }: { titulo: string; aging: any; tipoCxP?: boolean }) {
   if (!aging) return null;
   const total = (aging.por_vencer || 0) + (aging.venc_0_30 || 0) + (aging.venc_31_60 || 0) + (aging.venc_mas_60 || 0);
   const rows = [
-    { label: 'Por vencer',      importe: aging.por_vencer || 0, count: aging.cnt_por_vencer || 0, color: '#0F6E56', bg: '#e6f4f0' },
-    { label: 'Vencido 0-30d',   importe: aging.venc_0_30  || 0, count: aging.cnt_0_30       || 0, color: '#854F0B', bg: '#fef3e2' },
-    { label: 'Vencido 31-60d',  importe: aging.venc_31_60 || 0, count: aging.cnt_31_60      || 0, color: '#993C1D', bg: '#f9ece7' },
-    { label: 'Vencido +60d',    importe: aging.venc_mas_60|| 0, count: aging.cnt_mas_60     || 0, color: '#7f1d1d', bg: '#fce7e7' },
+    { label: 'Por vencer',      importe: aging.por_vencer || 0, count: aging.cnt_por_vencer || 0, color: '#0F6E56', bg: '#e6f4f0', href: tipoCxP ? '/facturas-recibidas?estado=pendiente_pago' : '/facturas-emitidas?estado=pendiente' },
+    { label: 'Vencido 0-30d',   importe: aging.venc_0_30  || 0, count: aging.cnt_0_30       || 0, color: '#854F0B', bg: '#fef3e2', href: tipoCxP ? '/facturas-recibidas?estado=pendiente_pago&vencida=1' : '/facturas-emitidas?estado=vencida' },
+    { label: 'Vencido 31-60d',  importe: aging.venc_31_60 || 0, count: aging.cnt_31_60      || 0, color: '#993C1D', bg: '#f9ece7', href: tipoCxP ? '/facturas-recibidas?estado=pendiente_pago&vencida=1' : '/facturas-emitidas?estado=vencida' },
+    { label: 'Vencido +60d',    importe: aging.venc_mas_60|| 0, count: aging.cnt_mas_60     || 0, color: '#7f1d1d', bg: '#fce7e7', href: tipoCxP ? '/facturas-recibidas?estado=pendiente_pago&vencida=1' : '/facturas-emitidas?estado=vencida', prioritario: true },
   ];
   return (
     <div style={{ background: 'white', borderRadius: '12px', padding: '20px', border: '0.5px solid rgba(0,0,0,0.10)' }}>
@@ -358,9 +367,22 @@ function AgingCard({ titulo, aging }: { titulo: string; aging: any }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {rows.map(r => (
             <div key={r.label}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                <span style={{ fontSize: '12px', color: '#6b7280' }}>{r.label} ({r.count})</span>
-                <span style={{ fontSize: '12px', fontWeight: '700', color: r.color }}>{formatCurrency(r.importe)}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '8px' }}>
+                <Link href={r.href} style={{ fontSize: '12px', color: '#6b7280', textDecoration: 'none', flexShrink: 0 }}>
+                  {r.label} ({r.count})
+                </Link>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {tipoCxP && r.prioritario && r.importe > 0 && (
+                    <Link
+                      href="/lote-pagos?agregarVencidos=1"
+                      title="Agregar al lote de pagos"
+                      style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '10px', fontWeight: 600, color: '#0F6E56', background: '#e6f4f0', border: '0.5px solid #bbf7d0', borderRadius: '5px', padding: '2px 6px', textDecoration: 'none', whiteSpace: 'nowrap' }}
+                    >
+                      <ShoppingCart size={10} /> Agregar al lote
+                    </Link>
+                  )}
+                  <span style={{ fontSize: '12px', fontWeight: '700', color: r.color }}>{formatCurrency(r.importe)}</span>
+                </div>
               </div>
               {total > 0 && (
                 <div style={{ height: '5px', borderRadius: '3px', background: '#f3f4f6', overflow: 'hidden' }}>
