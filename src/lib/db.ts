@@ -847,6 +847,12 @@ async function initializeSchema() {
 
   // Punto 7 — plazo de cobro por cliente (días de crédito acordados)
   await tryAlter(`ALTER TABLE clientes ADD COLUMN plazo_dias INTEGER DEFAULT 30`);
+
+  // Punto 3 (review) — permisos granulares por usuario
+  // permisos: JSON array, e.g. ["armar_lotes","aprobar_lotes"]
+  // admin tiene todos los permisos automáticamente (no se almacena en la columna)
+  // contador tiene solo lectura (sin permisos de lotes aunque se configuren)
+  await tryAlter(`ALTER TABLE usuarios ADD COLUMN permisos TEXT DEFAULT '[]'`);
 }
 
 export default db;

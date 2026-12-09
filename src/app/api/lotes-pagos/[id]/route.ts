@@ -32,8 +32,23 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
-  const isAdmin = (session.user as any).role === "admin";
+  const userRole = (session.user as any).role;
+  const isAdmin = userRole === "admin";
+  const isContador = userRole === "contador";
   const userEmail = (session.user as any).email || "";
+  const userId = (session.user as any).id;
+
+  // Contador = solo lectura; no puede crear, enviar, aprobar ni ejecutar lotes
+  if (isContador) {
+    return NextResponse.json({ error: "El rol contador es solo lectura para lotes" }, { status: 403 });
+  }
+
+  // Cargar permisos del usuario
+  const userRow: any = userId ? await db.get("SELECT permisos FROM usuarios WHERE id=?", [userId]) : null;
+  let permisos: string[] = [];
+  try { permisos = JSON.parse(userRow?.permisos || "[]"); } catch { permisos = []; }
+  const puedeArmar    = isAdmin || permisos.includes("armar_lotes");
+  const puedeAprobar  = isAdmin || permisos.includes("aprobar_lotes");
 
   try {
     const { estado } = await req.json();
@@ -43,22 +58,22 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     // Transiciones permitidas según permisos
     const ahora = new Date().toISOString();
     if (estado === "pendiente") {
-      // Enviar a aprobar (cualquiera con sesión puede armar)
+      if (!puedeArmar) return NextResponse.json({ error: "Sin permiso para armar lotes" }, { status: 403 });
       await db.run(
         `UPDATE lotes_pago SET estado='pendiente', enviado_a_aprobar_por=?, enviado_a_aprobar_en=? WHERE id=?`,
         [userEmail, ahora, params.id]
       );
     } else if (estado === "aprobado") {
-      if (!isAdmin) return NextResponse.json({ error: "Sin permisos para aprobar" }, { status: 403 });
+      if (!puedeAprobar) return NextResponse.json({ error: "Sin permisos para aprobar" }, { status: 403 });
       await db.run(
         `UPDATE lotes_pago SET estado='aprobado', aprobado_por=?, aprobado_en=? WHERE id=?`,
         [userEmail, ahora, params.id]
       );
     } else if (estado === "cancelado") {
-      if (!isAdmin) return NextResponse.json({ error: "Sin permisos" }, { status: 403 });
+      if (!puedeAprobar) return NextResponse.json({ error: "Sin permisos para cancelar" }, { status: 403 });
       await db.run(`UPDATE lotes_pago SET estado='cancelado' WHERE id=?`, [params.id]);
     } else if (estado === "ejecutado") {
-      if (!isAdmin) return NextResponse.json({ error: "Sin permisos" }, { status: 403 });
+      if (!puedeAprobar) return NextResponse.json({ error: "Sin permisos para ejecutar lotes" }, { status: 403 });
 
       // Generar OPs: una por proveedor
       const items: any[] = await db.all(

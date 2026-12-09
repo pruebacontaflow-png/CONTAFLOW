@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   }
 
   const usuarios = await db.all(
-    `SELECT id, username, rol, activo, created_at FROM usuarios WHERE rol IN ('admin','contador') ORDER BY created_at DESC`
+    `SELECT id, username, rol, activo, permisos, created_at FROM usuarios WHERE rol IN ('admin','contador') ORDER BY created_at DESC`
   );
   return NextResponse.json(usuarios);
 }

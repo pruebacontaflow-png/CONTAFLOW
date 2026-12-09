@@ -54,8 +54,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
-  if (!session || (session.user as any).role !== "admin") {
-    return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  const userRole = (session.user as any).role;
+  const isAdmin  = userRole === "admin";
+  if (userRole === "contador") return NextResponse.json({ error: "Contador no puede crear lotes" }, { status: 403 });
+  const userId  = (session.user as any).id;
+  const uRow: any = userId ? await db.get("SELECT permisos FROM usuarios WHERE id=?", [userId]) : null;
+  let permisos: string[] = [];
+  try { permisos = JSON.parse(uRow?.permisos || "[]"); } catch {}
+  if (!isAdmin && !permisos.includes("armar_lotes")) {
+    return NextResponse.json({ error: "Sin permiso para armar lotes" }, { status: 403 });
   }
   try {
     const { nombre, fecha, fecha_pago, items } = await req.json();

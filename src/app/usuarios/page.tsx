@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Plus, X, Check, KeyRound, UserX, UserCheck, ShieldCheck, Eye, EyeOff, Loader2, Users } from "lucide-react";
+import { Plus, X, Check, KeyRound, UserX, UserCheck, ShieldCheck, Eye, EyeOff, Loader2, Users, Shield } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 
 const ROL_INFO: Record<string, { label: string; bg: string; color: string }> = {
@@ -34,6 +34,10 @@ export default function UsuariosPage() {
   const [resetModal, setResetModal] = useState<any>(null);
   const [resetPwd, setResetPwd] = useState("");
   const [showResetPwd, setShowResetPwd] = useState(false);
+
+  // Permisos modal
+  const [permisosModal, setPermisosModal] = useState<any>(null);
+  const [permisosEdit, setPermisosEdit] = useState<string[]>([]);
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -79,6 +83,22 @@ export default function UsuariosPage() {
     else setError("Error al actualizar");
   };
 
+  const handleUpdatePermisos = async () => {
+    setSaving(true);
+    const res = await fetch(`/api/usuarios/${permisosModal.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "update_permisos", permisos: permisosEdit }),
+    });
+    if (res.ok) { setSuccess(`Permisos de "${permisosModal.username}" actualizados.`); setPermisosModal(null); fetchUsuarios(); }
+    else setError("Error al actualizar permisos");
+    setSaving(false);
+  };
+
+  const togglePermiso = (p: string) => {
+    setPermisosEdit(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p]);
+  };
+
   const handleReset = async () => {
     if (resetPwd.length < 6) { return; }
     setSaving(true);
@@ -97,7 +117,8 @@ export default function UsuariosPage() {
         <div>
           <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>Usuarios del sistema</h1>
           <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>
-            Dos roles disponibles: <strong>Admin</strong> (acceso completo) y <strong>Contador</strong> (lectura y operaciones contables).
+            <strong>Admin</strong>: acceso completo (incluye armar y aprobar lotes). <strong>Contador</strong>: solo lectura.
+            Los permisos de lotes se configuran por usuario.
           </p>
         </div>
         <button onClick={() => { setShowForm(true); setError(""); setNuevoUsername(""); setNuevoPassword(""); setNuevoRol("contador"); }} style={primaryBtnSt}>
@@ -126,6 +147,7 @@ export default function UsuariosPage() {
               <tr>
                 <th>Usuario</th>
                 <th>Rol</th>
+                <th>Permisos de lotes</th>
                 <th>Estado</th>
                 <th>Creado</th>
                 <th>Acciones</th>
@@ -135,6 +157,8 @@ export default function UsuariosPage() {
               {usuarios.map((u: any) => {
                 const ri = ROL_INFO[u.rol] || ROL_INFO.contador;
                 const esMiCuenta = u.id === myId;
+                let uPermisos: string[] = [];
+                try { uPermisos = JSON.parse(u.permisos || "[]"); } catch {}
                 return (
                   <tr key={u.id}>
                     <td>
@@ -148,6 +172,24 @@ export default function UsuariosPage() {
                       <span style={{ background: ri.bg, color: ri.color, padding: "2px 10px", borderRadius: "10px", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>
                         {ri.label}
                       </span>
+                    </td>
+                    <td>
+                      {u.rol === "admin" ? (
+                        <span style={{ fontSize: "11px", color: "#854F0B", fontWeight: "600" }}>Todos (admin)</span>
+                      ) : u.rol === "contador" ? (
+                        <span style={{ fontSize: "11px", color: "#6b7280" }}>Solo lectura</span>
+                      ) : (
+                        <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                          {uPermisos.length === 0
+                            ? <span style={{ fontSize: "11px", color: "#9ca3af" }}>Ninguno</span>
+                            : uPermisos.map(p => (
+                              <span key={p} style={{ background: "#e8f0fa", color: "#185fa5", padding: "1px 7px", borderRadius: "8px", fontSize: "10px", fontWeight: "600" }}>
+                                {p === "armar_lotes" ? "Armar" : p === "aprobar_lotes" ? "Aprobar" : p}
+                              </span>
+                            ))
+                          }
+                        </div>
+                      )}
                     </td>
                     <td>
                       <span style={{
@@ -167,6 +209,14 @@ export default function UsuariosPage() {
                         >
                           <KeyRound size={12} /> Contraseña
                         </button>
+                        {u.rol !== "admin" && u.rol !== "contador" && (
+                          <button
+                            onClick={() => { setPermisosModal(u); setPermisosEdit(uPermisos); }}
+                            style={{ ...secBtnSt, color: "#185fa5" }}
+                          >
+                            <Shield size={12} /> Permisos
+                          </button>
+                        )}
                         {!esMiCuenta && (
                           <button
                             onClick={() => handleToggle(u)}
@@ -233,6 +283,47 @@ export default function UsuariosPage() {
               <button onClick={() => setShowForm(false)} style={cancelBtnSt}>Cancelar</button>
               <button onClick={handleCrear} disabled={saving} style={primaryBtnSt}>
                 {saving ? <Loader2 size={14} /> : <Check size={14} />} Crear usuario
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal permisos de lotes */}
+      {permisosModal && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div onClick={() => setPermisosModal(null)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
+          <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "28px", width: "380px" }}>
+            <div style={{ fontSize: "16px", fontWeight: "700", marginBottom: "4px" }}>Permisos de lotes</div>
+            <div style={{ fontSize: "13px", color: "#6b7280", marginBottom: "20px" }}>
+              Usuario: <strong>{permisosModal.username}</strong>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {[
+                { key: "armar_lotes", label: "Armar lotes", desc: "Puede crear lotes y enviarlos a aprobar" },
+                { key: "aprobar_lotes", label: "Aprobar lotes", desc: "Puede aprobar y ejecutar lotes de pago" },
+              ].map(({ key, label, desc }) => (
+                <label key={key} style={{ display: "flex", alignItems: "flex-start", gap: "10px", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={permisosEdit.includes(key)}
+                    onChange={() => togglePermiso(key)}
+                    style={{ marginTop: "2px" }}
+                  />
+                  <div>
+                    <div style={{ fontSize: "13px", fontWeight: "600" }}>{label}</div>
+                    <div style={{ fontSize: "11px", color: "#6b7280" }}>{desc}</div>
+                  </div>
+                </label>
+              ))}
+            </div>
+            <div style={{ background: "#fef3e2", borderRadius: "8px", padding: "8px 12px", fontSize: "11px", color: "#854F0B", marginTop: "16px" }}>
+              El rol <strong>Admin</strong> tiene todos los permisos automáticamente. El rol <strong>Contador</strong> es solo lectura y no puede usar lotes.
+            </div>
+            <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end", marginTop: "20px" }}>
+              <button onClick={() => setPermisosModal(null)} style={cancelBtnSt}>Cancelar</button>
+              <button onClick={handleUpdatePermisos} disabled={saving} style={primaryBtnSt}>
+                {saving ? <Loader2 size={14} /> : <Check size={14} />} Guardar
               </button>
             </div>
           </div>
