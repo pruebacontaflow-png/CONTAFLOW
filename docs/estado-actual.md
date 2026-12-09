@@ -1,19 +1,32 @@
 # Estado actual de ContaFlow
-*Actualizado: 2026-12-09 — sprint etapa 7 completo (Puntos 1–7)*
+*Actualizado: 2026-12-09 — sprint de revisión completo (Puntos 1–8 review)*
 
 ---
 
-## Tabla de puntos — sprint 20/12
+## Tabla de puntos — sprint 20/12 (revisión diciembre)
 
 | Punto | Descripción | Estado | Cómo probarlo |
 |-------|-------------|--------|---------------|
 | 1 | Correcciones pendientes (estado "pagada", PDF OP con datos impositivos, Fondo fijo) | ✅ Hecho | Ver checklist-20-12.md ítems 6–8 |
-| 2 | Lote de pagos completo (candidatos, NC, una línea por proveedor, circuito aprobación, ejecutar OPs, archivo banco) | ✅ Hecho (legajo PDF pendiente) | /lote-pagos |
+| 2 | Lote de pagos completo (candidatos, NC, una línea por proveedor, circuito aprobación, ejecutar OPs, archivo banco) | ✅ Hecho | /lote-pagos |
 | 3 | Tesorería: nueva estructura bancos, extractos filtro por mes, conciliación con asiento, docs/conexion-banco.md | ✅ Hecho | /bancos, /extractos |
 | 4 | Dashboard con links a origen, aging CxC/CxP, botón "Agregar al lote" | ✅ Hecho | /dashboard |
 | 5 | Proveedores: maestro rediseñado, NC imputa factura, estado rechazada | ✅ Hecho | /proveedores |
 | 6 | Contabilidad: periodo_contable, Sumas y saldos, Excel retenciones, backup diario doc | ✅ Hecho | /asientos → Retenciones, Sumas y Saldos |
 | 7 | Facturación: recibos de cobro + asiento, tipo de cambio, alerta legales por plazo | ✅ Hecho | /recibos, /tipo-cambio |
+
+## Sprint revisión — 8 puntos de feedback (09/12/2026)
+
+| Punto | Descripción | Estado | Resultado |
+|-------|-------------|--------|-----------|
+| R1 | Prueba real del circuito lote → OPs | ✅ Hecho | Verificado en DB |
+| R2 | Generar asientos para todos los movimientos existentes | ✅ Hecho | 1499 asientos en borrador (774 FR, 134 FE, 565 OP+61 OP), 1 FR pendiente |
+| R3 | Permisos armar_lotes / aprobar_lotes en /usuarios | ✅ Hecho | Admin = todos, contador = solo lectura, usuarios normales tienen checkboxes |
+| R4 | Legajo PDF del lote (carátula + OPs + retenciones) | ✅ Hecho | /api/lotes-pagos/[id]/legajo → PDF unificado con pdf-lib |
+| R5 | Tarjeta corporativa (modo manual) | ✅ Hecho | /tarjetas → gastos por tarjeta, match con factura, sin_comprobante flag |
+| R6 | Reporte ARCA vs contabilidad (158 comprobantes) | ✅ Hecho | /conciliacion → "Reporte CAE (Excel)" → 5 hojas; 134 FE con CAE, 801 FR (12 sin CAE) |
+| R7 | Script backup diario probado + instrucciones Windows Task Scheduler | ✅ Hecho | scripts/backup-contaflow.ps1, DB 2.3 MB, integridad OK. Ver docs/backup-diario.md |
+| R8 | Controles de cuadre corridos y documentados | ✅ Hecho | 3 OK / 10 rojos explicados en checklist-20-12.md. Asientos: 1499 balanceados |
 
 ---
 

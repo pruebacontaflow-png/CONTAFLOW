@@ -1,0 +1,114 @@
+/**
+ * Corre todos los controles de cuadre directamente sobre la DB
+ * y muestra el resultado con verde/rojo.
+ */
+import { createClient } from '@libsql/client';
+const c = createClient({ url: 'file:///C:/Users/rocio/Documents/contaflow/contaflow.db' });
+
+const hoy = new Date().toISOString().slice(0, 10);
+const mesActual = hoy.slice(0, 7);
+
+function verde(msg) { return `✅ ${msg}`; }
+function rojo(msg)  { return `🔴 ${msg}`; }
+function gris(msg)  { return `⬜ ${msg}`; }
+
+const resultados = [];
+
+// 1. Saldo banco = último extracto
+{
+  const banco = await c.execute('SELECT id, banco, saldo_actual FROM cuentas_bancarias LIMIT 1');
+  if (banco.rows.length) {
+    const bid = banco.rows[0][0], bnombre = banco.rows[0][1], bsaldo = Number(banco.rows[0][2]);
+    const ext = await c.execute('SELECT saldo_final FROM extractos_bancarios WHERE cuenta_bancaria_id=? ORDER BY fecha_hasta DESC LIMIT 1', [bid]);
+    if (ext.rows.length) {
+      const diff = Math.abs(bsaldo - Number(ext.rows[0][0]));
+      resultados.push(diff < 1 ? verde(`Saldo banco = extracto: $ ${bsaldo.toLocaleString('es-AR')}`) : rojo(`Saldo banco ≠ extracto: diferencia $ ${diff.toLocaleString('es-AR')}`));
+    } else resultados.push(gris('Saldo banco: sin extractos cargados'));
+  }
+}
+
+// 2. OPs pagadas sin conciliar
+{
+  const r = await c.execute("SELECT COUNT(*) as n, COALESCE(SUM(importe_neto),0) as t FROM ordenes_pago WHERE estado='pagada' AND (linea_extracto_id IS NULL OR linea_extracto_id=0)");
+  const n = Number(r.rows[0][0]);
+  resultados.push(n === 0 ? verde('OPs pagadas conciliadas con extracto') : rojo(`${n} OPs pagadas sin conciliar con extracto`));
+}
+
+// 3. Facturas pagadas con OP
+{
+  const r = await c.execute("SELECT COUNT(*) as n FROM facturas_recibidas fr WHERE fr.estado='pagada' AND tipo_comprobante NOT LIKE 'Nota de Cr%' AND NOT EXISTS (SELECT 1 FROM ordenes_pago_items opi JOIN ordenes_pago op ON op.id=opi.orden_pago_id WHERE opi.factura_id=fr.id AND op.estado='pagada')");
+  const n = Number(r.rows[0][0]);
+  resultados.push(n === 0 ? verde('Facturas pagadas tienen OP asociada') : rojo(`${n} facturas con estado pagada sin OP pagada`));
+}
+
+// 4. Diferencias ARCA pendientes
+{
+  const r = await c.execute("SELECT COUNT(*) FROM diferencias_arca WHERE estado='pendiente'");
+  const n = Number(r.rows[0][0]);
+  resultados.push(n === 0 ? verde('Sin diferencias pendientes con ARCA') : rojo(`${n} diferencias pendientes con ARCA`));
+}
+
+// 5. Retenciones del mes con DDJJ SICORE
+{
+  const r = await c.execute("SELECT COUNT(*) as n, COALESCE(SUM(importe),0) as t FROM retenciones_aplicadas ra JOIN ordenes_pago op ON op.id=ra.orden_pago_id WHERE strftime('%Y-%m', op.fecha)=?", [mesActual]);
+  const nRet = Number(r.rows[0][0]);
+  if (nRet > 0) {
+    const dj = await c.execute("SELECT COUNT(*) FROM declaraciones_juradas WHERE tipo LIKE '%SICORE%' AND periodo LIKE ? AND estado IN ('presentada','pagada')", [mesActual + '%']);
+    const tiene = Number(dj.rows[0][0]) > 0;
+    resultados.push(tiene ? verde(`Retenciones ${mesActual}: DDJJ SICORE presentada (${nRet} retenciones)`) : rojo(`${nRet} retenciones en ${mesActual} sin DDJJ SICORE`));
+  } else {
+    resultados.push(verde(`Sin retenciones en ${mesActual}`));
+  }
+}
+
+// 6. Saldo caja chica
+{
+  const cajas = await c.execute('SELECT id, nombre, saldo_actual FROM fondo_fijo_cajas WHERE activa=1');
+  for (const caja of cajas.rows) {
+    const movs = await c.execute("SELECT COALESCE(SUM(CASE WHEN tipo IN ('ingreso','reposicion') THEN importe ELSE -importe END),0) as s FROM fondo_fijo_movimientos WHERE caja_id=?", [caja[0]]);
+    const diff = Math.abs(Number(caja[2]) - Number(movs.rows[0][0]));
+    resultados.push(diff < 1 ? verde(`Caja "${caja[1]}": saldo coincide`) : rojo(`Caja "${caja[1]}": diferencia $ ${diff.toLocaleString('es-AR')}`));
+  }
+  if (cajas.rows.length === 0) resultados.push(gris('Sin cajas chicas configuradas'));
+}
+
+// 7. Asientos: debe = haber
+{
+  const r = await c.execute("SELECT COUNT(*) as total, SUM(CASE WHEN ABS(debe - haber) > 0.01 THEN 1 ELSE 0 END) as desq FROM (SELECT asiento_id, SUM(debe) as debe, SUM(haber) as haber FROM asientos_lineas GROUP BY asiento_id)");
+  const total = Number(r.rows[0][0]);
+  const desq  = Number(r.rows[0][1]);
+  if (total === 0) resultados.push(gris('Asientos: sin registros'));
+  else resultados.push(desq === 0 ? verde(`${total} asientos balanceados (debe = haber)`) : rojo(`${desq}/${total} asientos con debe ≠ haber`));
+}
+
+// 7b. Cobertura asientos
+{
+  const frSinA = await c.execute("SELECT COUNT(*) FROM facturas_recibidas fr WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada') AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fr.id AND a.referencia_tipo='factura_recibida')");
+  const feSinA = await c.execute("SELECT COUNT(*) FROM facturas_emitidas fe WHERE fe.estado NOT IN ('anulada') AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fe.id AND a.referencia_tipo='factura_emitida')");
+  const opSinA = await c.execute("SELECT COUNT(*) FROM ordenes_pago op WHERE op.estado IN ('emitida','pagada') AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=op.id AND a.referencia_tipo='orden_pago')");
+  const frN = Number(frSinA.rows[0][0]), feN = Number(feSinA.rows[0][0]), opN = Number(opSinA.rows[0][0]);
+  const sinA = frN + feN + opN;
+  resultados.push(sinA === 0 ? verde('Todos los movimientos tienen asiento contable') : rojo(`Sin asiento: ${frN > 0 ? frN + ' FR' : ''} ${feN > 0 ? feN + ' FE' : ''} ${opN > 0 ? opN + ' OP' : ''}`.trim()));
+}
+
+// 8. Facturas vencidas sin pagar
+{
+  const r = await c.execute("SELECT COUNT(*) FROM facturas_recibidas WHERE estado='pendiente_pago' AND tipo_comprobante NOT LIKE 'Nota de Cr%' AND fecha_vencimiento < ?", [hoy]);
+  const n = Number(r.rows[0][0]);
+  resultados.push(n === 0 ? verde('Sin facturas vencidas sin pagar') : rojo(`${n} facturas vencidas con estado pendiente_pago`));
+}
+
+// 9. Estados inconsistentes FE
+{
+  const r = await c.execute("SELECT COUNT(*) FROM facturas_emitidas WHERE estado NOT IN ('pendiente_revision','requiere_revision','cobro_pendiente','cobrada','anulada','rechazada') AND estado IS NOT NULL AND estado != ''");
+  const n = Number(r.rows[0][0]);
+  resultados.push(n === 0 ? verde('Estados de facturas emitidas son válidos') : rojo(`${n} facturas emitidas con estado desconocido`));
+}
+
+// Imprimir resultados
+console.log('\n=== CONTROLES DE CUADRE ===', hoy, '\n');
+resultados.forEach(r => console.log(r));
+
+const rojos = resultados.filter(r => r.startsWith('🔴')).length;
+const verdes = resultados.filter(r => r.startsWith('✅')).length;
+console.log(`\n${verdes} ✅ OK | ${rojos} 🔴 con problemas | ${resultados.length - verdes - rojos} ⬜ pendiente`);
