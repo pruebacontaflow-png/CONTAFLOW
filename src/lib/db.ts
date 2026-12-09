@@ -811,6 +811,42 @@ async function initializeSchema() {
 
   // Punto 6 — nro_certificado_retencion en retenciones_aplicadas (para Excel contadora)
   await tryAlter(`ALTER TABLE retenciones_aplicadas ADD COLUMN nro_certificado TEXT DEFAULT ''`);
+
+  // Punto 7 (etapa 7) — recibos de cobro
+  await c.execute(`CREATE TABLE IF NOT EXISTS recibos_cobro (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    numero TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    cliente_id INTEGER NOT NULL,
+    importe REAL NOT NULL DEFAULT 0,
+    concepto TEXT DEFAULT '',
+    medio_cobro TEXT DEFAULT 'transferencia',
+    cuenta_bancaria_id INTEGER DEFAULT NULL,
+    asiento_id INTEGER DEFAULT NULL,
+    creado_por TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )`);
+  await c.execute(`CREATE TABLE IF NOT EXISTS recibos_cobro_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recibo_id INTEGER NOT NULL,
+    factura_id INTEGER NOT NULL,
+    importe REAL NOT NULL DEFAULT 0
+  )`);
+
+  // Punto 7 — tipo de cambio (Banco Nación promedio)
+  await c.execute(`CREATE TABLE IF NOT EXISTS tipo_cambio (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fecha TEXT NOT NULL UNIQUE,
+    moneda TEXT NOT NULL DEFAULT 'USD',
+    compra REAL NOT NULL DEFAULT 0,
+    venta REAL NOT NULL DEFAULT 0,
+    promedio REAL GENERATED ALWAYS AS ((compra + venta) / 2) VIRTUAL,
+    fuente TEXT DEFAULT 'manual',
+    creado_por TEXT DEFAULT ''
+  )`);
+
+  // Punto 7 — plazo de cobro por cliente (días de crédito acordados)
+  await tryAlter(`ALTER TABLE clientes ADD COLUMN plazo_dias INTEGER DEFAULT 30`);
 }
 
 export default db;

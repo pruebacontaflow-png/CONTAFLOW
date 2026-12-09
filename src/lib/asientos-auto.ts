@@ -143,6 +143,44 @@ export async function asientoVenta(facturaId: number): Promise<void> {
   );
 }
 
+/** Asiento cuando se registra un recibo de cobro */
+export async function asientoCobro(reciboId: number): Promise<void> {
+  const existente = await db.get(
+    `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='recibo_cobro'`,
+    [reciboId]
+  );
+  if (existente) return;
+
+  const recibo = await db.get(
+    `SELECT rc.fecha, rc.numero, rc.importe, rc.concepto,
+            c.razon_social as cliente_nombre
+     FROM recibos_cobro rc JOIN clientes c ON c.id = rc.cliente_id
+     WHERE rc.id=?`,
+    [reciboId]
+  );
+  if (!recibo) return;
+
+  const [cClientes, cBanco] = await Promise.all([
+    getCuentaId("cuenta_creditos_clientes"),
+    getCuentaId("cuenta_banco_default"),
+  ]);
+  if (!cClientes || !cBanco) return;
+
+  const importe = Number(recibo.importe);
+
+  await insertarAsiento(
+    String(recibo.fecha),
+    `Cobro recibo ${recibo.numero} – ${recibo.cliente_nombre}`,
+    "automatico_cobro",
+    reciboId,
+    "recibo_cobro",
+    [
+      { cuenta_id: cBanco,     descripcion: "Ingreso banco", debe: importe, haber: 0       },
+      { cuenta_id: cClientes,  descripcion: "Cancelación cliente", debe: 0, haber: importe },
+    ]
+  );
+}
+
 /** Asiento cuando una orden de pago se registra como pagada */
 export async function asientoPago(ordenId: number): Promise<void> {
   const existente = await db.get(

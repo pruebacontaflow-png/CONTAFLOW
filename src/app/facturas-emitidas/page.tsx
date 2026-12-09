@@ -144,6 +144,9 @@ export default function FacturasEmitidasPage() {
                         <span className={`badge ${f.estado === 'cobrada' ? 'badge-green' : f.estado === 'vencida' ? 'badge-red' : 'badge-blue'}`}>
                           {ESTADO_LABEL[f.estado] || f.estado}
                         </span>
+                        {f.estado !== 'cobrada' && f.estado !== 'anulada' && f.plazo_dias && Math.abs(dias) > Number(f.plazo_dias) && (
+                          <div style={{ fontSize: '10px', color: '#993C1D', fontWeight: '600', marginTop: '2px' }}>⚠ Avisar a legales</div>
+                        )}
                       </td>
                       <td style={{ textAlign: 'right', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? '#854F0B' : undefined }}>{formatCurrency(f.importe_neto)}</td>
                       <td style={{ textAlign: 'right', fontWeight: '700', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? '#854F0B' : undefined }}>

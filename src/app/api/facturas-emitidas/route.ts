@@ -15,7 +15,8 @@ export async function GET(req: NextRequest) {
     const search = searchParams.get("search") || "";
     const estado = searchParams.get("estado") || "";
 
-    let sql = `SELECT fe.*, c.razon_social as cliente_nombre, c.cuit as cliente_cuit
+    let sql = `SELECT fe.*, c.razon_social as cliente_nombre, c.cuit as cliente_cuit,
+               COALESCE(c.plazo_dias, 30) as plazo_dias
                FROM facturas_emitidas fe JOIN clientes c ON c.id = fe.cliente_id
                WHERE (c.razon_social LIKE ? OR fe.numero LIKE ? OR fe.concepto LIKE ?)`;
     const args: any[] = [`%${search}%`, `%${search}%`, `%${search}%`];

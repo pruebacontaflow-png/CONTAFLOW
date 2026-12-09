@@ -53,6 +53,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/clientes", label: "Clientes", icon: Users },
       { href: "/facturas-emitidas", label: "Facturas Emitidas", icon: ArrowUpCircle },
+      { href: "/recibos", label: "Recibos de cobro", icon: Receipt },
       { href: "/creditos-cobranzas", label: "Créditos y Cobranzas", icon: UserCheck },
     ],
   },
