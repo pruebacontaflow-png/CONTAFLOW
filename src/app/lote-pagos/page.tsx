@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import {
   Plus, Search, X, AlertTriangle, Building2,
   ChevronDown, ChevronRight, CheckCircle2, XCircle, Trash2,
-  Loader2,
+  Loader2, Send, Download, FileSpreadsheet,
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
@@ -16,10 +16,11 @@ const TABS = [
 ];
 
 const BADGE_ESTADO: Record<string, { label: string; color: string; bg: string }> = {
-  borrador:  { label: "Borrador",  color: "#854F0B", bg: "#fef3e2" },
-  aprobado:  { label: "Aprobado",  color: "#185fa5", bg: "#e8f0fa" },
-  ejecutado: { label: "Ejecutado", color: "#0F6E56", bg: "#e6f4f0" },
-  cancelado: { label: "Rechazado", color: "#6b7280", bg: "#f3f4f6" },
+  borrador:  { label: "Borrador",           color: "#854F0B", bg: "#fef3e2" },
+  pendiente: { label: "Pend. aprobación",   color: "#6b21a8", bg: "#f3e8ff" },
+  aprobado:  { label: "Aprobado",           color: "#185fa5", bg: "#e8f0fa" },
+  ejecutado: { label: "Ejecutado",          color: "#0F6E56", bg: "#e6f4f0" },
+  cancelado: { label: "Rechazado",          color: "#6b7280", bg: "#f3f4f6" },
 };
 
 export default function LotePagosPage() {
@@ -39,6 +40,7 @@ export default function LotePagosPage() {
   const [paso, setPaso] = useState<1 | 2>(1);
   const [fechaPago, setFechaPago] = useState("");
   const [candidatos, setCandidatos] = useState<any[]>([]);
+  const [notasCredito, setNotasCredito] = useState<any[]>([]);
   const [loadingCand, setLoadingCand] = useState(false);
   const [selItems, setSelItems] = useState<Set<number>>(new Set());
   const [saving, setSaving] = useState(false);
@@ -84,6 +86,7 @@ export default function LotePagosPage() {
     if (!res.ok) { setFormError("Error al cargar candidatos"); setLoadingCand(false); return; }
     const data = await res.json();
     setCandidatos(data.facturas || []);
+    setNotasCredito(data.notasCredito || []);
     // Pre-seleccionar todas
     setSelItems(new Set((data.facturas || []).map((f: any) => f.id)));
     setPaso(2);
@@ -135,7 +138,7 @@ export default function LotePagosPage() {
   };
 
   const resetForm = () => {
-    setPaso(1); setFechaPago(""); setCandidatos([]); setSelItems(new Set()); setFormError("");
+    setPaso(1); setFechaPago(""); setCandidatos([]); setNotasCredito([]); setSelItems(new Set()); setFormError("");
   };
 
   const toggleCheck = (id: number) => {
@@ -248,28 +251,50 @@ export default function LotePagosPage() {
                           ) : (
                             <div style={{ padding: "16px 24px 20px 56px" }}>
                               {/* Actions */}
-                              <div style={{ display: "flex", gap: "8px", marginBottom: "14px" }}>
-                                {isAdmin && selected?.estado === "borrador" && (
+                              <div style={{ display: "flex", gap: "8px", marginBottom: "14px", flexWrap: "wrap" }}>
+                                {/* Enviar a aprobar: desde borrador (cualquier usuario) */}
+                                {selected?.estado === "borrador" && (
+                                  <button className="btn-primary" onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "pendiente"); }} style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "12px" }}>
+                                    <Send size={13} /> Enviar a aprobar
+                                  </button>
+                                )}
+                                {/* Aprobar: desde pendiente (solo admin) */}
+                                {isAdmin && selected?.estado === "pendiente" && (
                                   <button className="btn-primary" onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "aprobado"); }} style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "12px" }}>
                                     <CheckCircle2 size={13} /> Aprobar
                                   </button>
                                 )}
+                                {/* Ejecutar: desde aprobado (solo admin) */}
                                 {isAdmin && selected?.estado === "aprobado" && (
                                   <button className="btn-primary" onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "ejecutado"); }} style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "12px" }}>
-                                    <CheckCircle2 size={13} /> Marcar ejecutado → genera OPs
+                                    <CheckCircle2 size={13} /> Ejecutar (genera OPs)
                                   </button>
                                 )}
-                                {isAdmin && selected?.estado === "borrador" && (
+                                {/* Archivo banco: aprobado o ejecutado */}
+                                {["aprobado","ejecutado"].includes(selected?.estado) && (
+                                  <a href={`/api/lotes-pagos/${selected.id}/archivo-banco`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "#f0fdf4", color: "#0F6E56", border: "0.5px solid #bbf7d0", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
+                                    <FileSpreadsheet size={13} /> Archivo para banco
+                                  </a>
+                                )}
+                                {/* Rechazar: borrador o pendiente (solo admin) */}
+                                {isAdmin && ["borrador","pendiente"].includes(selected?.estado) && (
                                   <button onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "cancelado"); }} style={{ ...btnSec, color: "#993C1D" }}>
                                     <XCircle size={13} /> Rechazar
                                   </button>
                                 )}
+                                {/* Eliminar: borrador o cancelado (solo admin) */}
                                 {isAdmin && ["borrador", "cancelado"].includes(selected?.estado) && (
                                   <button onClick={e => { e.stopPropagation(); handleDelete(selected.id); }} style={{ ...btnSec, color: "#6b7280" }}>
                                     <Trash2 size={12} /> Eliminar
                                   </button>
                                 )}
                               </div>
+                              {/* Info de aprobación */}
+                              {selected?.aprobado_por && (
+                                <div style={{ fontSize: "11px", color: "#6b7280", marginBottom: "10px" }}>
+                                  Aprobado por {selected.aprobado_por} el {selected.aprobado_en ? new Date(selected.aprobado_en).toLocaleDateString("es-AR") : "—"}
+                                </div>
+                              )}
 
                               {/* Items table */}
                               {(!selected?.items || selected.items.length === 0) ? (
@@ -429,6 +454,21 @@ export default function LotePagosPage() {
                         ))}
                       </tbody>
                     </table>
+                  )}
+
+                  {/* Notas de crédito a favor */}
+                  {notasCredito.length > 0 && (
+                    <div style={{ marginTop: "14px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "10px 14px" }}>
+                      <div style={{ fontSize: "12px", fontWeight: 600, color: "#0F6E56", marginBottom: "6px" }}>
+                        {notasCredito.length} Nota{notasCredito.length !== 1 ? "s" : ""} de crédito a favor (no se pagan, reducen el total por proveedor)
+                      </div>
+                      {notasCredito.map((nc: any) => (
+                        <div key={nc.id} style={{ fontSize: "12px", color: "#374151", display: "flex", justifyContent: "space-between" }}>
+                          <span>{nc.proveedor} — {nc.tipo_comprobante} {nc.numero}</span>
+                          <span style={{ color: "#0F6E56", fontWeight: 600 }}>− {formatCurrency(nc.importe_total)}</span>
+                        </div>
+                      ))}
+                    </div>
                   )}
 
                   {formError && <div style={{ ...errStyle, marginTop: "12px" }}>{formError}</div>}

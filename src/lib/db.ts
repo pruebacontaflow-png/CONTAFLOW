@@ -785,6 +785,14 @@ async function initializeSchema() {
 
   // Punto 1.1 (etapa 7) — corregir OPs creadas por error con estado 'pagado' (debe ser 'pagada')
   await c.execute(`UPDATE ordenes_pago SET estado='pagada' WHERE estado='pagado'`);
+
+  // Punto 2 (etapa 7) — lote de pagos: campos nuevos
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN pendiente_conciliar INTEGER DEFAULT 0`);
+  await tryAlter(`ALTER TABLE lotes_pago_items ADD COLUMN proveedor_id INTEGER`);
+  await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN aprobado_por TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN aprobado_en TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN enviado_a_aprobar_por TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN enviado_a_aprobar_en TEXT DEFAULT ''`);
 }
 
 export default db;

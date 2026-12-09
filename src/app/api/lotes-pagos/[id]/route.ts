@@ -17,7 +17,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
               op.numero AS op_numero
        FROM lotes_pago_items lpi
        LEFT JOIN facturas_recibidas fr ON fr.id = lpi.factura_id
-       LEFT JOIN proveedores p ON p.id = fr.proveedor_id
+       LEFT JOIN proveedores p ON p.id = COALESCE(lpi.proveedor_id, fr.proveedor_id)
        LEFT JOIN ordenes_pago op ON op.id = lpi.op_id
        WHERE lpi.lote_id = ?`,
       [params.id]
@@ -30,65 +30,183 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
-  if (!session || (session.user as any).role !== "admin") {
-    return NextResponse.json({ error: "No autorizado" }, { status: 403 });
-  }
+  if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+
+  const isAdmin = (session.user as any).role === "admin";
+  const userEmail = (session.user as any).email || "";
+
   try {
     const { estado } = await req.json();
-    await db.run(`UPDATE lotes_pago SET estado = ? WHERE id = ?`, [estado, params.id]);
+    const lote: any = await db.get(`SELECT * FROM lotes_pago WHERE id = ?`, [params.id]);
+    if (!lote) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
-    // Al ejecutar: generar OP por ítem y vincular factura pagada
-    if (estado === "ejecutado") {
-      const lote: any = await db.get(`SELECT * FROM lotes_pago WHERE id = ?`, [params.id]);
+    // Transiciones permitidas según permisos
+    const ahora = new Date().toISOString();
+    if (estado === "pendiente") {
+      // Enviar a aprobar (cualquiera con sesión puede armar)
+      await db.run(
+        `UPDATE lotes_pago SET estado='pendiente', enviado_a_aprobar_por=?, enviado_a_aprobar_en=? WHERE id=?`,
+        [userEmail, ahora, params.id]
+      );
+    } else if (estado === "aprobado") {
+      if (!isAdmin) return NextResponse.json({ error: "Sin permisos para aprobar" }, { status: 403 });
+      await db.run(
+        `UPDATE lotes_pago SET estado='aprobado', aprobado_por=?, aprobado_en=? WHERE id=?`,
+        [userEmail, ahora, params.id]
+      );
+    } else if (estado === "cancelado") {
+      if (!isAdmin) return NextResponse.json({ error: "Sin permisos" }, { status: 403 });
+      await db.run(`UPDATE lotes_pago SET estado='cancelado' WHERE id=?`, [params.id]);
+    } else if (estado === "ejecutado") {
+      if (!isAdmin) return NextResponse.json({ error: "Sin permisos" }, { status: 403 });
+
+      // Generar OPs: una por proveedor
       const items: any[] = await db.all(
-        `SELECT * FROM lotes_pago_items WHERE lote_id = ? AND op_id IS NULL`,
+        `SELECT lpi.*, fr.proveedor_id AS fr_proveedor_id, fr.importe_neto AS fr_importe_neto
+         FROM lotes_pago_items lpi
+         LEFT JOIN facturas_recibidas fr ON fr.id = lpi.factura_id
+         WHERE lpi.lote_id = ? AND lpi.op_id IS NULL`,
         [params.id]
       );
-      const fechaPago = lote?.fecha_pago || lote?.fecha || new Date().toISOString().split("T")[0];
+
+      const fechaPago = lote.fecha_pago || lote.fecha || new Date().toISOString().split("T")[0];
       const year = new Date(fechaPago).getFullYear();
 
+      // Agrupar por proveedor (proveedor_id o cuit como fallback)
+      const grupos = new Map<string, { items: any[]; proveedorId: number | null; cuit: string; nombre: string; cbu: string }>();
       for (const item of items) {
-        // Próximo número OP YYYY-NNNN
+        const provId = item.proveedor_id || item.fr_proveedor_id;
+        const key = provId ? String(provId) : (item.cuit || item.proveedor || "sin_proveedor");
+        if (!grupos.has(key)) {
+          grupos.set(key, { items: [], proveedorId: provId ? Number(provId) : null, cuit: item.cuit || "", nombre: item.proveedor || "", cbu: item.cbu || "" });
+        }
+        grupos.get(key)!.items.push(item);
+      }
+
+      // Cargar config de retenciones activas
+      const retConfig: any[] = await db.all(`SELECT * FROM retenciones_config WHERE activo=1`, []);
+
+      for (const grupo of Array.from(grupos.values())) {
+        const totalBruto = grupo.items.reduce((s: number, i: any) => s + (Number(i.importe) || 0), 0);
+        const totalNetoFacturas = grupo.items.reduce((s: number, i: any) => s + (Number(i.fr_importe_neto) || Number(i.importe) || 0), 0);
+
+        // Calcular próximo número OP
         const prefix = `OP ${year}-`;
-        const existing: any[] = await db.all(
-          `SELECT numero FROM ordenes_pago WHERE numero LIKE ?`, [`${prefix}%`]
-        );
-        const nums = existing
-          .map((r: any) => parseInt(String(r.numero).replace(prefix, ""), 10))
-          .filter((n: number) => !isNaN(n));
+        const existing: any[] = await db.all(`SELECT numero FROM ordenes_pago WHERE numero LIKE ?`, [`${prefix}%`]);
+        const nums = existing.map((r: any) => parseInt(String(r.numero).replace(prefix, ""), 10)).filter((n: number) => !isNaN(n));
         const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
         const numero = `${prefix}${String(next).padStart(4, "0")}`;
 
+        // Calcular retenciones (régimen 094, acumulado mensual)
+        let totalRet = 0;
+        const retsAGuardar: { config_id: number; tipo: string; descripcion: string; codigo_regimen: string; base_calculo: number; alicuota: number; importe: number }[] = [];
+
+        for (const cfg of retConfig) {
+          if (cfg.tipo !== "ganancias_sicore") continue;
+          const base = totalNetoFacturas;
+          if (base <= 0) continue;
+
+          let acumuladoMes = 0;
+          if (cfg.acumula_mensual && grupo.proveedorId) {
+            const mes = fechaPago.slice(0, 7);
+            const acRow: any = await db.get(
+              `SELECT COALESCE(SUM(ra.base_calculo), 0) AS acum
+               FROM retenciones_aplicadas ra
+               JOIN ordenes_pago op ON op.id = ra.orden_pago_id
+               WHERE ra.config_id = ? AND op.proveedor_id = ?
+                 AND substr(op.fecha, 1, 7) = ?
+                 AND op.estado IN ('emitida','pagada')`,
+              [cfg.id, grupo.proveedorId, mes]
+            );
+            acumuladoMes = Number(acRow?.acum) || 0;
+          }
+
+          const mni = Number(cfg.minimo_no_imponible) || 0;
+          const alic = Number(cfg.alicuota) || 0;
+          let importe = 0;
+          if (cfg.acumula_mensual) {
+            if (acumuladoMes + base > mni) {
+              importe = Math.max(0, (acumuladoMes + base - mni) * alic);
+              // Restar lo ya retenido este mes
+              const yaRetenidoRow: any = await db.get(
+                `SELECT COALESCE(SUM(ra.importe), 0) AS ya
+                 FROM retenciones_aplicadas ra
+                 JOIN ordenes_pago op ON op.id = ra.orden_pago_id
+                 WHERE ra.config_id = ? AND op.proveedor_id = ?
+                   AND substr(op.fecha, 1, 7) = ?
+                   AND op.estado IN ('emitida','pagada')`,
+                [cfg.id, grupo.proveedorId, fechaPago.slice(0, 7)]
+              );
+              importe = Math.max(0, importe - (Number(yaRetenidoRow?.ya) || 0));
+            }
+          } else {
+            if (base > mni) importe = (base - mni) * alic;
+          }
+          importe = Math.round(importe * 100) / 100;
+          if (importe > 0) {
+            totalRet += importe;
+            retsAGuardar.push({ config_id: cfg.id, tipo: cfg.tipo, descripcion: cfg.descripcion, codigo_regimen: cfg.codigo_regimen, base_calculo: base, alicuota: alic, importe });
+          }
+        }
+
+        const neto = totalBruto - totalRet;
+
+        // Crear la OP
         const opRes: any = await db.run(
           `INSERT INTO ordenes_pago
-             (numero, fecha, nombre_en_banco, cuit_proveedor, importe_bruto, total_retenciones,
-              importe_neto, estado, concepto, origen)
-           VALUES (?,?,?,?,?,0,?,?,?,?)`,
+             (numero, fecha, nombre_en_banco, cuit_proveedor, proveedor_id, importe_bruto,
+              total_retenciones, importe_neto, estado, concepto, origen)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
           [
             numero,
             fechaPago,
-            item.proveedor || "",
-            item.cuit || "",
-            Number(item.importe),
-            Number(item.importe),
+            grupo.nombre,
+            grupo.cuit,
+            grupo.proveedorId,
+            totalBruto,
+            totalRet,
+            neto,
             "pagada",
-            item.descripcion || `Lote ${lote?.nombre}`,
+            `Lote ${lote.nombre}`,
             "lote_pago",
           ]
         );
         const opId = Number(opRes.lastInsertRowid);
 
-        await db.run(`UPDATE lotes_pago_items SET op_id = ? WHERE id = ?`, [opId, item.id]);
-
-        // Marcar factura como pagada
-        if (item.factura_id) {
+        // Guardar retenciones
+        for (const r of retsAGuardar) {
           await db.run(
-            `UPDATE facturas_recibidas SET estado = 'pagada', estado_pago = 'pagado',
-               fecha_pago = ?, numero_op = ? WHERE id = ?`,
-            [fechaPago, numero, item.factura_id]
+            `INSERT INTO retenciones_aplicadas (orden_pago_id, config_id, tipo, descripcion, codigo_regimen, base_calculo, alicuota, importe)
+             VALUES (?,?,?,?,?,?,?,?)`,
+            [opId, r.config_id, r.tipo, r.descripcion, r.codigo_regimen, r.base_calculo, r.alicuota, r.importe]
           );
         }
+
+        // Vincular items a la OP y guardar ordenes_pago_items
+        for (const item of grupo.items) {
+          await db.run(`UPDATE lotes_pago_items SET op_id = ? WHERE id = ?`, [opId, item.id]);
+
+          if (item.factura_id) {
+            await db.run(
+              `INSERT OR IGNORE INTO ordenes_pago_items (orden_pago_id, factura_id, importe, descripcion)
+               VALUES (?,?,?,?)`,
+              [opId, item.factura_id, Number(item.importe), item.descripcion || ""]
+            );
+            // Marcar factura como pagada + pendiente de conciliar
+            await db.run(
+              `UPDATE facturas_recibidas
+               SET estado = 'pagada', estado_pago = 'pagado', fecha_pago = ?, numero_op = ?,
+                   pendiente_conciliar = 1
+               WHERE id = ?`,
+              [fechaPago, numero, item.factura_id]
+            );
+          }
+        }
       }
+
+      await db.run(`UPDATE lotes_pago SET estado='ejecutado' WHERE id=?`, [params.id]);
+    } else {
+      return NextResponse.json({ error: "Estado inválido" }, { status: 400 });
     }
 
     return NextResponse.json({ ok: true });
