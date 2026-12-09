@@ -175,6 +175,37 @@ export async function GET() {
     }
   } catch {}
 
+  // ── 7b. Cobertura de asientos ────────────────────────────────────────────
+  try {
+    const frSinA: any = await db.get(
+      `SELECT COUNT(*) as n FROM facturas_recibidas fr
+       WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
+         AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fr.id AND a.referencia_tipo='factura_recibida')`
+    );
+    const feSinA: any = await db.get(
+      `SELECT COUNT(*) as n FROM facturas_emitidas fe
+       WHERE fe.estado NOT IN ('anulada')
+         AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fe.id AND a.referencia_tipo='factura_emitida')`
+    );
+    const opSinA: any = await db.get(
+      `SELECT COUNT(*) as n FROM ordenes_pago op
+       WHERE op.estado IN ('emitida','pagada')
+         AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=op.id AND a.referencia_tipo='orden_pago')`
+    );
+    const frN = Number(frSinA?.n || 0);
+    const feN = Number(feSinA?.n || 0);
+    const opN = Number(opSinA?.n || 0);
+    const sinA = frN + feN + opN;
+    controles.push({
+      id: "asientos_cobertura",
+      titulo: "Todos los movimientos tienen asiento contable",
+      estado: sinA === 0 ? "verde" : "rojo",
+      detalle: sinA === 0
+        ? "Todos los movimientos tienen asiento generado"
+        : `Sin asiento: ${frN > 0 ? `${frN} FR` : ""} ${feN > 0 ? `${feN} FE` : ""} ${opN > 0 ? `${opN} OP` : ""}`.trim(),
+    });
+  } catch {}
+
   // ── 8. Facturas pendientes de pago sin OP emitida ───────────────────────
   try {
     const frVencidas: any = await db.get(
