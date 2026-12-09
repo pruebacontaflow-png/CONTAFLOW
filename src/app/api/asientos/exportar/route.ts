@@ -28,6 +28,38 @@ export async function GET(req: NextRequest) {
 
   const wb = XLSX.utils.book_new();
 
+  if (tipo === "sumas_saldos") {
+    // ── Sumas y Saldos ────────────────────────────────────────────────
+    let sql = `
+      SELECT pc.codigo, pc.nombre, pc.tipo,
+             SUM(al.debe)  as total_debe,
+             SUM(al.haber) as total_haber,
+             SUM(al.debe) - SUM(al.haber) as saldo
+      FROM plan_cuentas pc
+      JOIN asientos_lineas al ON al.cuenta_id = pc.id
+      JOIN asientos a ON a.id = al.asiento_id
+      WHERE a.anio = ? AND pc.imputable = 1
+    `;
+    const args: any[] = [anio];
+    if (mes !== null) { sql += ` AND a.mes = ?`; args.push(mes); }
+    sql += ` GROUP BY pc.id ORDER BY pc.codigo`;
+    const filas = await db.all(sql, args);
+
+    const header = ["Código", "Nombre", "Tipo", "Total Debe", "Total Haber", "Saldo"];
+    const data = [header, ...filas.map((f: any) => [f.codigo, f.nombre, f.tipo, Number(f.total_debe), Number(f.total_haber), Number(f.saldo)])];
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws["!cols"] = [12,36,14,16,16,16].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, "Sumas y Saldos");
+    const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+    const filename = `sumas-saldos-${anio}${mes ? "-" + String(mes).padStart(2,"0") : ""}.xlsx`;
+    return new NextResponse(buf, {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+      },
+    });
+  }
+
   if (tipo === "diario") {
     // ── Libro Diario ────────────────────────────────────────────────
     let sql = `

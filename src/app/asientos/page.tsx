@@ -114,6 +114,20 @@ export default function AsientosPage() {
               >
                 <Download size={14} /> Libro Mayor
               </a>
+              <a
+                href={`/api/asientos/exportar?tipo=sumas_saldos&anio=${anio}&mes=${mes}`}
+                download
+                style={{ display: "flex", alignItems: "center", gap: "6px", background: "#f5f3ff", color: "#7c3aed", border: "none", borderRadius: "8px", padding: "9px 14px", fontSize: "13px", fontWeight: "600", cursor: "pointer", textDecoration: "none" }}
+              >
+                <Download size={14} /> Sumas y Saldos
+              </a>
+              <a
+                href={`/api/retenciones/excel?anio=${anio}&mes=${parseInt(mes)}`}
+                download
+                style={{ display: "flex", alignItems: "center", gap: "6px", background: "#fef3e2", color: "#854F0B", border: "none", borderRadius: "8px", padding: "9px 14px", fontSize: "13px", fontWeight: "600", cursor: "pointer", textDecoration: "none" }}
+              >
+                <Download size={14} /> Retenciones
+              </a>
               <button onClick={() => { setError(""); setShowForm(true); }} style={primaryBtnSt}>
                 <Plus size={15} /> Asiento manual
               </button>

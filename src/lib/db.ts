@@ -801,6 +801,16 @@ async function initializeSchema() {
   await tryAlter(`ALTER TABLE cuentas_bancarias ADD COLUMN cuenta_contable_id INTEGER DEFAULT NULL`);
   await tryAlter(`ALTER TABLE extractos_lineas ADD COLUMN asiento_id INTEGER DEFAULT NULL`);
   await tryAlter(`ALTER TABLE extractos_lineas ADD COLUMN creado_por TEXT DEFAULT ''`);
+
+  // Punto 6 (etapa 7) — periodo_contable en facturas (AAAA-MM)
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN periodo_contable TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE facturas_emitidas ADD COLUMN periodo_contable TEXT DEFAULT ''`);
+  // Para facturas sin periodo_contable: setear a partir de fecha_emision
+  await c.execute(`UPDATE facturas_recibidas SET periodo_contable = substr(fecha_emision,1,7) WHERE periodo_contable = '' AND fecha_emision != ''`);
+  await c.execute(`UPDATE facturas_emitidas SET periodo_contable = substr(fecha_emision,1,7) WHERE periodo_contable = '' AND fecha_emision != ''`);
+
+  // Punto 6 — nro_certificado_retencion en retenciones_aplicadas (para Excel contadora)
+  await tryAlter(`ALTER TABLE retenciones_aplicadas ADD COLUMN nro_certificado TEXT DEFAULT ''`);
 }
 
 export default db;
