@@ -32,6 +32,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     `SELECT op.*, COALESCE(p.razon_social, op.nombre_en_banco) AS proveedor,
             COALESCE(p.cuit, op.cuit_proveedor) AS cuit,
             p.direccion, p.codigo_proveedor, p.cbu,
+            p.condicion_iva, p.condicion_ganancias, p.nro_iibb, p.jurisdiccion_iibb,
+            p.exento_ganancias, p.exento_iibb,
+            p.exclusion_ganancias_cert, p.exclusion_ganancias_pct,
+            p.exclusion_ganancias_desde, p.exclusion_ganancias_hasta,
             cb.banco AS banco_nombre, pc.codigo AS cuenta_codigo, pc.nombre AS cuenta_nombre,
             el.fecha AS banco_fecha, el.descripcion AS banco_desc
      FROM ordenes_pago op
@@ -53,9 +57,28 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     [op.id]
   );
   const rets: any[] = await db.all(
-    `SELECT * FROM retenciones_aplicadas WHERE orden_pago_id = ? ORDER BY id`,
+    `SELECT ra.*, rc.descripcion AS descripcion_config
+     FROM retenciones_aplicadas ra
+     LEFT JOIN retenciones_config rc ON rc.id = ra.config_id
+     WHERE ra.orden_pago_id = ? ORDER BY ra.id`,
     [op.id]
   );
+
+  // Deducir condicion IVA desde los comprobantes si no está en el proveedor
+  if (!op.condicion_iva) {
+    const tipos: string[] = items.map((i: any) => String(i.tipo_comprobante || "")).filter(Boolean);
+    const hayA = tipos.some(t => /factura\s+a$/i.test(t));
+    const hayC = tipos.some(t => /factura\s+c$/i.test(t));
+    op.condicion_iva_deducida = hayA ? "Responsable Inscripto (según comprobantes, a confirmar)"
+      : hayC ? "Monotributista (según comprobantes, a confirmar)"
+      : tipos.length ? "Sin datos (según comprobantes, a confirmar)"
+      : null;
+  }
+
+  // Enriquecer retenciones con descripcion del config
+  for (const r of rets) {
+    if (!r.descripcion) r.descripcion = r.descripcion_config || r.tipo || "";
+  }
 
   // Con ?original=1 → PDF de Tango (respaldo histórico)
   const original = tipo === "retencion"

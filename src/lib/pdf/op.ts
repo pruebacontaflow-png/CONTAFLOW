@@ -45,6 +45,18 @@ interface OrdenPago {
   cuenta_codigo?: string;
   banco_fecha?: string;
   observaciones?: string;
+  // Datos impositivos del proveedor
+  condicion_iva?: string;
+  condicion_iva_deducida?: string;
+  condicion_ganancias?: string;
+  nro_iibb?: string;
+  jurisdiccion_iibb?: string;
+  exento_ganancias?: number;
+  exento_iibb?: number;
+  exclusion_ganancias_cert?: string;
+  exclusion_ganancias_pct?: number;
+  exclusion_ganancias_desde?: string;
+  exclusion_ganancias_hasta?: string;
 }
 
 export async function generarPdfOP(
@@ -161,6 +173,38 @@ export async function generarPdfOP(
   }
   y = pdf.drawResumenRow(page, y, "NETO A TRANSFERIR", fmtMoneda(neto), 24, true, rgb(0.90, 0.95, 0.91));
   y -= 8;
+
+  // ── Datos impositivos del proveedor ─────────────────────────────────────────
+  y -= 4;
+  y = pdf.drawSectionLabel(page, y, "Datos impositivos del proveedor");
+  y -= 4;
+
+  const condIva = op.condicion_iva || op.condicion_iva_deducida || "Sin datos";
+  y = pdf.drawKV(page, MARGIN_L, y, "Condición frente al IVA:", condIva, 160);
+
+  const condGan = op.exento_ganancias
+    ? "Exento de Ganancias"
+    : op.condicion_ganancias || "Sin datos";
+  let condGanTexto = condGan;
+  if (op.exclusion_ganancias_cert && op.exclusion_ganancias_hasta) {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const vigente = op.exclusion_ganancias_hasta >= hoy;
+    if (vigente) {
+      condGanTexto += ` — Excluido según certificado N° ${op.exclusion_ganancias_cert} (${Number(op.exclusion_ganancias_pct || 0).toFixed(0)}%)`;
+    }
+  }
+  y = pdf.drawKV(page, MARGIN_L, y, "Condición en Ganancias:", condGanTexto, 160);
+
+  const iibb = op.exento_iibb ? "Exento de IIBB"
+    : op.nro_iibb ? `${op.nro_iibb}${op.jurisdiccion_iibb ? " — " + op.jurisdiccion_iibb : ""}`
+    : "Sin datos";
+  y = pdf.drawKV(page, MARGIN_L, y, "Ingresos Brutos:", iibb, 160);
+
+  const regRet = rets.length > 0
+    ? rets.map(r => `${r.descripcion || r.tipo || "Ganancias"} (cód. ${r.codigo_regimen || "—"})`).join(", ")
+    : "No corresponde retención";
+  y = pdf.drawKV(page, MARGIN_L, y, "Régimen de retención:", regRet, 160);
+  y -= 4;
 
   // ── Cuenta bancaria ──────────────────────────────────────────────────────────
   if (op.banco_nombre || op.cuenta_nombre) {
