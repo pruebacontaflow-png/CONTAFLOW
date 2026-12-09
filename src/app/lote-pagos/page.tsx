@@ -270,6 +270,10 @@ export default function LotePagosPage() {
                                     <CheckCircle2 size={13} /> Ejecutar (genera OPs)
                                   </button>
                                 )}
+                                {/* Legajo PDF: siempre disponible */}
+                                <a href={`/api/lotes-pagos/${selected.id}/legajo`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "#f9ece7", color: "#993C1D", border: "0.5px solid #f8b4a0", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
+                                  📄 Legajo PDF
+                                </a>
                                 {/* Archivo banco: aprobado o ejecutado */}
                                 {["aprobado","ejecutado"].includes(selected?.estado) && (
                                   <a href={`/api/lotes-pagos/${selected.id}/archivo-banco`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "#f0fdf4", color: "#0F6E56", border: "0.5px solid #bbf7d0", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
