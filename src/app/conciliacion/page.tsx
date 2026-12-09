@@ -311,16 +311,22 @@ export default function ConciliacionPage() {
       {/* Header */}
       <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: "600" }}>Conciliación ARCA</div>
-        {resultado && (
-          <div style={{ display: "flex", gap: "10px" }}>
-            <button onClick={resetear} style={{ ...cancelBtnStyle, display: "flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
-              <RefreshCw size={13} /> Nueva conciliación
-            </button>
-            <button onClick={exportarExcel} style={{ ...primaryBtnStyle, gap: "6px" }}>
-              <Download size={14} /> Exportar Excel
-            </button>
-          </div>
-        )}
+        <div style={{ display: "flex", gap: "10px" }}>
+          <a href="/api/arca-reporte?export=excel" download
+            style={{ display: "flex", alignItems: "center", gap: "6px", background: "#e8f0fa", color: "#185fa5", border: "0.5px solid #c3d8f4", borderRadius: "7px", padding: "7px 14px", fontSize: "13px", fontWeight: "600", textDecoration: "none" }}>
+            <Download size={13} /> Reporte CAE (Excel)
+          </a>
+          {resultado && (
+            <>
+              <button onClick={resetear} style={{ ...cancelBtnStyle, display: "flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+                <RefreshCw size={13} /> Nueva conciliación
+              </button>
+              <button onClick={exportarExcel} style={{ ...primaryBtnStyle, gap: "6px" }}>
+                <Download size={14} /> Exportar Excel
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       <div style={{ padding: "24px 28px", flex: 1 }}>
