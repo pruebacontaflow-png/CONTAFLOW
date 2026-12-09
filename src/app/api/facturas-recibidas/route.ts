@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
       proveedor_id, tipo_comprobante, numero, fecha_emision, fecha_vencimiento,
       importe_neto, tipo_iva, importe_iva, importe_total, concepto, estado,
       neto_gravado, neto_no_gravado, exento, percepcion_iva, percepcion_iibb,
+      nc_imputa_id,
     } = body;
 
     if (!proveedor_id || !numero || !fecha_emision || !fecha_vencimiento) {
@@ -49,7 +50,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Verificar período
-    const estadoFinal = estado || "pendiente_pago";
+    const esNC = /nota\s+de\s+cr[eé]dito/i.test(tipo_comprobante || "");
+    // NCs no tienen fecha de vencimiento real; estado inicial es nc_aplicada si tiene factura imputada
+    const estadoFinal = estado || (esNC && nc_imputa_id ? "nc_aplicada" : esNC ? "pendiente_pago" : "pendiente_pago");
     const err = await checkPeriodoCerrado(fecha_emision);
     if (err) return NextResponse.json({ error: err }, { status: 422 });
 
@@ -57,19 +60,28 @@ export async function POST(req: NextRequest) {
       `INSERT INTO facturas_recibidas
          (proveedor_id, tipo_comprobante, numero, fecha_emision, fecha_vencimiento,
           importe_neto, tipo_iva, importe_iva, importe_total, concepto, estado,
-          neto_gravado, neto_no_gravado, exento, percepcion_iva, percepcion_iibb)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          neto_gravado, neto_no_gravado, exento, percepcion_iva, percepcion_iibb, nc_imputa_id)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [
         proveedor_id, tipo_comprobante || "A", numero, fecha_emision, fecha_vencimiento,
         importe_neto || 0, tipo_iva || "21%", importe_iva || 0, importe_total || 0,
         concepto || "", estadoFinal,
         neto_gravado || 0, neto_no_gravado || 0, exento || 0, percepcion_iva || 0, percepcion_iibb || 0,
+        nc_imputa_id || null,
       ]
     );
     const facturaId = Number(result.lastInsertRowid);
 
+    // Si la NC imputa una factura, marcarla como anulada_nc
+    if (esNC && nc_imputa_id) {
+      await db.run(
+        `UPDATE facturas_recibidas SET estado='anulada_nc', nc_imputa_id=? WHERE id=? AND estado NOT IN ('pagada','anulada','rechazada')`,
+        [facturaId, nc_imputa_id]
+      );
+    }
+
     // Asiento automático si se carga directo en pendiente_pago
-    if (estadoFinal === "pendiente_pago") {
+    if (estadoFinal === "pendiente_pago" && !esNC) {
       asientoCompra(facturaId).catch(e => console.warn("asientoCompra:", e));
     }
 

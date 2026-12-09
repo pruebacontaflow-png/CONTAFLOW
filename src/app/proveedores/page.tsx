@@ -159,9 +159,9 @@ export default function ProveedoresPage() {
                   <th>Código</th>
                   <th>Razón Social</th>
                   <th>CUIT</th>
-                  <th>Servicio / Categoría</th>
+                  <th>Servicio</th>
+                  <th>CBU</th>
                   <th>Estado</th>
-                  <th style={{ textAlign: 'right' }}>Deuda</th>
                   <th></th>
                 </tr>
               </thead>
@@ -188,14 +188,14 @@ export default function ProveedoresPage() {
                         {p.email && <div style={{ fontSize: '11px', color: '#9ca3af' }}>{p.email}</div>}
                       </td>
                       <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{p.cuit}</td>
-                      <td style={{ fontSize: '12px', maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <td style={{ fontSize: '12px', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {p.servicio || p.categoria || <span style={{ color: '#d1d5db' }}>—</span>}
+                      </td>
+                      <td style={{ fontFamily: 'monospace', fontSize: '11px', color: '#6b7280', maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {p.cbu || <span style={{ color: '#d1d5db' }}>—</span>}
                       </td>
                       <td>
                         <span className={`badge badge-${estado.color}`}>{estado.label}</span>
-                      </td>
-                      <td style={{ textAlign: 'right', fontWeight: '600', color: p.deuda_total > 0 ? '#993C1D' : '#9ca3af' }}>
-                        {p.deuda_total > 0 ? formatCurrency(p.deuda_total) : '—'}
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end', alignItems: 'center' }}>
@@ -321,6 +321,15 @@ export default function ProveedoresPage() {
                   <InfoItem label="Servicio" value={selectedProveedor.servicio} />
                 )}
                 <InfoItem label="Deuda pendiente" value={formatCurrency(selectedProveedor.deuda_total)} />
+                {selectedProveedor.condicion_ganancias && (
+                  <InfoItem label="Cond. Ganancias" value={selectedProveedor.condicion_ganancias} />
+                )}
+                {selectedProveedor.exclusion_ganancias_cert && (
+                  <InfoItem
+                    label="Cert. exclusión Gan."
+                    value={`${selectedProveedor.exclusion_ganancias_cert} · ${selectedProveedor.exclusion_ganancias_pct ?? 0}% · vigente ${selectedProveedor.exclusion_ganancias_desde || ''}–${selectedProveedor.exclusion_ganancias_hasta || ''}`}
+                  />
+                )}
                 {(selectedProveedor.drive_carpeta_anio || selectedProveedor.drive_carpeta) && (
                   <div>
                     <div style={{ fontSize: '11px', color: '#9ca3af', fontWeight: '500', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Carpeta Drive 2026</div>
@@ -358,10 +367,16 @@ export default function ProveedoresPage() {
                         <td>
                           <span className={`badge ${
                             f.estado === 'pagada' ? 'badge-green' :
-                            f.estado === 'observada' ? 'badge-yellow' : 'badge-red'
+                            f.estado === 'anulada_nc' ? 'badge-gray' :
+                            f.estado === 'anulada' ? 'badge-gray' :
+                            f.estado === 'rechazada' ? 'badge-red' :
+                            f.estado === 'pendiente_pago' ? 'badge-yellow' : 'badge-gray'
                           }`}>
                             {f.estado === 'pendiente_pago' ? 'Pendiente' :
-                             f.estado === 'pagada' ? 'Pagada' : 'Observada'}
+                             f.estado === 'pagada' ? 'Pagada' :
+                             f.estado === 'anulada_nc' ? 'Anulada (NC)' :
+                             f.estado === 'anulada' ? 'Anulada' :
+                             f.estado === 'rechazada' ? 'Rechazada' : f.estado}
                           </span>
                         </td>
                         <td style={{ textAlign: 'right', fontWeight: '600' }}>

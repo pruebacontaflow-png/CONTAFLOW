@@ -7,6 +7,7 @@ export const ESTADOS_FACTURA_RECIBIDA = [
   "pendiente_pago",
   "pagada",
   "anulada",
+  "anulada_nc",
   "rechazada",
 ] as const;
 export type EstadoFacturaRecibida = typeof ESTADOS_FACTURA_RECIBIDA[number];
