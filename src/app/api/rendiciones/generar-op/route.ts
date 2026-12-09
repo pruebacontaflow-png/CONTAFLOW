@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     `INSERT INTO ordenes_pago
        (numero, fecha, nombre_en_banco, importe_bruto, total_retenciones, importe_neto,
         estado, concepto, origen)
-     VALUES (?, ?, ?, ?, 0, ?, 'pagado', ?, 'rendicion')`,
+     VALUES (?, ?, ?, ?, 0, ?, 'pagada', ?, 'rendicion')`,
     [
       numero,
       fecha,

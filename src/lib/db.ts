@@ -782,6 +782,9 @@ async function initializeSchema() {
   await tryAlter(`ALTER TABLE proveedores ADD COLUMN exclusion_ganancias_desde TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE proveedores ADD COLUMN exclusion_ganancias_hasta TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE proveedores ADD COLUMN exclusion_ganancias_pdf TEXT DEFAULT ''`);
+
+  // Punto 1.1 (etapa 7) — corregir OPs creadas por error con estado 'pagado' (debe ser 'pagada')
+  await c.execute(`UPDATE ordenes_pago SET estado='pagada' WHERE estado='pagado'`);
 }
 
 export default db;

@@ -71,7 +71,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
             item.cuit || "",
             Number(item.importe),
             Number(item.importe),
-            "pagado",
+            "pagada",
             item.descripcion || `Lote ${lote?.nombre}`,
             "lote_pago",
           ]
