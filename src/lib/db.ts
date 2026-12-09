@@ -853,6 +853,34 @@ async function initializeSchema() {
   // admin tiene todos los permisos automáticamente (no se almacena en la columna)
   // contador tiene solo lectura (sin permisos de lotes aunque se configuren)
   await tryAlter(`ALTER TABLE usuarios ADD COLUMN permisos TEXT DEFAULT '[]'`);
+
+  // Punto 5 (review) — tarjetas corporativas (modo manual)
+  await c.execute(`CREATE TABLE IF NOT EXISTS tarjetas_corporativas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    titular TEXT NOT NULL,
+    numero_ultimos4 TEXT DEFAULT '',
+    banco_emisor TEXT DEFAULT '',
+    limite_mensual REAL DEFAULT 0,
+    activa INTEGER DEFAULT 1,
+    notas TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )`);
+
+  await c.execute(`CREATE TABLE IF NOT EXISTS tarjetas_gastos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tarjeta_id INTEGER NOT NULL,
+    fecha TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    importe REAL NOT NULL DEFAULT 0,
+    categoria TEXT DEFAULT '',
+    comprobante_path TEXT DEFAULT '',
+    sin_comprobante INTEGER DEFAULT 0,
+    factura_id INTEGER DEFAULT NULL,
+    proveedor_id INTEGER DEFAULT NULL,
+    mes TEXT NOT NULL DEFAULT '',
+    creado_por TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )`);
 }
 
 export default db;

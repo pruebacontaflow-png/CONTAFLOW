@@ -28,6 +28,7 @@ const NAV_GROUPS = [
       { href: "/extractos", label: "Extractos bancarios", icon: FileSpreadsheet },
       { href: "/bancos", label: "Saldos Bancarios", icon: Building2 },
       { href: "/lote-pagos", label: "Lote de Pagos", icon: Banknote },
+      { href: "/tarjetas", label: "Tarjetas corporativas", icon: CreditCard },
       { href: "/cheques", label: "Tratamiento cheques", icon: FileSignature },
       { href: "/chequeras", label: "Chequeras", icon: BookMarked },
       { href: "/tarjeta-corporativa", label: "Tarjeta corporativa", icon: CreditCard },
