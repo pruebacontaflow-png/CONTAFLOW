@@ -25,6 +25,7 @@ export default function ExtractoDetallePage() {
   const [loading, setLoading]     = useState(true);
   const [procesando, setProcesando] = useState(false);
   const [filtro, setFiltro]       = useState<"todos"|"pendiente"|"conciliado">("todos");
+  const [filtroMes, setFiltroMes] = useState<string>("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editCategoria, setEditCategoria]   = useState("");
   const [editCuentaId, setEditCuentaId]     = useState("");
@@ -97,7 +98,14 @@ export default function ExtractoDetallePage() {
   if (!extracto) return <div style={{ padding: "40px" }}>Extracto no encontrado</div>;
 
   const lineas = extracto.lineas ?? [];
+
+  // Meses disponibles en el extracto
+  const mesesDisponibles: string[] = Array.from(
+    new Set(lineas.map((l: any) => (l.fecha || "").slice(0, 7)).filter(Boolean))
+  ).sort() as string[];
+
   const lineasFiltradas = lineas.filter((l: any) => {
+    if (filtroMes && !(l.fecha || "").startsWith(filtroMes)) return false;
     if (filtro === "pendiente")  return !l.conciliado;
     if (filtro === "conciliado") return l.conciliado;
     return true;
@@ -154,7 +162,22 @@ export default function ExtractoDetallePage() {
       </div>
 
       {/* Filtros */}
-      <div style={{ display: "flex", gap: "8px", marginBottom: "14px" }}>
+      <div style={{ display: "flex", gap: "8px", marginBottom: "14px", flexWrap: "wrap", alignItems: "center" }}>
+        {/* Filtro por mes (solo si el extracto abarca más de un mes) */}
+        {mesesDisponibles.length > 1 && (
+          <select
+            value={filtroMes}
+            onChange={e => setFiltroMes(e.target.value)}
+            style={{ padding: "6px 10px", borderRadius: "7px", border: "0.5px solid rgba(0,0,0,0.2)", fontSize: "12px", fontFamily: "inherit", background: filtroMes ? "#185fa5" : "#f0f2f5", color: filtroMes ? "white" : "#374151", cursor: "pointer" }}
+          >
+            <option value="">Todos los meses</option>
+            {mesesDisponibles.map(m => {
+              const [a, mo] = m.split("-");
+              const nombre = new Date(Number(a), Number(mo) - 1, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+              return <option key={m} value={m}>{nombre.charAt(0).toUpperCase() + nombre.slice(1)}</option>;
+            })}
+          </select>
+        )}
         {(["todos","pendiente","conciliado"] as const).map(f => (
           <button key={f} onClick={() => setFiltro(f)} style={{
             padding: "6px 14px", border: "none", borderRadius: "7px", cursor: "pointer", fontFamily: "inherit", fontSize: "12px", fontWeight: filtro === f ? "700" : "400",

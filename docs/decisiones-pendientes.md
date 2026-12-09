@@ -110,4 +110,27 @@ Alícuota Buenos Aires: **pendiente confirmar con Soledad**.
 
 ---
 
+## 8. Tarjeta corporativa (Punto 3.5 — etapa 7)
+
+Módulo nuevo tipo Clara:
+- Tarjetas por persona con límite y consumo del mes.
+- Gastos con comercio, categoría y comprobante.
+- Gastos sin comprobante marcados automáticamente.
+- Match con factura de proveedor al cargar el comprobante.
+
+**Decisión pendiente:** ¿qué tarjeta/s usa la empresa? ¿tienen acceso a la API del emisor (Naranja, Visa Credicoop, AMEX)?
+
+**Estado:** no implementado. Prioridad para después del 20/12.
+
+---
+
+## 9. Archivo banco Credicoop (Punto 2 — etapa 7)
+
+El endpoint `/api/lotes-pagos/:id/archivo-banco` genera un CSV genérico.
+El formato real de Credicoop para Pagos Masivos debe confirmarse con el ejecutivo de cuenta.
+
+**Ver también:** `docs/conexion-banco.md`
+
+---
+
 *Próxima revisión: reunión con contadora.*

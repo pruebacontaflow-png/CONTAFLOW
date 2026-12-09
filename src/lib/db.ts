@@ -793,6 +793,14 @@ async function initializeSchema() {
   await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN aprobado_en TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN enviado_a_aprobar_por TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN enviado_a_aprobar_en TEXT DEFAULT ''`);
+
+  // Punto 3 (etapa 7) — tesorería: datos de cuenta bancaria y asiento de conciliación
+  await tryAlter(`ALTER TABLE cuentas_bancarias ADD COLUMN numero_cuenta TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE cuentas_bancarias ADD COLUMN cbu TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE cuentas_bancarias ADD COLUMN alias TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE cuentas_bancarias ADD COLUMN cuenta_contable_id INTEGER DEFAULT NULL`);
+  await tryAlter(`ALTER TABLE extractos_lineas ADD COLUMN asiento_id INTEGER DEFAULT NULL`);
+  await tryAlter(`ALTER TABLE extractos_lineas ADD COLUMN creado_por TEXT DEFAULT ''`);
 }
 
 export default db;
