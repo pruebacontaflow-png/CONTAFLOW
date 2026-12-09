@@ -1,6 +1,7 @@
 # Backup diario automático — ContaFlow
 
-> Estado: **documentado, implementación pendiente** (configurar antes del 20/12)
+> Estado: **LISTO** — script probado el 2026-12-09, DB 2.3 MB, integridad OK.  
+> Configurar la tarea programada antes del 20/12 (ver paso a paso más abajo).
 
 ---
 
@@ -14,82 +15,106 @@
 
 ## Destino
 
-**Google Drive de la empresa** — dueña: info@itclickmedia.com  
-Carpeta sugerida: `ContaFlow Backups / AAAA / MM / DD/`
+**Google Drive de la empresa** — carpeta: `Mi unidad / ContaFlow Backups / AAAA-MM-DD /`  
+El Drive para Escritorio sincroniza esta carpeta automáticamente a la nube.
 
 ---
 
-## Opción recomendada: script PowerShell + Tarea Programada de Windows
+## Script: `scripts/backup-contaflow.ps1`
 
-Este script copia los archivos al Drive local sincronizado (Google Drive para Escritorio).
+El script ya está en `scripts/backup-contaflow.ps1`.  
+Crea una subcarpeta por día (`2026-12-09/`) y copia la DB con timestamp (`contaflow-02-00.db`).
 
-```powershell
-# backup-contaflow.ps1
-# Ejecutar como tarea programada a las 02:00 todos los días
+Parámetro opcional: `-DriveBase "X:\Mi unidad\ContaFlow Backups"` para cambiar la letra de unidad.
 
-$Fecha   = Get-Date -Format "yyyy-MM-dd"
-$Hora    = Get-Date -Format "HH-mm"
-$Origen  = "C:\Users\rocio\Documents\contaflow"
-$Drive   = "G:\Mi unidad\ContaFlow Backups"  # Ajustar según letra del Drive para Escritorio
+---
 
-$Destino = "$Drive\$Fecha"
-if (-not (Test-Path $Destino)) { New-Item -ItemType Directory -Force $Destino | Out-Null }
+## Paso a paso: Programador de Tareas de Windows
 
-# Copiar DB con timestamp para mantener historial
-Copy-Item "$Origen\contaflow.db" "$Destino\contaflow-$Hora.db"
+### Opción A — Desde PowerShell (una sola vez, como administrador)
 
-# Copiar carpetas (sin sobrecargar si ya están sincronizadas)
-robocopy "$Origen\facturas-pdf" "$Destino\facturas-pdf" /MIR /NFL /NDL /NJH /NJS 2>&1
-robocopy "$Origen\datos"        "$Destino\datos"        /MIR /NFL /NDL /NJH /NJS 2>&1
-
-Write-Host "Backup $Fecha $Hora completado."
-```
-
-### Configurar la tarea programada
+Abre PowerShell **como Administrador** y pega:
 
 ```powershell
-$Action  = New-ScheduledTaskAction -Execute "powershell.exe" `
-  -Argument "-NonInteractive -File C:\Users\rocio\Documents\contaflow\scripts\backup-contaflow.ps1"
+$Action = New-ScheduledTaskAction `
+  -Execute "powershell.exe" `
+  -Argument "-NonInteractive -ExecutionPolicy Bypass -File C:\Users\rocio\Documents\contaflow\scripts\backup-contaflow.ps1"
+
 $Trigger = New-ScheduledTaskTrigger -Daily -At 02:00
-$Principal = New-ScheduledTaskPrincipal -UserId "rocio" -LogonType Interactive
-Register-ScheduledTask -TaskName "ContaFlow Backup Diario" `
-  -Action $Action -Trigger $Trigger -Principal $Principal
+
+$Principal = New-ScheduledTaskPrincipal `
+  -UserId "rocio" `
+  -LogonType Interactive
+
+Register-ScheduledTask `
+  -TaskName "ContaFlow Backup Diario" `
+  -Description "Copia contaflow.db y archivos adjuntos a Google Drive" `
+  -Action $Action `
+  -Trigger $Trigger `
+  -Principal $Principal `
+  -Force
+```
+
+Verificá que quedó registrada:
+```powershell
+Get-ScheduledTask -TaskName "ContaFlow Backup Diario"
+```
+
+Ejecutar manualmente para probar:
+```powershell
+Start-ScheduledTask -TaskName "ContaFlow Backup Diario"
+Get-ScheduledTaskInfo -TaskName "ContaFlow Backup Diario"
 ```
 
 ---
 
-## Verificación
+### Opción B — Desde la interfaz gráfica (Programador de Tareas)
 
-Para comprobar que el backup es restaurable:
+1. Abrir **Programador de Tareas** (buscar en inicio: "Programador de Tareas")
+2. Click en **"Crear tarea básica..."** (panel derecho)
+3. **Nombre**: `ContaFlow Backup Diario`  
+   **Descripción**: `Copia contaflow.db y archivos a Google Drive`
+4. **Desencadenador**: Diariamente, a las **02:00**
+5. **Acción**: Iniciar un programa
+   - **Programa**: `powershell.exe`
+   - **Argumentos**: `-NonInteractive -ExecutionPolicy Bypass -File C:\Users\rocio\Documents\contaflow\scripts\backup-contaflow.ps1`
+6. Click en **Finalizar**
+7. Click derecho en la tarea → **Ejecutar** para probar
+
+---
+
+## Verificación de integridad del backup
+
+Después de que se ejecute la tarea, comprobá que el backup funciona:
 
 ```powershell
-# En una carpeta separada (nunca sobre la DB en uso)
-$Tmp = "C:\Temp\restore-test"
-New-Item -ItemType Directory -Force $Tmp | Out-Null
-Copy-Item "$Drive\(fecha)\contaflow-(hora).db" "$Tmp\contaflow-test.db"
-
-# Abrir con node para verificar integridad
+# Reemplazar FECHA y HORA por los valores del backup
+$backup = "G:\Mi unidad\ContaFlow Backups\2026-12-09\contaflow-02-00.db"
 node -e "
 const { createClient } = require('@libsql/client');
-const c = createClient({ url: 'file:///C:/Temp/restore-test/contaflow-test.db' });
-c.execute('PRAGMA integrity_check').then(r => console.log(r.rows[0]));
+const c = createClient({ url: 'file:///$backup' });
+c.execute('PRAGMA integrity_check').then(r => console.log('Integridad:', r.rows[0][0]));
+c.execute('SELECT COUNT(*) FROM facturas_recibidas').then(r => console.log('Facturas recibidas:', r.rows[0][0]));
 "
 ```
 
 ---
 
-## Alertas
+## Alertas recomendadas
 
-- Si la carpeta Drive no existe (no está sincronizada), el script falla silenciosamente. Agregar envío de email con `Send-MailMessage` o notificación en el dashboard.
-- Revisar semanalmente que `G:\Mi unidad\ContaFlow Backups\` tenga archivos recientes.
-- Retención sugerida: 30 días de backups diarios + un backup mensual indefinido.
+- Revisar **semanalmente** que la carpeta del Drive tenga archivos del día anterior.
+- Retención: **30 días** de backups diarios (eliminar manualmente los más viejos).
+- Si Google Drive no está activo, el script falla con error claro (ver código).
 
 ---
 
-## TODO para implementar
+## Estado al 2026-12-09
 
-- [ ] Crear el script en `scripts/backup-contaflow.ps1`
-- [ ] Configurar la tarea programada (ver arriba)
-- [ ] Verificar la letra de unidad del Drive para Escritorio en la PC de producción
-- [ ] Probar restore completo al menos una vez
-- [ ] Agregar alerta en el dashboard si el backup tiene más de 48 horas
+| Prueba | Resultado |
+|--------|-----------|
+| Script copia DB | ✅ |
+| Integridad DB backup (`PRAGMA integrity_check`) | ✅ ok |
+| Tamaño DB | 2.3 MB |
+| facturas-pdf/ | pendiente (carpeta no existe aún) |
+| datos/ | pendiente (carpeta no existe aún) |
+| Tarea programada configurada | ⬜ a configurar por el usuario |
