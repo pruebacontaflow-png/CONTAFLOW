@@ -31,12 +31,16 @@ export const authOptions: NextAuthOptions = {
 
           if (!passwordValid) return null;
 
+          let permisos: string[] = [];
+          try { permisos = JSON.parse(String(user.permisos || "[]")); } catch { permisos = []; }
+
           return {
             id: String(user.id),
             name: String(user.username),
             email: `${user.username}@contaflow.local`,
             role: user.rol as "admin" | "contador" | "proveedor",
             proveedor_id: user.proveedor_id ? Number(user.proveedor_id) : null,
+            permisos,
           };
         } catch (error) {
           console.error("Auth error:", error);
@@ -52,6 +56,7 @@ export const authOptions: NextAuthOptions = {
         token.role = (user as any).role;
         token.proveedor_id = (user as any).proveedor_id ?? null;
         token.userId = user.id;
+        token.permisos = (user as any).permisos ?? [];
       }
       return token;
     },
@@ -60,6 +65,7 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).role = token.role;
         (session.user as any).proveedor_id = token.proveedor_id ?? null;
         (session.user as any).id = token.userId;
+        (session.user as any).permisos = token.permisos ?? [];
       }
       return session;
     },

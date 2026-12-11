@@ -57,7 +57,6 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const userRole = (session.user as any).role;
   const isAdmin  = userRole === "admin";
-  if (userRole === "contador") return NextResponse.json({ error: "Contador no puede crear lotes" }, { status: 403 });
   const userId  = (session.user as any).id;
   const uRow: any = userId ? await db.get("SELECT permisos FROM usuarios WHERE id=?", [userId]) : null;
   let permisos: string[] = [];

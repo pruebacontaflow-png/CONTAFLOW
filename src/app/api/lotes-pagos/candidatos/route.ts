@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const fechaPago = searchParams.get("fecha_pago");
   if (!fechaPago) return NextResponse.json({ error: "Falta fecha_pago" }, { status: 400 });
 
-  // Facturas pendientes (excluir NCs y anuladas)
+  // Facturas pendientes (excluir NCs, anuladas, "NO PAGAR" y las ya incluidas en un lote vigente)
   const facturas: any[] = await db.all(
     `SELECT
        fr.id,
@@ -33,6 +33,12 @@ export async function GET(req: NextRequest) {
      FROM facturas_recibidas fr
      LEFT JOIN proveedores p ON p.id = fr.proveedor_id
      WHERE fr.estado = 'pendiente_pago'
+       AND COALESCE(fr.estado_pago, '') NOT IN ('NO PAGAR')
+       AND fr.id NOT IN (
+         SELECT lpi.factura_id FROM lotes_pago_items lpi
+         JOIN lotes_pago lp ON lp.id = lpi.lote_id
+         WHERE lp.estado IN ('borrador','pendiente','aprobado') AND lpi.factura_id IS NOT NULL
+       )
        AND fr.tipo_comprobante NOT LIKE 'Nota de Cr%'
        AND fr.tipo_comprobante NOT LIKE 'NC%'
        AND fr.fecha_vencimiento <= ?

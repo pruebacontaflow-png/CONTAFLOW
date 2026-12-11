@@ -34,16 +34,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
   const userRole = (session.user as any).role;
   const isAdmin = userRole === "admin";
-  const isContador = userRole === "contador";
   const userEmail = (session.user as any).email || "";
   const userId = (session.user as any).id;
 
-  // Contador = solo lectura; no puede crear, enviar, aprobar ni ejecutar lotes
-  if (isContador) {
-    return NextResponse.json({ error: "El rol contador es solo lectura para lotes" }, { status: 403 });
-  }
-
-  // Cargar permisos del usuario
+  // Permisos del usuario (el contador sin permisos queda en solo lectura)
   const userRow: any = userId ? await db.get("SELECT permisos FROM usuarios WHERE id=?", [userId]) : null;
   let permisos: string[] = [];
   try { permisos = JSON.parse(userRow?.permisos || "[]"); } catch { permisos = []; }
@@ -51,9 +45,28 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   const puedeAprobar  = isAdmin || permisos.includes("aprobar_lotes");
 
   try {
-    const { estado } = await req.json();
+    const body = await req.json();
+    const { estado } = body;
     const lote: any = await db.get(`SELECT * FROM lotes_pago WHERE id = ?`, [params.id]);
     if (!lote) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
+
+    // Sacar una factura de un lote pendiente de aprobación (antes de aprobarlo)
+    if (body.accion === "quitar_item") {
+      if (!puedeAprobar) return NextResponse.json({ error: "Sin permisos para modificar lotes pendientes" }, { status: 403 });
+      if (lote.estado !== "pendiente") {
+        return NextResponse.json({ error: "Solo se puede sacar una factura de un lote pendiente de aprobación" }, { status: 400 });
+      }
+      const cant: any = await db.get(`SELECT COUNT(*) AS n FROM lotes_pago_items WHERE lote_id = ?`, [params.id]);
+      if (Number(cant?.n) <= 1) {
+        return NextResponse.json({ error: "El lote quedaría vacío: rechazalo en lugar de sacar la última factura" }, { status: 400 });
+      }
+      await db.run(`DELETE FROM lotes_pago_items WHERE id = ? AND lote_id = ?`, [body.item_id, params.id]);
+      await db.run(
+        `UPDATE lotes_pago SET total = (SELECT COALESCE(SUM(importe),0) FROM lotes_pago_items WHERE lote_id = ?) WHERE id = ?`,
+        [params.id, params.id]
+      );
+      return NextResponse.json({ ok: true });
+    }
 
     // Transiciones permitidas según permisos
     const ahora = new Date().toISOString();

@@ -117,7 +117,7 @@ export default function UsuariosPage() {
         <div>
           <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>Usuarios del sistema</h1>
           <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>
-            <strong>Admin</strong>: acceso completo (incluye armar y aprobar lotes). <strong>Contador</strong>: solo lectura.
+            <strong>Admin</strong>: acceso completo (incluye armar y aprobar lotes). <strong>Contador</strong>: solo lectura en lotes, salvo los permisos que se le asignen.
             Los permisos de lotes se configuran por usuario.
           </p>
         </div>
@@ -176,12 +176,10 @@ export default function UsuariosPage() {
                     <td>
                       {u.rol === "admin" ? (
                         <span style={{ fontSize: "11px", color: "#854F0B", fontWeight: "600" }}>Todos (admin)</span>
-                      ) : u.rol === "contador" ? (
-                        <span style={{ fontSize: "11px", color: "#6b7280" }}>Solo lectura</span>
                       ) : (
                         <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
                           {uPermisos.length === 0
-                            ? <span style={{ fontSize: "11px", color: "#9ca3af" }}>Ninguno</span>
+                            ? <span style={{ fontSize: "11px", color: "#6b7280" }}>Solo lectura</span>
                             : uPermisos.map(p => (
                               <span key={p} style={{ background: "#e8f0fa", color: "#185fa5", padding: "1px 7px", borderRadius: "8px", fontSize: "10px", fontWeight: "600" }}>
                                 {p === "armar_lotes" ? "Armar" : p === "aprobar_lotes" ? "Aprobar" : p}
@@ -209,7 +207,7 @@ export default function UsuariosPage() {
                         >
                           <KeyRound size={12} /> Contraseña
                         </button>
-                        {u.rol !== "admin" && u.rol !== "contador" && (
+                        {u.rol !== "admin" && (
                           <button
                             onClick={() => { setPermisosModal(u); setPermisosEdit(uPermisos); }}
                             style={{ ...secBtnSt, color: "#185fa5" }}
@@ -318,7 +316,7 @@ export default function UsuariosPage() {
               ))}
             </div>
             <div style={{ background: "#fef3e2", borderRadius: "8px", padding: "8px 12px", fontSize: "11px", color: "#854F0B", marginTop: "16px" }}>
-              El rol <strong>Admin</strong> tiene todos los permisos automáticamente. El rol <strong>Contador</strong> es solo lectura y no puede usar lotes.
+              El rol <strong>Admin</strong> tiene todos los permisos automáticamente. El rol <strong>Contador</strong> es solo lectura en lotes hasta que se le asignen permisos. Los cambios se aplican al volver a iniciar sesión.
             </div>
             <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end", marginTop: "20px" }}>
               <button onClick={() => setPermisosModal(null)} style={cancelBtnSt}>Cancelar</button>

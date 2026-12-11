@@ -26,6 +26,9 @@ const BADGE_ESTADO: Record<string, { label: string; color: string; bg: string }>
 export default function LotePagosPage() {
   const { data: session } = useSession();
   const isAdmin = (session?.user as any)?.role === "admin";
+  const permisosUsuario: string[] = (session?.user as any)?.permisos ?? [];
+  const puedeArmar = isAdmin || permisosUsuario.includes("armar_lotes");
+  const puedeAprobar = isAdmin || permisosUsuario.includes("aprobar_lotes");
 
   const [tab, setTab] = useState("pendientes");
   const [search, setSearch] = useState("");
@@ -62,13 +65,24 @@ export default function LotePagosPage() {
     setLoadingDetail(false);
   };
 
-  const cambiarEstado = async (id: number, estado: string) => {
-    await fetch(`/api/lotes-pagos/${id}`, {
+  const putLote = async (id: number, payload: any) => {
+    const res = await fetch(`/api/lotes-pagos/${id}`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ estado }),
+      body: JSON.stringify(payload),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      alert(err.error || "No se pudo completar la acción");
+    }
     fetchLotes();
     openDetail(id);
+  };
+
+  const cambiarEstado = (id: number, estado: string) => putLote(id, { estado });
+
+  const quitarItem = (loteId: number, itemId: number) => {
+    if (!confirm("¿Sacar esta factura del lote? Vuelve a quedar pendiente de pago.")) return;
+    return putLote(loteId, { accion: "quitar_item", item_id: itemId });
   };
 
   const handleDelete = async (id: number) => {
@@ -157,7 +171,7 @@ export default function LotePagosPage() {
       {/* Topbar */}
       <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: "600" }}>Lote de Pagos</div>
-        {isAdmin && (
+        {puedeArmar && (
           <button className="btn-primary" onClick={() => { resetForm(); setShowForm(true); }} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <Plus size={14} /> Nuevo lote
           </button>
@@ -252,20 +266,20 @@ export default function LotePagosPage() {
                             <div style={{ padding: "16px 24px 20px 56px" }}>
                               {/* Actions */}
                               <div style={{ display: "flex", gap: "8px", marginBottom: "14px", flexWrap: "wrap" }}>
-                                {/* Enviar a aprobar: desde borrador (cualquier usuario) */}
-                                {selected?.estado === "borrador" && (
+                                {/* Enviar a aprobar: desde borrador (permiso armar_lotes) */}
+                                {puedeArmar && selected?.estado === "borrador" && (
                                   <button className="btn-primary" onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "pendiente"); }} style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "12px" }}>
                                     <Send size={13} /> Enviar a aprobar
                                   </button>
                                 )}
-                                {/* Aprobar: desde pendiente (solo admin) */}
-                                {isAdmin && selected?.estado === "pendiente" && (
+                                {/* Aprobar: desde pendiente (permiso aprobar_lotes) */}
+                                {puedeAprobar && selected?.estado === "pendiente" && (
                                   <button className="btn-primary" onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "aprobado"); }} style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "12px" }}>
                                     <CheckCircle2 size={13} /> Aprobar
                                   </button>
                                 )}
-                                {/* Ejecutar: desde aprobado (solo admin) */}
-                                {isAdmin && selected?.estado === "aprobado" && (
+                                {/* Ejecutar: desde aprobado (permiso aprobar_lotes) */}
+                                {puedeAprobar && selected?.estado === "aprobado" && (
                                   <button className="btn-primary" onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "ejecutado"); }} style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "12px" }}>
                                     <CheckCircle2 size={13} /> Ejecutar (genera OPs)
                                   </button>
@@ -280,8 +294,8 @@ export default function LotePagosPage() {
                                     <FileSpreadsheet size={13} /> Archivo para banco
                                   </a>
                                 )}
-                                {/* Rechazar: borrador o pendiente (solo admin) */}
-                                {isAdmin && ["borrador","pendiente"].includes(selected?.estado) && (
+                                {/* Rechazar: borrador o pendiente (permiso aprobar_lotes) */}
+                                {puedeAprobar && ["borrador","pendiente"].includes(selected?.estado) && (
                                   <button onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "cancelado"); }} style={{ ...btnSec, color: "#993C1D" }}>
                                     <XCircle size={13} /> Rechazar
                                   </button>
@@ -312,6 +326,7 @@ export default function LotePagosPage() {
                                       <th style={thStyle}>Descripción</th>
                                       <th style={{ ...thStyle, textAlign: "right" }}>Monto</th>
                                       <th style={{ ...thStyle, textAlign: "center" }}>Nº OP</th>
+                                      {puedeAprobar && selected?.estado === "pendiente" && <th style={thStyle} />}
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -335,6 +350,13 @@ export default function LotePagosPage() {
                                             : <span style={{ color: "#d1d5db" }}>—</span>
                                           }
                                         </td>
+                                        {puedeAprobar && selected?.estado === "pendiente" && (
+                                          <td style={{ padding: "7px 10px", textAlign: "right" }}>
+                                            <button onClick={e => { e.stopPropagation(); quitarItem(selected.id, item.id); }} style={{ ...btnSec, color: "#993C1D", fontSize: "11px", padding: "3px 8px" }}>
+                                              <XCircle size={11} /> Sacar
+                                            </button>
+                                          </td>
+                                        )}
                                       </tr>
                                     ))}
                                   </tbody>
@@ -345,6 +367,7 @@ export default function LotePagosPage() {
                                         {formatCurrency(selected.items.reduce((s: number, i: any) => s + (Number(i.importe) || 0), 0))}
                                       </td>
                                       <td />
+                                      {puedeAprobar && selected?.estado === "pendiente" && <td />}
                                     </tr>
                                   </tfoot>
                                 </table>
