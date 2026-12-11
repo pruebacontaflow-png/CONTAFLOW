@@ -3,12 +3,16 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || !["admin", "contador"].includes((session.user as any).role)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
-  const rows = await db.all(`SELECT * FROM plan_cuentas ORDER BY codigo`);
+  const tipo = new URL(req.url).searchParams.get('tipo');
+  // tipo=gasto: cuentas de gastos (4xxxxx) y costos (5xxxxx), solo imputables
+  const rows = tipo === 'gasto'
+    ? await db.all(`SELECT id, codigo, nombre FROM plan_cuentas WHERE activo=1 AND imputable=1 AND (codigo LIKE '4%' OR codigo LIKE '5%') ORDER BY codigo`)
+    : await db.all(`SELECT * FROM plan_cuentas ORDER BY codigo`);
   return NextResponse.json(rows);
 }
 

@@ -11,7 +11,9 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const search = searchParams.get('search') || '';
     const anio = searchParams.get('anio') || new Date().getFullYear().toString();
+    const sinCuenta = searchParams.get('sin_cuenta') === '1';
 
+    const cuentaFilter = sinCuenta ? 'AND p.cuenta_contable_id IS NULL' : '';
     const proveedores = await db.all(
       `SELECT p.*,
        COUNT(CASE WHEN fr.estado = 'pendiente_pago' THEN 1 END) as facturas_pendientes,
@@ -23,7 +25,7 @@ export async function GET(req: NextRequest) {
        LEFT JOIN facturas_recibidas fr ON fr.proveedor_id = p.id
        LEFT JOIN plan_cuentas pc ON pc.id = p.cuenta_contable_id
        LEFT JOIN proveedor_drive_carpetas pdc ON pdc.proveedor_id = p.id AND pdc.anio = ?
-       WHERE p.activo = 1 AND (p.razon_social LIKE ? OR p.cuit LIKE ? OR p.categoria LIKE ? OR p.codigo_proveedor LIKE ? OR p.servicio LIKE ?)
+       WHERE p.activo = 1 ${cuentaFilter} AND (p.razon_social LIKE ? OR p.cuit LIKE ? OR p.categoria LIKE ? OR p.codigo_proveedor LIKE ? OR p.servicio LIKE ?)
        GROUP BY p.id ORDER BY p.razon_social ASC`,
       [anio, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`]
     );

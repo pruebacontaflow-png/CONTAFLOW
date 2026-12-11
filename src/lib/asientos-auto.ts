@@ -60,9 +60,9 @@ async function insertarAsiento(
   return asientoId;
 }
 
-/** Asiento cuando una factura de compra pasa a pendiente_pago */
+/** Asiento cuando una factura de compra pasa a pendiente_pago.
+ *  Usa la cuenta contable del proveedor; si no tiene, no genera asiento. */
 export async function asientoCompra(facturaId: number): Promise<void> {
-  // Verificar que no exista ya un asiento para esta factura
   const existente = await db.get(
     `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='factura_recibida'`,
     [facturaId]
@@ -70,36 +70,72 @@ export async function asientoCompra(facturaId: number): Promise<void> {
   if (existente) return;
 
   const factura = await db.get(
-    `SELECT fecha_emision, importe_neto, importe_iva, importe_total, concepto, tipo_comprobante, numero
-     FROM facturas_recibidas WHERE id=?`,
+    `SELECT fr.fecha_emision, fr.importe_neto, fr.importe_iva, fr.importe_total,
+            fr.concepto, fr.tipo_comprobante, fr.numero, p.cuenta_contable_id
+     FROM facturas_recibidas fr
+     JOIN proveedores p ON p.id = fr.proveedor_id
+     WHERE fr.id=?`,
     [facturaId]
   );
   if (!factura) return;
 
-  const [cGastos, cIvaCredito, cProveedores] = await Promise.all([
-    getCuentaId("cuenta_gastos_default"),
+  // Sin cuenta del proveedor: no generar asiento (quedará en pendientes)
+  if (!factura.cuenta_contable_id) return;
+
+  const [cIvaCredito, cProveedores] = await Promise.all([
     getCuentaId("cuenta_iva_credito"),
     getCuentaId("cuenta_proveedores"),
   ]);
-  if (!cGastos || !cIvaCredito || !cProveedores) return;
+  if (!cIvaCredito || !cProveedores) return;
 
-  const neto = Number(factura.importe_neto) || 0;
-  const iva  = Number(factura.importe_iva)  || 0;
+  const cGastos = Number(factura.cuenta_contable_id);
+  const neto  = Number(factura.importe_neto)  || 0;
+  const iva   = Number(factura.importe_iva)   || 0;
   const total = Number(factura.importe_total) || 0;
-  const ref = `${factura.tipo_comprobante}-${factura.numero}`;
+  const ref   = `${factura.tipo_comprobante}-${factura.numero}`;
+
+  const lineas: { cuenta_id: number; descripcion: string; debe: number; haber: number }[] = [];
+  if (iva > 0.01) {
+    lineas.push({ cuenta_id: cGastos,     descripcion: "Gasto",    debe: neto,  haber: 0 });
+    lineas.push({ cuenta_id: cIvaCredito, descripcion: "IVA CF",   debe: iva,   haber: 0 });
+  } else {
+    lineas.push({ cuenta_id: cGastos,     descripcion: "Gasto",    debe: total, haber: 0 });
+  }
+  lineas.push({ cuenta_id: cProveedores, descripcion: "Proveedor", debe: 0, haber: total });
 
   await insertarAsiento(
     String(factura.fecha_emision),
-    `Compra ${ref} – ${factura.concepto || ""}`,
-    "automatico_compra",
+    `Compra ${ref}`,
+    "compra",
     facturaId,
     "factura_recibida",
-    [
-      { cuenta_id: cGastos,     descripcion: "Gasto", debe: neto,  haber: 0 },
-      { cuenta_id: cIvaCredito, descripcion: "IVA CF", debe: iva,  haber: 0 },
-      { cuenta_id: cProveedores,descripcion: "Proveedor", debe: 0, haber: total },
-    ]
+    lineas
   );
+}
+
+/** Regenera asientos de todas las facturas de un proveedor al asignarle cuenta contable */
+export async function regenerarAsientosProveedor(proveedorId: number): Promise<{ generados: number; errores: number }> {
+  // Borrar asientos existentes de FR de este proveedor
+  const frs = await db.all(
+    `SELECT fr.id FROM facturas_recibidas fr WHERE fr.proveedor_id = ? AND fr.estado NOT IN ('anulada','anulada_nc','rechazada')`,
+    [proveedorId]
+  );
+  let generados = 0, errores = 0;
+  for (const fr of frs) {
+    // Borrar asiento previo si existe
+    const a = await db.get(`SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='factura_recibida'`, [fr.id]);
+    if (a) {
+      await db.run(`DELETE FROM asientos_lineas WHERE asiento_id=?`, [a.id]);
+      await db.run(`DELETE FROM asientos WHERE id=?`, [a.id]);
+    }
+    try {
+      await asientoCompra(Number(fr.id));
+      generados++;
+    } catch {
+      errores++;
+    }
+  }
+  return { generados, errores };
 }
 
 /** Asiento cuando se emite una factura de venta */

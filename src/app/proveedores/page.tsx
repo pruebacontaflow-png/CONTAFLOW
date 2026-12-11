@@ -33,6 +33,7 @@ function getEstado(facturas_pendientes: number, total_facturas: number) {
 const emptyForm = {
   razon_social: '', cuit: '', categoria: '',
   email: '', telefono: '', condicion_iva: 'Responsable Inscripto',
+  cuenta_contable_id: '' as string | number,
 };
 
 export default function ProveedoresPage() {
@@ -41,6 +42,7 @@ export default function ProveedoresPage() {
 
   const [proveedores, setProveedores] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [sinCuenta, setSinCuenta] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<number|null>(null);
@@ -49,16 +51,23 @@ export default function ProveedoresPage() {
   const [error, setError] = useState('');
   const [selectedProveedor, setSelectedProveedor] = useState<any>(null);
   const [detailFacturas, setDetailFacturas] = useState<any[]>([]);
+  const [cuentasGasto, setCuentasGasto] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch('/api/plan-cuentas?tipo=gasto').then(r => r.json()).then(d => setCuentasGasto(Array.isArray(d) ? d : [])).catch(() => {});
+  }, []);
 
   const fetchProveedores = async () => {
     setLoading(true);
-    const res = await fetch(`/api/proveedores?search=${encodeURIComponent(search)}`);
+    const params = new URLSearchParams({ search });
+    if (sinCuenta) params.set('sin_cuenta', '1');
+    const res = await fetch(`/api/proveedores?${params}`);
     const data = await res.json();
     setProveedores(data);
     setLoading(false);
   };
 
-  useEffect(() => { fetchProveedores(); }, [search]);
+  useEffect(() => { fetchProveedores(); }, [search, sinCuenta]);
 
   const openCreate = () => {
     setForm(emptyForm);
@@ -71,6 +80,7 @@ export default function ProveedoresPage() {
     setForm({
       razon_social: p.razon_social, cuit: p.cuit, categoria: p.categoria,
       email: p.email, telefono: p.telefono, condicion_iva: p.condicion_iva,
+      cuenta_contable_id: p.cuenta_contable_id || '',
     });
     setEditId(p.id);
     setError('');
@@ -135,14 +145,28 @@ export default function ProveedoresPage() {
       </div>
 
       <div style={{ padding: '24px 28px', flex: 1 }}>
-        {/* Búsqueda */}
-        <div style={{ position: 'relative', marginBottom: '20px', maxWidth: '400px' }}>
-          <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} />
-          <input
-            type="text" placeholder="Buscar por razón social, CUIT, código..."
-            value={search} onChange={(e) => setSearch(e.target.value)}
-            style={{ paddingLeft: '36px', fontSize: '13px' }}
-          />
+        {/* Búsqueda + filtros */}
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative', maxWidth: '400px', flex: 1 }}>
+            <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} />
+            <input
+              type="text" placeholder="Buscar por razón social, CUIT, código..."
+              value={search} onChange={(e) => setSearch(e.target.value)}
+              style={{ paddingLeft: '36px', fontSize: '13px', width: '100%' }}
+            />
+          </div>
+          <button
+            onClick={() => setSinCuenta(v => !v)}
+            style={{
+              padding: '7px 14px', borderRadius: '7px', fontSize: '13px', fontWeight: 600, cursor: 'pointer',
+              background: sinCuenta ? '#fef3c7' : 'white',
+              color: sinCuenta ? '#92400e' : '#374151',
+              border: sinCuenta ? '1.5px solid #f59e0b' : '0.5px solid #d1d5db',
+            }}
+          >
+            {sinCuenta ? '⚠️ Sin cuenta contable' : 'Sin cuenta contable'}
+            {sinCuenta && ` (${proveedores.length})`}
+          </button>
         </div>
 
         {/* Tabla */}
@@ -256,6 +280,14 @@ export default function ProveedoresPage() {
             </FormField>
             <FormField label="Teléfono">
               <input value={form.telefono} onChange={(e) => setForm(f => ({ ...f, telefono: e.target.value }))} placeholder="011-4xxx-xxxx" />
+            </FormField>
+            <FormField label="Cuenta contable (gastos)" colSpan>
+              <select value={form.cuenta_contable_id} onChange={(e) => setForm(f => ({ ...f, cuenta_contable_id: e.target.value }))}>
+                <option value="">— Sin asignar (facturas quedan pendientes) —</option>
+                {cuentasGasto.map((c: any) => (
+                  <option key={c.id} value={c.id}>{c.codigo} — {c.nombre}</option>
+                ))}
+              </select>
             </FormField>
           </div>
           {error && <div style={{ color: '#993C1D', fontSize: '13px', marginTop: '12px' }}>{error}</div>}
