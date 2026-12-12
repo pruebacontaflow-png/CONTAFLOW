@@ -45,7 +45,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     // Regenerar asientos si cambió la cuenta contable
     let asientosRegen = null;
-    if (cuentaCambio && cuenta_contable_id) {
+    if (cuentaCambio) {
       asientosRegen = await regenerarAsientosProveedor(Number(params.id));
     }
 

@@ -9,9 +9,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
   const tipo = new URL(req.url).searchParams.get('tipo');
-  // tipo=gasto: cuentas de gastos (4xxxxx) y costos (5xxxxx), solo imputables
+  // tipo=gasto: cuentas imputables de gastos/costos (42x, 5x) más las que algún proveedor ya tiene asignadas; excluye ingresos (41x)
   const rows = tipo === 'gasto'
-    ? await db.all(`SELECT id, codigo, nombre FROM plan_cuentas WHERE activo=1 AND imputable=1 AND (codigo LIKE '4%' OR codigo LIKE '5%') ORDER BY codigo`)
+    ? await db.all(
+        `SELECT id, codigo, nombre FROM plan_cuentas
+         WHERE activo=1 AND imputable=1
+           AND (codigo LIKE '42%' OR codigo LIKE '5%' OR id IN (SELECT cuenta_contable_id FROM proveedores WHERE cuenta_contable_id IS NOT NULL))
+         ORDER BY codigo`)
     : await db.all(`SELECT * FROM plan_cuentas ORDER BY codigo`);
   return NextResponse.json(rows);
 }

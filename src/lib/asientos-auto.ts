@@ -130,7 +130,12 @@ export async function regenerarAsientosProveedor(proveedorId: number): Promise<{
     }
     try {
       await asientoCompra(Number(fr.id));
-      generados++;
+      const creado = await db.get(`SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='factura_recibida' AND tipo='compra'`, [fr.id]);
+      if (creado) {
+        // Mismo estado que el resto de los asientos de compra generados en lote: se revisan antes de confirmar
+        await db.run(`UPDATE asientos SET estado='borrador' WHERE id=?`, [creado.id]);
+        generados++;
+      }
     } catch {
       errores++;
     }
