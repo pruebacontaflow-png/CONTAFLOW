@@ -244,5 +244,83 @@ export async function GET() {
     });
   } catch {}
 
+  const money = (n: number) => `$ ${n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  // ── 10. Ninguna línea de asiento en una cuenta "por defecto" ────────────
+  try {
+    const params: any[] = await db.all(`SELECT clave, valor FROM parametros WHERE clave LIKE 'cuenta\\_%default%' ESCAPE '\\'`);
+    const bancos: any[] = await db.all(`SELECT cuenta_contable_id AS id FROM cuentas_bancarias WHERE cuenta_contable_id IS NOT NULL`);
+    const idsBanco = new Set(bancos.map(b => Number(b.id)));
+    const hallazgos: string[] = [];
+    for (const p of params) {
+      const pc: any = await db.get(`SELECT id, codigo, nombre FROM plan_cuentas WHERE codigo = ?`, [String(p.valor)]);
+      if (!pc || idsBanco.has(Number(pc.id))) continue;
+      const u: any = await db.get(`SELECT COUNT(*) AS n, COUNT(DISTINCT asiento_id) AS a FROM asientos_lineas WHERE cuenta_id = ?`, [pc.id]);
+      if (Number(u?.n) > 0) hallazgos.push(`${pc.codigo} ${pc.nombre}: ${u.n} líneas en ${u.a} asientos`);
+    }
+    const sinCuentaProv: any = await db.get(
+      `SELECT COUNT(*) AS n FROM asientos a
+       JOIN facturas_recibidas fr ON fr.id = a.referencia_id
+       JOIN proveedores p ON p.id = fr.proveedor_id
+       WHERE a.referencia_tipo = 'factura_recibida' AND a.tipo = 'compra'
+         AND NOT EXISTS (SELECT 1 FROM asientos_lineas al WHERE al.asiento_id = a.id AND al.cuenta_id = p.cuenta_contable_id AND al.debe <> 0)`
+    );
+    if (Number(sinCuentaProv?.n) > 0) hallazgos.push(`${sinCuentaProv.n} asientos de compra sin línea en la cuenta del proveedor`);
+    controles.push({
+      id: "asientos_cuenta_default",
+      titulo: "Ninguna línea de asiento usa una cuenta por defecto",
+      estado: hallazgos.length === 0 ? "verde" : "rojo",
+      detalle: hallazgos.length === 0 ? "Ninguna línea usa cuentas por defecto" : hallazgos.join(" · "),
+    });
+  } catch {}
+
+  // ── 11. Saldo 21101 Proveedores = facturas recibidas pendientes de pago ─
+  try {
+    const s: any = await db.get(
+      `SELECT COALESCE(SUM(al.haber),0) - COALESCE(SUM(al.debe),0) AS saldo
+       FROM asientos_lineas al JOIN plan_cuentas pc ON pc.id = al.cuenta_id WHERE pc.codigo = '21101'`
+    );
+    const pend: any = await db.get(`SELECT COALESCE(SUM(importe_total),0) AS total, COUNT(*) AS n FROM facturas_recibidas WHERE estado = 'pendiente_pago'`);
+    const saldo = Number(s?.saldo || 0);
+    const esperado = Number(pend?.total || 0);
+    const diff = saldo - esperado;
+    let detalle = `Saldo 21101 ${money(saldo)} = pendiente de pago ${money(esperado)} (${pend?.n} facturas)`;
+    if (Math.abs(diff) >= 1) {
+      const sinA: any = await db.get(
+        `SELECT COUNT(*) AS n, COALESCE(SUM(fr.importe_total),0) AS t FROM facturas_recibidas fr
+         WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
+           AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id = fr.id AND a.referencia_tipo = 'factura_recibida' AND a.tipo = 'compra')`
+      );
+      detalle = `Saldo 21101 ${money(saldo)} vs pendiente de pago ${money(esperado)} (${pend?.n} facturas): diferencia ${money(diff)}. ` +
+        `${sinA?.n} facturas sin asiento de compra (proveedor sin cuenta) por ${money(Number(sinA?.t || 0))}; diferencia restante al imputarlas: ${money(diff + Number(sinA?.t || 0))}`;
+    }
+    controles.push({
+      id: "saldo_proveedores",
+      titulo: "Saldo 21101 Proveedores = facturas pendientes de pago",
+      estado: Math.abs(diff) < 1 ? "verde" : "rojo",
+      detalle,
+    });
+  } catch {}
+
+  // ── 12. Saldo 11301 Deudores por Ventas = facturas emitidas pendientes ──
+  try {
+    const s: any = await db.get(
+      `SELECT COALESCE(SUM(al.debe),0) - COALESCE(SUM(al.haber),0) AS saldo
+       FROM asientos_lineas al JOIN plan_cuentas pc ON pc.id = al.cuenta_id WHERE pc.codigo = '11301'`
+    );
+    const pend: any = await db.get(`SELECT COALESCE(SUM(importe_total),0) AS total, COUNT(*) AS n FROM facturas_emitidas WHERE estado NOT IN ('cobrada','anulada','rechazada')`);
+    const saldo = Number(s?.saldo || 0);
+    const esperado = Number(pend?.total || 0);
+    const diff = saldo - esperado;
+    controles.push({
+      id: "saldo_deudores",
+      titulo: "Saldo 11301 Deudores por Ventas = facturas emitidas pendientes de cobro",
+      estado: Math.abs(diff) < 1 ? "verde" : "rojo",
+      detalle: Math.abs(diff) < 1
+        ? `Saldo 11301 ${money(saldo)} = pendiente de cobro ${money(esperado)} (${pend?.n} facturas)`
+        : `Saldo 11301 ${money(saldo)} vs pendiente de cobro ${money(esperado)} (${pend?.n} facturas): diferencia ${money(diff)}`,
+    });
+  } catch {}
+
   return NextResponse.json({ controles, generado: new Date().toISOString() });
 }

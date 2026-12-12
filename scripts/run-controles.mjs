@@ -105,6 +105,66 @@ const resultados = [];
   resultados.push(n === 0 ? verde('Estados de facturas emitidas son válidos') : rojo(`${n} facturas emitidas con estado desconocido`));
 }
 
+const $ = (n) => Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// 10. Ninguna línea de asiento en una cuenta "por defecto"
+// Cuentas por defecto = parametros cuenta_*default*, salvo la cuenta contable de un banco real.
+{
+  const params = await c.execute("SELECT clave, valor FROM parametros WHERE clave LIKE 'cuenta\\_%default%' ESCAPE '\\'");
+  const bancos = await c.execute('SELECT cuenta_contable_id FROM cuentas_bancarias WHERE cuenta_contable_id IS NOT NULL');
+  const idsBanco = new Set(bancos.rows.map(r => Number(r[0])));
+  const hallazgos = [];
+  for (const p of params.rows) {
+    const pc = await c.execute('SELECT id, codigo, nombre FROM plan_cuentas WHERE codigo=?', [String(p[1])]);
+    if (!pc.rows.length || idsBanco.has(Number(pc.rows[0][0]))) continue;
+    const u = await c.execute('SELECT COUNT(*), COUNT(DISTINCT asiento_id) FROM asientos_lineas WHERE cuenta_id=?', [pc.rows[0][0]]);
+    const n = Number(u.rows[0][0]);
+    if (n > 0) hallazgos.push(`${pc.rows[0][1]} ${pc.rows[0][2]} (${p[0]}): ${n} líneas en ${u.rows[0][1]} asientos`);
+  }
+  // Compras: la cuenta de gasto debe ser la del proveedor
+  const dist = await c.execute(`
+    SELECT COUNT(*) FROM asientos a
+    JOIN facturas_recibidas fr ON fr.id=a.referencia_id
+    JOIN proveedores p ON p.id=fr.proveedor_id
+    WHERE a.referencia_tipo='factura_recibida' AND a.tipo='compra'
+      AND NOT EXISTS (SELECT 1 FROM asientos_lineas al WHERE al.asiento_id=a.id AND al.cuenta_id=p.cuenta_contable_id AND al.debe<>0)`);
+  const dN = Number(dist.rows[0][0]);
+  if (dN > 0) hallazgos.push(`${dN} asientos de compra sin línea en la cuenta contable del proveedor`);
+  resultados.push(hallazgos.length === 0 ? verde('Ninguna línea de asiento usa una cuenta por defecto') : rojo(`Líneas en cuentas por defecto: ${hallazgos.join(' | ')}`));
+}
+
+// 11. Saldo 21101 Proveedores = facturas recibidas pendientes de pago
+{
+  const cta = await c.execute("SELECT id FROM plan_cuentas WHERE codigo='21101'");
+  const id = cta.rows[0][0];
+  const s = await c.execute('SELECT COALESCE(SUM(haber),0) - COALESCE(SUM(debe),0) FROM asientos_lineas WHERE cuenta_id=?', [id]);
+  const saldo = Number(s.rows[0][0]);
+  const pend = await c.execute("SELECT COALESCE(SUM(importe_total),0), COUNT(*) FROM facturas_recibidas WHERE estado='pendiente_pago'");
+  const esperado = Number(pend.rows[0][0]);
+  const diff = saldo - esperado;
+  if (Math.abs(diff) < 1) {
+    resultados.push(verde(`Saldo 21101 Proveedores = facturas pendientes de pago: $ ${$(saldo)}`));
+  } else {
+    const sinA = await c.execute("SELECT COUNT(*), COALESCE(SUM(fr.importe_total),0) FROM facturas_recibidas fr WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada') AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fr.id AND a.referencia_tipo='factura_recibida' AND a.tipo='compra')");
+    const sinN = Number(sinA.rows[0][0]), sinT = Number(sinA.rows[0][1]);
+    resultados.push(rojo(`Saldo 21101 = $ ${$(saldo)} vs pendiente de pago $ ${$(esperado)} (${pend.rows[0][1]} facturas): diferencia $ ${$(diff)}. Facturas sin asiento de compra (proveedor sin cuenta): ${sinN} por $ ${$(sinT)}; diferencia restante tras imputarlas: $ ${$(diff + sinT)}`));
+  }
+}
+
+// 12. Saldo 11301 Deudores por Ventas = facturas emitidas pendientes de cobro
+{
+  const cta = await c.execute("SELECT id FROM plan_cuentas WHERE codigo='11301'");
+  const id = cta.rows[0][0];
+  const s = await c.execute('SELECT COALESCE(SUM(debe),0) - COALESCE(SUM(haber),0) FROM asientos_lineas WHERE cuenta_id=?', [id]);
+  const saldo = Number(s.rows[0][0]);
+  const pend = await c.execute("SELECT COALESCE(SUM(importe_total),0), COUNT(*) FROM facturas_emitidas WHERE estado NOT IN ('cobrada','anulada','rechazada')");
+  const esperado = Number(pend.rows[0][0]);
+  const diff = saldo - esperado;
+  resultados.push(Math.abs(diff) < 1
+    ? verde(`Saldo 11301 Deudores por Ventas = facturas emitidas pendientes de cobro: $ ${$(saldo)} (${pend.rows[0][1]} facturas pendientes)`)
+    : rojo(`Saldo 11301 = $ ${$(saldo)} vs pendiente de cobro $ ${$(esperado)} (${pend.rows[0][1]} facturas): diferencia $ ${$(diff)}`));
+}
+
 // Imprimir resultados
 console.log('\n=== CONTROLES DE CUADRE ===', hoy, '\n');
 resultados.forEach(r => console.log(r));
