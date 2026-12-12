@@ -1,5 +1,26 @@
 # Estado actual de ContaFlow
-*Actualizado: 2026-12-09 — sprint de revisión completo (Puntos 1–8 review)*
+*Actualizado: 2026-12-11 — corrección tras la revisión crítica del 09/12 (Puntos 0–6). Criterio: ✅ solo lo probado en pantalla; ver `docs/checklist-20-12.md`.*
+
+---
+
+## Corrección del 11/12/2026 (revisión crítica)
+
+| Punto | Descripción | Estado | Resultado |
+|-------|-------------|--------|-----------|
+| 0 | Backup de `contaflow.db` antes de tocar nada | ✅ Hecho | `backups/contaflow-2026-12-09_16-32.db` (integridad OK); antes de la prueba de lotes: `backups/contaflow-pre-test-lotes-2026-12-11-23-20.db` |
+| 1 | Asientos de compra por la cuenta del proveedor (nunca una cuenta por defecto) | ✅ Probado en pantalla | Se borraron los 800 asientos a 42209 y se regeneraron 446 con la cuenta de cada proveedor. Las 355 facturas de los 58 proveedores sin cuenta quedan **pendientes de imputar**. /proveedores tiene el filtro "Sin cuenta contable"; al asignar la cuenta se regenera el asiento y al quitarla se borra (script `regenerar-asientos-fr.mjs`; lógica en `regenerarAsientosProveedor`). |
+| 2 | Asientos de cobro de las 134 facturas emitidas | ✅ Hecho (por script y control) | 134 asientos Debe banco (11154) / Haber 11301 con `fecha_cobro`. 11301 queda en $0,06 (redondeo) = 0 facturas pendientes de cobro. **Pendiente:** extractos. Hay 1 sola línea conciliada sin OP ni cobro (Suscripción Periódico Acción, $4.690, con la cuenta 433 asignada a mano) y la tabla de reglas está vacía, así que no se generó asiento de conciliación bancaria; para comisiones, impuesto a los débitos y créditos y SIRCREB hay que cargar las reglas. |
+| 3 | Permisos de lotes y circuito completo | ✅ Probado en pantalla | Columna `permisos` creada al abrir la app. Circuito armar → enviar → aprobar sacando una factura → ejecutar → OPs → legajo → archivo banco probado con admin y con un contador con y sin permiso. Se corrigieron 6 fallas (ver checklist). Datos de prueba eliminados. |
+| 4 | Scripts sueltos | ✅ Hecho | `check-movements`, `check-params`, `fix-params` y `setup-params-asientos` se subieron como diagnóstico. |
+| 5 | Controles de cuadre nuevos | ✅ Hecho / 🔴 12 rojos | Se agregaron 3 controles (cuenta por defecto, saldo 21101, saldo 11301) en `scripts/run-controles.mjs` y en la pantalla de controles. 4 ✅ / 12 🔴, cada rojo explicado en el checklist. |
+| 6 | Documentación y push | ✅ Hecho | Checklist reescrito con el criterio "solo lo probado en pantalla": 3 ítems ✅ probados hoy, 1 ⚠️ parcial y el resto "sin probar en pantalla". |
+
+### Lo que hoy está en rojo y por qué (resumen)
+- **355 facturas sin asiento** y **saldo de 21101 desfasado**: faltan cuentas contables en 58 proveedores; además hay un desfasaje de $54.561.194,98 en la carga histórica (OPs sin facturas, facturas en varias OPs, NC) para revisar con la contadora.
+- **41100 Ventas**: las 134 ventas históricas van a una sola cuenta de ingresos; falta definir el criterio de imputación.
+- **Banco, cajas, OPs sin conciliar, facturas pagadas sin OP, ARCA, vencidas**: datos de la carga histórica o extractos faltantes (enero–junio 2026); no son errores de código. Detalle en el checklist.
+
+---
 
 ---
 
@@ -20,13 +41,13 @@
 | Punto | Descripción | Estado | Resultado |
 |-------|-------------|--------|-----------|
 | R1 | Prueba real del circuito lote → OPs | ✅ Hecho | Verificado en DB |
-| R2 | Generar asientos para todos los movimientos existentes | ✅ Hecho | 1499 asientos en borrador (774 FR, 134 FE, 565 OP+61 OP), 1 FR pendiente |
-| R3 | Permisos armar_lotes / aprobar_lotes en /usuarios | ✅ Hecho | Admin = todos, contador = solo lectura, usuarios normales tienen checkboxes |
+| R2 | Generar asientos para todos los movimientos existentes | ⚠️ Corregido el 11/12 | Los 800 asientos de compra a 42209 eran incorrectos. Hoy: 1.279 asientos (446 compras por cuenta del proveedor, 134 ventas, 134 cobros, 565 pagos); 355 FR pendientes de imputar |
+| R3 | Permisos armar_lotes / aprobar_lotes en /usuarios | ✅ Corregido y probado el 11/12 | Admin = todos; el contador es solo lectura **hasta que se le asignen permisos** (antes no se podían asignar a nadie) |
 | R4 | Legajo PDF del lote (carátula + OPs + retenciones) | ✅ Hecho | /api/lotes-pagos/[id]/legajo → PDF unificado con pdf-lib |
 | R5 | Tarjeta corporativa (modo manual) | ✅ Hecho | /tarjetas → gastos por tarjeta, match con factura, sin_comprobante flag |
 | R6 | Reporte ARCA vs contabilidad (158 comprobantes) | ✅ Hecho | /conciliacion → "Reporte CAE (Excel)" → 5 hojas; 134 FE con CAE, 801 FR (12 sin CAE) |
 | R7 | Script backup diario probado + instrucciones Windows Task Scheduler | ✅ Hecho | scripts/backup-contaflow.ps1, DB 2.3 MB, integridad OK. Ver docs/backup-diario.md |
-| R8 | Controles de cuadre corridos y documentados | ✅ Hecho | 3 OK / 10 rojos explicados en checklist-20-12.md. Asientos: 1499 balanceados |
+| R8 | Controles de cuadre corridos y documentados | ✅ Actualizado el 11/12 | 4 OK / 12 rojos explicados en checklist-20-12.md. Asientos: 1279 balanceados |
 
 ---
 
@@ -70,7 +91,7 @@
 | `asientos` | fecha, descripcion, tipo (manual/auto), referencia_id, referencia_tipo, anio, mes, estado | ✅ |
 | `asientos_lineas` | asiento_id, cuenta_id, descripcion, debe, haber | ✅ |
 | `facturas_iva_detalle` | factura_id, tabla (recibidas/emitidas), alicuota, base_imponible, importe | ✅ |
-| `parametros` | 7 mappings cuenta↔código: gastos_default, iva_credito, proveedores, banco_default, retenciones_pagar, iva_debito, ventas_default | ✅ |
+| `parametros` | Mappings cuenta↔código: iva_credito, proveedores, banco_default, retenciones_pagar, iva_debito, creditos_clientes, y las cuentas "por defecto" gastos_default (42209) y ventas_default (41100). **`gastos_default` ya no se usa en asientos**; el control de cuadre avisa si alguna línea usa una cuenta por defecto | ✅ |
 | `extractos_bancarios` | cuenta_bancaria_id, fecha_desde/hasta, saldo_inicial/final, total_debitos/creditos, nombre_archivo | ✅ |
 | `extractos_lineas` | extracto_id, fecha, descripcion, debito, credito, saldo, categoria, cuenta_contable_id, conciliado, referencia_tipo/id | ✅ |
 | `reglas_clasificacion` | nombre, patron, tipo_match (contiene/empieza/termina/exacto), categoria, cuenta_contable_id, prioridad, activo | ✅ |
@@ -188,6 +209,7 @@
 | middleware.ts | ✅ Redirige por rol |
 | Portal proveedor aislado | ✅ `proveedor_id` siempre del JWT, nunca de params |
 | UI oculta acciones por rol | ✅ (admin ve botones de edición; contador no) |
+| Permisos de lotes (`usuarios.permisos`, JSON) | ✅ `armar_lotes` y `aprobar_lotes`, asignables a admin/contador desde /usuarios; viajan en la sesión (cambios al volver a iniciar sesión). El admin tiene todos. Probado en pantalla el 11/12 |
 | **Bloqueo a nivel de API** | ⚠️ Solo `admin` está validado en algunas rutas; `contador` puede mutar via API directa |
 | Tabla de auditoría | ❌ No implementada |
 | 2FA | ❌ No implementada |
