@@ -107,6 +107,19 @@ export default function LotePagosPage() {
     setLoadingCand(false);
   };
 
+  // Desde el dashboard ("Agregar al lote de pagos"): abre el asistente con las vencidas a hoy
+  const [autoCargar, setAutoCargar] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('agregarVencidos') === '1' && puedeArmar) {
+      setFechaPago(new Date().toISOString().slice(0, 10));
+      setShowForm(true);
+      setAutoCargar(true);
+    }
+  }, [puedeArmar]);
+  useEffect(() => {
+    if (autoCargar && fechaPago) { setAutoCargar(false); cargarCandidatos(); }
+  }, [autoCargar, fechaPago]);
+
   const toggleSelItem = (id: number) => {
     setSelItems(prev => {
       const next = new Set(prev);

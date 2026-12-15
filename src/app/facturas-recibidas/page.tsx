@@ -67,9 +67,20 @@ export default function FacturasRecibidasPage() {
     setRevisionSaving(false);
   };
 
+  const [soloVencidas, setSoloVencidas] = useState(false);
+  const [urlLista, setUrlLista] = useState(false);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('estado')) setEstadoFilter(q.get('estado') || '');
+    if (q.get('vencida') === '1') setSoloVencidas(true);
+    setUrlLista(true);
+  }, []);
+
   const fetchFacturas = async () => {
+    if (!urlLista) return;
     setLoading(true);
-    const res = await fetch(`/api/facturas-recibidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}`);
+    const res = await fetch(`/api/facturas-recibidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}${soloVencidas ? '&vencida=1' : ''}`);
     setFacturas(await res.json());
     setLoading(false);
   };
@@ -79,7 +90,7 @@ export default function FacturasRecibidasPage() {
     setProveedores(await res.json());
   };
 
-  useEffect(() => { fetchFacturas(); }, [search, estadoFilter]);
+  useEffect(() => { fetchFacturas(); }, [search, estadoFilter, soloVencidas, urlLista]);
   useEffect(() => { fetchProveedores(); }, []);
 
   const recalcular = (neto: string, tipoIva: string) => {
@@ -216,6 +227,11 @@ export default function FacturasRecibidasPage() {
             <option value="">Todos los estados</option>
             {ESTADOS.map(e => <option key={e} value={e}>{ESTADO_LABEL[e]}</option>)}
           </select>
+          {soloVencidas && (
+            <button onClick={() => setSoloVencidas(false)} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', border: '0.5px solid #f8b4a0', background: '#f9ece7', color: '#993C1D', cursor: 'pointer' }}>
+              Solo vencidas ✕
+            </button>
+          )}
         </div>
 
         {/* Totales */}

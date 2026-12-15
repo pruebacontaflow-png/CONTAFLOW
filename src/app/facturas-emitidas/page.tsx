@@ -26,14 +26,25 @@ export default function FacturasEmitidasPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  const [vence7d, setVence7d] = useState(false);
+  const [urlLista, setUrlLista] = useState(false);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('estado')) setEstadoFilter(q.get('estado') || '');
+    if (q.get('vence') === '7d') setVence7d(true);
+    setUrlLista(true);
+  }, []);
+
   const fetchFacturas = async () => {
+    if (!urlLista) return;
     setLoading(true);
-    const res = await fetch(`/api/facturas-emitidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}`);
+    const res = await fetch(`/api/facturas-emitidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}${vence7d ? '&vence=7d' : ''}`);
     setFacturas(await res.json());
     setLoading(false);
   };
 
-  useEffect(() => { fetchFacturas(); }, [search, estadoFilter]);
+  useEffect(() => { fetchFacturas(); }, [search, estadoFilter, vence7d, urlLista]);
   useEffect(() => { fetch('/api/clientes').then(r => r.json()).then(setClientes); }, []);
 
   const recalcular = (neto: string, tipoIva: string) => {
@@ -89,6 +100,11 @@ export default function FacturasEmitidasPage() {
             <option value="">Todos los estados</option>
             {ESTADOS.map(e => <option key={e} value={e}>{ESTADO_LABEL[e]}</option>)}
           </select>
+          {vence7d && (
+            <button onClick={() => setVence7d(false)} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', border: '0.5px solid #f8b4a0', background: '#f9ece7', color: '#993C1D', cursor: 'pointer' }}>
+              Vencen en 7 días ✕
+            </button>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: '16px', marginBottom: '16px' }}>

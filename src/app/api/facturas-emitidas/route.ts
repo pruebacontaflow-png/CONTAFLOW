@@ -22,6 +22,16 @@ export async function GET(req: NextRequest) {
     const args: any[] = [`%${search}%`, `%${search}%`, `%${search}%`];
 
     if (estado) { sql += ` AND fe.estado = ?`; args.push(estado); }
+    if (searchParams.get("vence") === "7d") {
+      // Mismo criterio que la tarjeta "Cobros por vencer (7d)" del dashboard
+      const hoy = new Date().toISOString().slice(0, 10);
+      const en7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      sql += ` AND fe.tipo_comprobante NOT LIKE 'Nota de Cr%' AND fe.nc_imputa_id IS NULL
+               AND fe.id NOT IN (SELECT nc_imputa_id FROM facturas_emitidas WHERE nc_imputa_id IS NOT NULL)
+               AND (fe.fecha_cobro IS NULL OR fe.fecha_cobro = '' OR fe.fecha_cobro > ?)
+               AND COALESCE(NULLIF(fe.fecha_vencimiento,''), fe.fecha_emision) BETWEEN ? AND ?`;
+      args.push(hoy, hoy, en7);
+    }
     sql += ` ORDER BY fe.fecha_emision DESC`;
 
     return NextResponse.json(await db.all(sql, args));

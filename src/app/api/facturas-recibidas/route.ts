@@ -23,6 +23,11 @@ export async function GET(req: NextRequest) {
 
     if (estado)       { sql += ` AND fr.estado = ?`;        args.push(estado); }
     if (proveedor_id) { sql += ` AND fr.proveedor_id = ?`;  args.push(proveedor_id); }
+    if (searchParams.get("vencida") === "1") {
+      sql += ` AND fr.tipo_comprobante NOT LIKE 'Nota de Cr%' AND COALESCE(fr.estado_pago,'') NOT IN ('NO PAGAR')
+               AND COALESCE(NULLIF(fr.fecha_vencimiento,''), fr.fecha_emision) < ?`;
+      args.push(new Date().toISOString().slice(0, 10));
+    }
     sql += ` ORDER BY fr.fecha_emision DESC`;
 
     return NextResponse.json(await db.all(sql, args));
