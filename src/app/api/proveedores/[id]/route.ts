@@ -43,6 +43,21 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       args
     );
 
+    // Datos impositivos (solo si vienen en el pedido): condición de Ganancias, exenciones y certificado de exclusión
+    if (body.condicion_ganancias !== undefined || body.exclusion_ganancias_cert !== undefined || body.exento_ganancias !== undefined || body.exento_iibb !== undefined) {
+      const pct = Number(body.exclusion_ganancias_pct) || 0;
+      if (pct < 0 || pct > 100) return NextResponse.json({ error: 'El porcentaje de exclusión tiene que estar entre 0 y 100' }, { status: 400 });
+      const cert = String(body.exclusion_ganancias_cert || '').trim();
+      const desde = String(body.exclusion_ganancias_desde || ''), hasta = String(body.exclusion_ganancias_hasta || '');
+      if (cert && (!desde || !hasta)) return NextResponse.json({ error: 'El certificado de exclusión necesita fecha de vigencia desde y hasta' }, { status: 400 });
+      if (desde && hasta && desde > hasta) return NextResponse.json({ error: 'La vigencia del certificado: la fecha desde es posterior a la fecha hasta' }, { status: 400 });
+      await db.run(
+        `UPDATE proveedores SET condicion_ganancias=?, exento_ganancias=?, exento_iibb=?, exclusion_ganancias_cert=?,
+           exclusion_ganancias_pct=?, exclusion_ganancias_desde=?, exclusion_ganancias_hasta=? WHERE id=?`,
+        [String(body.condicion_ganancias || ''), body.exento_ganancias ? 1 : 0, body.exento_iibb ? 1 : 0, cert, cert ? pct : 0, cert ? desde : '', cert ? hasta : '', params.id]
+      );
+    }
+
     // Regenerar asientos si cambió la cuenta contable
     let asientosRegen = null;
     if (cuentaCambio) {

@@ -34,6 +34,9 @@ const emptyForm = {
   razon_social: '', cuit: '', categoria: '',
   email: '', telefono: '', condicion_iva: 'Responsable Inscripto',
   cuenta_contable_id: '' as string | number,
+  condicion_ganancias: '', exento_ganancias: false, exento_iibb: false,
+  exclusion_ganancias_cert: '', exclusion_ganancias_pct: '' as string | number,
+  exclusion_ganancias_desde: '', exclusion_ganancias_hasta: '',
 };
 
 export default function ProveedoresPage() {
@@ -81,6 +84,9 @@ export default function ProveedoresPage() {
       razon_social: p.razon_social, cuit: p.cuit, categoria: p.categoria,
       email: p.email, telefono: p.telefono, condicion_iva: p.condicion_iva,
       cuenta_contable_id: p.cuenta_contable_id || '',
+      condicion_ganancias: p.condicion_ganancias || '', exento_ganancias: !!p.exento_ganancias, exento_iibb: !!p.exento_iibb,
+      exclusion_ganancias_cert: p.exclusion_ganancias_cert || '', exclusion_ganancias_pct: p.exclusion_ganancias_pct || '',
+      exclusion_ganancias_desde: p.exclusion_ganancias_desde || '', exclusion_ganancias_hasta: p.exclusion_ganancias_hasta || '',
     });
     setEditId(p.id);
     setError('');
@@ -289,6 +295,29 @@ export default function ProveedoresPage() {
                 ))}
               </select>
             </FormField>
+            {editId && (<>
+              <FormField label="Condición frente a Ganancias" colSpan>
+                <input value={form.condicion_ganancias} onChange={(e) => setForm(f => ({ ...f, condicion_ganancias: e.target.value }))} placeholder="Ej: Inscripto - Locaciones de obra y/o servicios (reg. 094)" />
+              </FormField>
+              <FormField label="Exento de Ganancias (no se retiene)">
+                <input type="checkbox" checked={form.exento_ganancias} onChange={(e) => setForm(f => ({ ...f, exento_ganancias: e.target.checked }))} style={{ width: 'auto' }} />
+              </FormField>
+              <FormField label="Exento de Ingresos Brutos (no se retiene)">
+                <input type="checkbox" checked={form.exento_iibb} onChange={(e) => setForm(f => ({ ...f, exento_iibb: e.target.checked }))} style={{ width: 'auto' }} />
+              </FormField>
+              <FormField label="Certificado de exclusión de Ganancias N°">
+                <input value={form.exclusion_ganancias_cert} onChange={(e) => setForm(f => ({ ...f, exclusion_ganancias_cert: e.target.value }))} placeholder="Nº de certificado" />
+              </FormField>
+              <FormField label="% de exclusión">
+                <input type="number" min={0} max={100} value={form.exclusion_ganancias_pct} onChange={(e) => setForm(f => ({ ...f, exclusion_ganancias_pct: e.target.value }))} placeholder="100 = no se retiene" />
+              </FormField>
+              <FormField label="Vigente desde">
+                <input type="date" value={form.exclusion_ganancias_desde} onChange={(e) => setForm(f => ({ ...f, exclusion_ganancias_desde: e.target.value }))} />
+              </FormField>
+              <FormField label="Vigente hasta">
+                <input type="date" value={form.exclusion_ganancias_hasta} onChange={(e) => setForm(f => ({ ...f, exclusion_ganancias_hasta: e.target.value }))} />
+              </FormField>
+            </>)}
           </div>
           {error && <div style={{ color: '#993C1D', fontSize: '13px', marginTop: '12px' }}>{error}</div>}
           <div style={{ display: 'flex', gap: '10px', marginTop: '20px', justifyContent: 'flex-end' }}>
@@ -359,7 +388,7 @@ export default function ProveedoresPage() {
                 {selectedProveedor.exclusion_ganancias_cert && (
                   <InfoItem
                     label="Cert. exclusión Gan."
-                    value={`${selectedProveedor.exclusion_ganancias_cert} · ${selectedProveedor.exclusion_ganancias_pct ?? 0}% · vigente ${selectedProveedor.exclusion_ganancias_desde || ''}–${selectedProveedor.exclusion_ganancias_hasta || ''}`}
+                    value={`${selectedProveedor.exclusion_ganancias_cert} · ${selectedProveedor.exclusion_ganancias_pct ?? 0}% · vigente ${selectedProveedor.exclusion_ganancias_desde ? formatDate(selectedProveedor.exclusion_ganancias_desde) : ''} al ${selectedProveedor.exclusion_ganancias_hasta ? formatDate(selectedProveedor.exclusion_ganancias_hasta) : ''}`}
                   />
                 )}
                 {(selectedProveedor.drive_carpeta_anio || selectedProveedor.drive_carpeta) && (

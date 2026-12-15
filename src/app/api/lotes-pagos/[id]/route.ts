@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { asientoPago } from "@/lib/asientos-auto";
+import { factorRetencion } from "@/lib/retenciones-exclusion";
 import { esNC, validarNetosPorProveedor } from "@/lib/lotes-pagos-util";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -198,6 +199,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
             }
           } else {
             if (base > mni) importe = (base - mni) * alic;
+          }
+          // Exención / certificado de exclusión vigente del proveedor
+          if (importe > 0 && grupo.proveedorId) {
+            const provEx: any = await db.get(`SELECT exento_ganancias, exento_iibb, exclusion_ganancias_cert, exclusion_ganancias_pct, exclusion_ganancias_desde, exclusion_ganancias_hasta FROM proveedores WHERE id = ?`, [grupo.proveedorId]);
+            const { factor, motivo } = factorRetencion(provEx, cfg.tipo, fechaPago);
+            if (factor < 1) { importe = importe * factor; avisos.push(`${numero}: ${motivo}${factor > 0 ? " — retención reducida" : " — no se retiene"}`); }
           }
           importe = Math.round(importe * 100) / 100;
           if (importe > 0) {

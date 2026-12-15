@@ -76,7 +76,7 @@ export default function LotePagosPage() {
     });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) alert(d.error || "No se pudo completar la acción");
-    else if (d.avisos?.length) alert("Lote ejecutado, pero:\n" + d.avisos.join("\n"));
+    else if (d.avisos?.length) alert("Lote ejecutado. Avisos:\n" + d.avisos.join("\n"));
     fetchLotes();
     openDetail(id);
   };

@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { factorRetencion } from "@/lib/retenciones-exclusion";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -56,6 +57,13 @@ export async function GET(req: NextRequest) {
   const periodoFiltro = `${anioStr}-${mesStr}`;
 
   const resultado: any[] = [];
+  const avisos: string[] = [];
+  const prov: any = await db.get(
+    `SELECT exento_ganancias, exento_iibb, exclusion_ganancias_cert, exclusion_ganancias_pct,
+            exclusion_ganancias_desde, exclusion_ganancias_hasta
+     FROM proveedores WHERE id = ?`,
+    [proveedorId]
+  );
 
   for (const rc of configs) {
     const mni     = Number(rc.minimo_no_imponible) || 0;
@@ -94,6 +102,13 @@ export async function GET(req: NextRequest) {
       importe = +(baseEfectiva * alicuota).toFixed(2);
     }
 
+    // Exención / certificado de exclusión del proveedor
+    const { factor, motivo } = factorRetencion(prov, rc.tipo, fecha);
+    if (factor < 1 && importe > 0) {
+      avisos.push(`${rc.descripcion}: ${motivo}${factor > 0 ? " — retención reducida" : " — no se retiene"}`);
+      importe = +(importe * factor).toFixed(2);
+    }
+
     resultado.push({
       config_id:       rc.id,
       tipo:            rc.tipo,
@@ -107,5 +122,5 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  return NextResponse.json({ base: +baseTotal.toFixed(2), retenciones: resultado });
+  return NextResponse.json({ base: +baseTotal.toFixed(2), retenciones: resultado, avisos });
 }
