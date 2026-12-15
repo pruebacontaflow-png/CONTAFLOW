@@ -11,8 +11,10 @@ import {
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 const TABS = [
-  { key: "pendientes",  label: "Vigentes" },
-  { key: "completados", label: "Ejecutados" },
+  { key: "pendientes", label: "Vigentes" },
+  { key: "aprobados",  label: "Aprobados" },
+  { key: "ejecutados", label: "Ejecutados" },
+  { key: "rechazados", label: "Rechazados" },
 ];
 
 const BADGE_ESTADO: Record<string, { label: string; color: string; bg: string }> = {
@@ -46,6 +48,8 @@ export default function LotePagosPage() {
   const [notasCredito, setNotasCredito] = useState<any[]>([]);
   const [loadingCand, setLoadingCand] = useState(false);
   const [selItems, setSelItems] = useState<Set<number>>(new Set());
+  const [ncSel, setNcSel] = useState<Set<number>>(new Set());
+  const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -70,10 +74,9 @@ export default function LotePagosPage() {
       method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      alert(err.error || "No se pudo completar la acción");
-    }
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) alert(d.error || "No se pudo completar la acción");
+    else if (d.avisos?.length) alert("Lote ejecutado, pero:\n" + d.avisos.join("\n"));
     fetchLotes();
     openDetail(id);
   };
@@ -101,8 +104,10 @@ export default function LotePagosPage() {
     const data = await res.json();
     setCandidatos(data.facturas || []);
     setNotasCredito(data.notasCredito || []);
-    // Pre-seleccionar todas
+    // Pre-seleccionar todas las facturas y las NC de los proveedores que tienen facturas
+    const provs = new Set((data.facturas || []).map((f: any) => f.proveedor_id));
     setSelItems(new Set((data.facturas || []).map((f: any) => f.id)));
+    setNcSel(new Set((data.notasCredito || []).filter((n: any) => provs.has(n.proveedor_id)).map((n: any) => n.id)));
     setPaso(2);
     setLoadingCand(false);
   };
@@ -131,14 +136,21 @@ export default function LotePagosPage() {
   const selAll = () => setSelItems(new Set(candidatos.map(c => c.id)));
   const selNone = () => setSelItems(new Set());
 
+  // Una NC solo se aplica si su proveedor tiene al menos una factura seleccionada en el lote
+  const provsSel = new Set(candidatos.filter(c => selItems.has(c.id)).map(c => c.proveedor_id));
+  const ncAplicadas = notasCredito.filter(n => ncSel.has(n.id) && provsSel.has(n.proveedor_id));
+  const toggleNc = (id: number) => setNcSel(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+
   const totalSel = candidatos
     .filter(c => selItems.has(c.id))
-    .reduce((s, c) => s + (Number(c.importe_total) || 0), 0);
+    .reduce((s, c) => s + (Number(c.importe_total) || 0), 0)
+    + ncAplicadas.reduce((s, n) => s - Math.abs(Number(n.importe_total) || 0), 0);
 
   const handleCreate = async () => {
     if (!fechaPago) return;
     setSaving(true); setFormError("");
-    const items = candidatos
+    const items = [
+      ...candidatos
       .filter(c => selItems.has(c.id))
       .map(c => ({
         factura_id: c.id,
@@ -149,7 +161,22 @@ export default function LotePagosPage() {
         cuit: c.cuit_proveedor || "",
         fecha_factura: c.fecha_emision || "",
         descripcion: c.concepto || "",
-      }));
+      })),
+      // NC a favor: van al lote con importe negativo y restan del pago de su proveedor
+      ...ncAplicadas.map(n => {
+        const f = candidatos.find(c => c.proveedor_id === n.proveedor_id);
+        return {
+          factura_id: n.id,
+          importe: -Math.abs(Number(n.importe_total) || 0),
+          proveedor: n.proveedor,
+          comprobante: `${n.tipo_comprobante || ""} ${String(n.numero || "").padStart(8, "0")}`.trim(),
+          cbu: f?.cbu || "",
+          cuit: f?.cuit_proveedor || "",
+          fecha_factura: n.fecha_emision || "",
+          descripcion: "NC a favor",
+        };
+      }),
+    ];
     const res = await fetch("/api/lotes-pagos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -165,7 +192,7 @@ export default function LotePagosPage() {
   };
 
   const resetForm = () => {
-    setPaso(1); setFechaPago(""); setCandidatos([]); setNotasCredito([]); setSelItems(new Set()); setFormError("");
+    setPaso(1); setFechaPago(""); setCandidatos([]); setNotasCredito([]); setSelItems(new Set()); setNcSel(new Set()); setFormError("");
   };
 
   const toggleCheck = (id: number) => {
@@ -253,7 +280,7 @@ export default function LotePagosPage() {
                           {prioritario && <span style={{ display: "flex", alignItems: "center", gap: "3px", background: "#fee2e2", color: "#dc2626", fontSize: "10px", fontWeight: "700", padding: "2px 7px", borderRadius: "12px" }}><AlertTriangle size={9} /> Prioritario</span>}
                         </div>
                         <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "2px" }}>
-                          Creado {formatDate(l.fecha)} · {cant} pago{cant !== 1 ? "s" : ""}
+                          Creado {formatDate(l.fecha)} · {Number(l.cant_proveedores) || cant} pago{(Number(l.cant_proveedores) || cant) !== 1 ? "s" : ""}
                         </div>
                       </td>
                       <td style={{ padding: "14px 12px", fontSize: "13px", color: "#374151" }}>
@@ -327,51 +354,87 @@ export default function LotePagosPage() {
                                 </div>
                               )}
 
-                              {/* Items table */}
+                              {/* Items agrupados: una línea por proveedor, con el detalle desplegable */}
                               {(!selected?.items || selected.items.length === 0) ? (
                                 <div style={{ color: "#9ca3af", fontSize: "13px" }}>Este lote no tiene ítems.</div>
-                              ) : (
+                              ) : (() => {
+                                const ejecutado = selected.estado === "ejecutado";
+                                const grupos = new Map<string, any>();
+                                for (const it of selected.items) {
+                                  const key = String(it.prov_id ?? it.proveedor_nombre ?? it.proveedor ?? "—");
+                                  const g = grupos.get(key) || { key, nombre: it.proveedor_nombre || it.proveedor || "—", items: [], facturas: 0, nc: 0, total: 0, op_numero: it.op_numero, op_id: it.op_id_real, op_neto: it.op_neto, op_ret: it.op_retenciones };
+                                  const esNc = Number(it.importe) < 0;
+                                  if (esNc) g.nc++; else g.facturas++;
+                                  g.total += Number(it.importe) || 0;
+                                  g.items.push(it);
+                                  grupos.set(key, g);
+                                }
+                                const lista = Array.from(grupos.values());
+                                const colAcc = puedeAprobar && selected?.estado === "pendiente";
+                                return (
                                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
                                   <thead>
                                     <tr style={{ background: "#f3f4f6", borderBottom: "0.5px solid #e5e7eb" }}>
+                                      <th style={{ ...thStyle, width: "24px" }} />
                                       <th style={thStyle}>Proveedor</th>
-                                      <th style={thStyle}>Nº Factura</th>
-                                      <th style={thStyle}>Descripción</th>
-                                      <th style={{ ...thStyle, textAlign: "right" }}>Monto</th>
+                                      <th style={thStyle}>Comprobantes</th>
+                                      <th style={{ ...thStyle, textAlign: "right" }}>{ejecutado ? "Facturas − NC" : "A pagar"}</th>
+                                      {ejecutado && <th style={{ ...thStyle, textAlign: "right" }}>Salió por banco</th>}
                                       <th style={{ ...thStyle, textAlign: "center" }}>Nº OP</th>
-                                      {puedeAprobar && selected?.estado === "pendiente" && <th style={thStyle} />}
+                                      {colAcc && <th style={thStyle} />}
                                     </tr>
                                   </thead>
                                   <tbody>
-                                    {selected.items.map((item: any, idx: number) => (
-                                      <tr key={item.id} style={{ borderBottom: "0.5px solid #f3f4f6", background: idx % 2 === 1 ? "#fafbfc" : "white" }}>
-                                        <td style={{ padding: "7px 10px", fontWeight: 500 }}>
-                                          {item.proveedor_nombre || item.proveedor || "—"}
-                                        </td>
-                                        <td style={{ padding: "7px 10px", fontFamily: "monospace", fontSize: "12px" }}>
-                                          {item.tipo_comprobante ? `${item.tipo_comprobante} ${item.numero}` : item.comprobante || "—"}
-                                        </td>
-                                        <td style={{ padding: "7px 10px", color: "#6b7280", fontSize: "12px" }}>
-                                          {item.descripcion || "—"}
-                                        </td>
-                                        <td style={{ padding: "7px 10px", textAlign: "right", fontWeight: "700" }}>
-                                          {formatCurrency(item.importe)}
-                                        </td>
-                                        <td style={{ padding: "7px 10px", textAlign: "center" }}>
-                                          {item.op_numero
-                                            ? <span style={{ fontSize: "12px", color: "#0F6E56", fontWeight: 600 }}>{item.op_numero}</span>
-                                            : <span style={{ color: "#d1d5db" }}>—</span>
-                                          }
-                                        </td>
-                                        {puedeAprobar && selected?.estado === "pendiente" && (
-                                          <td style={{ padding: "7px 10px", textAlign: "right" }}>
-                                            <button onClick={e => { e.stopPropagation(); quitarItem(selected.id, item.id); }} style={{ ...btnSec, color: "#993C1D", fontSize: "11px", padding: "3px 8px" }}>
-                                              <XCircle size={11} /> Sacar
-                                            </button>
+                                    {lista.map((g: any, idx: number) => {
+                                      const abierto = abiertos.has(selected.id + ":" + g.key);
+                                      const toggle = () => setAbiertos(prev => { const n = new Set(prev); const k = selected.id + ":" + g.key; if (n.has(k)) n.delete(k); else n.add(k); return n; });
+                                      return [
+                                        <tr key={g.key} onClick={e => { e.stopPropagation(); toggle(); }} style={{ borderBottom: "0.5px solid #f3f4f6", background: idx % 2 === 1 ? "#fafbfc" : "white", cursor: "pointer" }}>
+                                          <td style={{ padding: "7px 6px 7px 10px" }}>{abierto ? <ChevronDown size={13} color="#9ca3af" /> : <ChevronRight size={13} color="#9ca3af" />}</td>
+                                          <td style={{ padding: "7px 10px", fontWeight: 500 }}>{g.nombre}</td>
+                                          <td style={{ padding: "7px 10px", color: "#6b7280", fontSize: "12px" }}>
+                                            {g.facturas} factura{g.facturas !== 1 ? "s" : ""}{g.nc > 0 && <span style={{ color: "#0F6E56", fontWeight: 600 }}> · {g.nc} NC a favor</span>}
                                           </td>
-                                        )}
-                                      </tr>
-                                    ))}
+                                          <td style={{ padding: "7px 10px", textAlign: "right", fontWeight: 700 }}>{formatCurrency(g.total)}</td>
+                                          {ejecutado && (
+                                            <td style={{ padding: "7px 10px", textAlign: "right", fontWeight: 700 }}>
+                                              {g.op_neto != null ? formatCurrency(g.op_neto) : "—"}
+                                              {Number(g.op_ret) > 0 && <div style={{ fontSize: "10px", color: "#9ca3af", fontWeight: 400 }}>ret. {formatCurrency(g.op_ret)}</div>}
+                                            </td>
+                                          )}
+                                          <td style={{ padding: "7px 10px", textAlign: "center" }} onClick={e => e.stopPropagation()}>
+                                            {g.op_numero
+                                              ? <a href={`/api/ordenes-pago/${g.op_id}/pdf`} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: "#0F6E56", fontWeight: 600 }}>{g.op_numero}</a>
+                                              : <span style={{ color: "#d1d5db" }}>—</span>}
+                                          </td>
+                                          {colAcc && <td />}
+                                        </tr>,
+                                        ...(abierto ? g.items.map((item: any) => {
+                                          const esNc = Number(item.importe) < 0;
+                                          return (
+                                            <tr key={"i" + item.id} style={{ borderBottom: "0.5px solid #f3f4f6", background: "#f8fbff" }}>
+                                              <td />
+                                              <td style={{ padding: "5px 10px", fontFamily: "monospace", fontSize: "12px", color: "#374151" }}>
+                                                {item.tipo_comprobante ? `${item.tipo_comprobante} ${item.numero}` : item.comprobante || "—"}
+                                              </td>
+                                              <td style={{ padding: "5px 10px", color: "#6b7280", fontSize: "12px" }}>
+                                                {esNc ? <span style={{ background: "#e6f4f0", color: "#0F6E56", fontWeight: 600, fontSize: "10px", padding: "1px 7px", borderRadius: "8px" }}>NC a favor</span> : (item.descripcion || "—")}
+                                              </td>
+                                              <td style={{ padding: "5px 10px", textAlign: "right", fontWeight: 600, color: esNc ? "#0F6E56" : undefined }}>{formatCurrency(item.importe)}</td>
+                                              {ejecutado && <td />}
+                                              <td />
+                                              {colAcc && (
+                                                <td style={{ padding: "5px 10px", textAlign: "right" }}>
+                                                  <button onClick={e => { e.stopPropagation(); quitarItem(selected.id, item.id); }} style={{ ...btnSec, color: "#993C1D", fontSize: "11px", padding: "3px 8px" }}>
+                                                    <XCircle size={11} /> Sacar
+                                                  </button>
+                                                </td>
+                                              )}
+                                            </tr>
+                                          );
+                                        }) : []),
+                                      ];
+                                    })}
                                   </tbody>
                                   <tfoot>
                                     <tr style={{ borderTop: "1.5px solid #e5e7eb" }}>
@@ -379,12 +442,18 @@ export default function LotePagosPage() {
                                       <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700, fontSize: "14px" }}>
                                         {formatCurrency(selected.items.reduce((s: number, i: any) => s + (Number(i.importe) || 0), 0))}
                                       </td>
+                                      {ejecutado && (
+                                        <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700, fontSize: "14px" }}>
+                                          {formatCurrency(lista.reduce((s: number, g: any) => s + (Number(g.op_neto) || 0), 0))}
+                                        </td>
+                                      )}
                                       <td />
-                                      {puedeAprobar && selected?.estado === "pendiente" && <td />}
+                                      {colAcc && <td />}
                                     </tr>
                                   </tfoot>
                                 </table>
-                              )}
+                                );
+                              })()}
                             </div>
                           )}
                         </td>
@@ -500,14 +569,22 @@ export default function LotePagosPage() {
                   {notasCredito.length > 0 && (
                     <div style={{ marginTop: "14px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "10px 14px" }}>
                       <div style={{ fontSize: "12px", fontWeight: 600, color: "#0F6E56", marginBottom: "6px" }}>
-                        {notasCredito.length} Nota{notasCredito.length !== 1 ? "s" : ""} de crédito a favor (no se pagan, reducen el total por proveedor)
+                        {notasCredito.length} Nota{notasCredito.length !== 1 ? "s" : ""} de crédito a favor (no se pagan: restan del pago del proveedor)
                       </div>
-                      {notasCredito.map((nc: any) => (
-                        <div key={nc.id} style={{ fontSize: "12px", color: "#374151", display: "flex", justifyContent: "space-between" }}>
-                          <span>{nc.proveedor} — {nc.tipo_comprobante} {nc.numero}</span>
-                          <span style={{ color: "#0F6E56", fontWeight: 600 }}>− {formatCurrency(nc.importe_total)}</span>
-                        </div>
-                      ))}
+                      {notasCredito.map((nc: any) => {
+                        const aplica = provsSel.has(nc.proveedor_id);
+                        const marcada = ncSel.has(nc.id) && aplica;
+                        return (
+                          <label key={nc.id} style={{ fontSize: "12px", color: aplica ? "#374151" : "#9ca3af", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", padding: "2px 0", cursor: aplica ? "pointer" : "default" }}>
+                            <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                              <input type="checkbox" checked={marcada} disabled={!aplica} onChange={() => toggleNc(nc.id)} />
+                              {nc.proveedor} — {nc.tipo_comprobante} {nc.numero}
+                              {!aplica && <em style={{ fontSize: "11px" }}> (sin facturas de este proveedor en el lote: queda a favor)</em>}
+                            </span>
+                            <span style={{ color: marcada ? "#0F6E56" : "#9ca3af", fontWeight: 600, whiteSpace: "nowrap" }}>− {formatCurrency(Math.abs(Number(nc.importe_total) || 0))}</span>
+                          </label>
+                        );
+                      })}
                     </div>
                   )}
 
@@ -526,7 +603,7 @@ export default function LotePagosPage() {
                   <div style={{ display: "flex", gap: "10px" }}>
                     <button onClick={() => setPaso(1)} style={btnCancelStyle}>← Volver</button>
                     <button onClick={handleCreate} disabled={saving || selItems.size === 0} style={btnPrimaryStyle}>
-                      {saving ? <><Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> Creando...</> : `Crear lote (${selItems.size} items)`}
+                      {saving ? <><Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> Creando...</> : `Crear lote (${selItems.size} factura${selItems.size !== 1 ? "s" : ""}${ncAplicadas.length ? ` y ${ncAplicadas.length} NC` : ""})`}
                     </button>
                   </div>
                 </>

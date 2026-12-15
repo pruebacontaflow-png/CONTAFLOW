@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { asientoPago } from "@/lib/asientos-auto";
+import { esNC, validarNetosPorProveedor } from "@/lib/lotes-pagos-util";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -14,7 +16,11 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
               COALESCE(fr.numero, '') AS numero,
               COALESCE(fr.tipo_comprobante, lpi.comprobante) AS tipo_comprobante,
               COALESCE(p.razon_social, lpi.proveedor) AS proveedor_nombre,
-              op.numero AS op_numero
+              COALESCE(lpi.proveedor_id, fr.proveedor_id) AS prov_id,
+              op.numero AS op_numero,
+              op.id AS op_id_real,
+              op.importe_neto AS op_neto,
+              op.total_retenciones AS op_retenciones
        FROM lotes_pago_items lpi
        LEFT JOIN facturas_recibidas fr ON fr.id = lpi.factura_id
        LEFT JOIN proveedores p ON p.id = COALESCE(lpi.proveedor_id, fr.proveedor_id)
@@ -56,11 +62,29 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (lote.estado !== "pendiente") {
         return NextResponse.json({ error: "Solo se puede sacar una factura de un lote pendiente de aprobación" }, { status: 400 });
       }
-      const cant: any = await db.get(`SELECT COUNT(*) AS n FROM lotes_pago_items WHERE lote_id = ?`, [params.id]);
-      if (Number(cant?.n) <= 1) {
+      const itemsLote: any[] = await db.all(
+        `SELECT lpi.id, lpi.factura_id, lpi.importe, fr.proveedor_id, fr.tipo_comprobante
+         FROM lotes_pago_items lpi LEFT JOIN facturas_recibidas fr ON fr.id = lpi.factura_id
+         WHERE lpi.lote_id = ?`,
+        [params.id]
+      );
+      const item = itemsLote.find(i => Number(i.id) === Number(body.item_id));
+      if (!item) return NextResponse.json({ error: "El ítem no está en este lote" }, { status: 404 });
+      // Si se saca la última factura de un proveedor, sus NC no pueden quedar solas en el lote: salen con ella
+      const aBorrar = new Set<number>([Number(item.id)]);
+      if (item.proveedor_id && !esNC(item.tipo_comprobante)) {
+        const delProveedor = itemsLote.filter(i => i.proveedor_id === item.proveedor_id && Number(i.id) !== Number(item.id));
+        if (delProveedor.length > 0 && delProveedor.every(i => esNC(i.tipo_comprobante))) delProveedor.forEach(i => aBorrar.add(Number(i.id)));
+      }
+      const quedan = itemsLote.filter(i => !aBorrar.has(Number(i.id)));
+      if (quedan.length === 0) {
         return NextResponse.json({ error: "El lote quedaría vacío: rechazalo en lugar de sacar la última factura" }, { status: 400 });
       }
-      await db.run(`DELETE FROM lotes_pago_items WHERE id = ? AND lote_id = ?`, [body.item_id, params.id]);
+      const errNetos = await validarNetosPorProveedor(quedan.map(i => ({ factura_id: i.factura_id, importe: Number(i.importe) })));
+      if (errNetos) return NextResponse.json({ error: errNetos }, { status: 400 });
+      for (const id of Array.from(aBorrar)) {
+        await db.run(`DELETE FROM lotes_pago_items WHERE id = ? AND lote_id = ?`, [id, params.id]);
+      }
       await db.run(
         `UPDATE lotes_pago SET total = (SELECT COALESCE(SUM(importe),0) FROM lotes_pago_items WHERE lote_id = ?) WHERE id = ?`,
         [params.id, params.id]
@@ -90,15 +114,20 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
       // Generar OPs: una por proveedor
       const items: any[] = await db.all(
-        `SELECT lpi.*, fr.proveedor_id AS fr_proveedor_id, fr.importe_neto AS fr_importe_neto
+        `SELECT lpi.*, fr.proveedor_id AS fr_proveedor_id, fr.importe_neto AS fr_importe_neto, fr.tipo_comprobante AS fr_tipo
          FROM lotes_pago_items lpi
          LEFT JOIN facturas_recibidas fr ON fr.id = lpi.factura_id
          WHERE lpi.lote_id = ? AND lpi.op_id IS NULL`,
         [params.id]
       );
 
+      // Un lote viejo puede traer una NC sola o que deja el pago en cero: no se ejecuta sin corregirlo
+      const errNetos = await validarNetosPorProveedor(items.map(i => ({ factura_id: i.factura_id, importe: Number(i.importe) })));
+      if (errNetos) return NextResponse.json({ error: errNetos }, { status: 400 });
+
       const fechaPago = lote.fecha_pago || lote.fecha || new Date().toISOString().split("T")[0];
       const year = new Date(fechaPago).getFullYear();
+      const avisos: string[] = [];
 
       // Agrupar por proveedor (proveedor_id o cuit como fallback)
       const grupos = new Map<string, { items: any[]; proveedorId: number | null; cuit: string; nombre: string; cbu: string }>();
@@ -220,19 +249,32 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
                VALUES (?,?,?,?)`,
               [opId, item.factura_id, Number(item.importe), item.descripcion || ""]
             );
-            // Marcar factura como pagada + pendiente de conciliar
-            await db.run(
-              `UPDATE facturas_recibidas
-               SET estado = 'pagada', estado_pago = 'pagado', fecha_pago = ?, numero_op = ?,
-                   pendiente_conciliar = 1
-               WHERE id = ?`,
-              [fechaPago, numero, item.factura_id]
-            );
+            if (esNC(item.fr_tipo)) {
+              // La NC no se paga: se aplicó contra las facturas de esta OP
+              await db.run(
+                `UPDATE facturas_recibidas SET estado = 'nc_aplicada', fecha_pago = ?, numero_op = ? WHERE id = ?`,
+                [fechaPago, numero, item.factura_id]
+              );
+            } else {
+              // Marcar factura como pagada + pendiente de conciliar
+              await db.run(
+                `UPDATE facturas_recibidas
+                 SET estado = 'pagada', estado_pago = 'pagado', fecha_pago = ?, numero_op = ?,
+                     pendiente_conciliar = 1
+                 WHERE id = ?`,
+                [fechaPago, numero, item.factura_id]
+              );
+            }
           }
         }
+
+        // Asiento de pago, igual que las OP históricas: Debe proveedores / Haber banco (y retenciones a pagar). Queda en borrador.
+        const asiento = await asientoPago(opId, "borrador");
+        if (!asiento.id) avisos.push(`${numero}: no se generó el asiento de pago (${asiento.motivo})`);
       }
 
       await db.run(`UPDATE lotes_pago SET estado='ejecutado' WHERE id=?`, [params.id]);
+      return NextResponse.json({ ok: true, avisos });
     } else {
       return NextResponse.json({ error: "Estado inválido" }, { status: 400 });
     }

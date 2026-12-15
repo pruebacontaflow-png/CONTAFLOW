@@ -23,7 +23,8 @@ async function insertarAsiento(
   tipo: string,
   referenciaId: number,
   referenciaTipo: string,
-  lineas: { cuenta_id: number; descripcion: string; debe: number; haber: number }[]
+  lineas: { cuenta_id: number; descripcion: string; debe: number; haber: number }[],
+  estado: "confirmado" | "borrador" = "confirmado"
 ): Promise<number | null> {
   // Verificar que el período no esté cerrado
   const { anio, mes } = periodoDeDate(fecha);
@@ -46,8 +47,8 @@ async function insertarAsiento(
 
   const r = await db.run(
     `INSERT INTO asientos (fecha,descripcion,tipo,referencia_id,referencia_tipo,anio,mes,estado)
-     VALUES (?,?,?,?,?,?,?,'confirmado')`,
-    [fecha, descripcion, tipo, referenciaId, referenciaTipo, anio, mes]
+     VALUES (?,?,?,?,?,?,?,?)`,
+    [fecha, descripcion, tipo, referenciaId, referenciaTipo, anio, mes, estado]
   );
   const asientoId = Number(r.lastInsertRowid);
 
@@ -222,26 +223,32 @@ export async function asientoCobro(reciboId: number): Promise<void> {
   );
 }
 
-/** Asiento cuando una orden de pago se registra como pagada */
-export async function asientoPago(ordenId: number): Promise<void> {
+/** Asiento cuando una orden de pago se registra como pagada.
+ *  Devuelve el id del asiento o el motivo por el que no se generó (nunca lanza por eso). */
+export async function asientoPago(
+  ordenId: number,
+  estado: "confirmado" | "borrador" = "confirmado"
+): Promise<{ id: number | null; motivo?: string }> {
   const existente = await db.get(
     `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='orden_pago'`,
     [ordenId]
   );
-  if (existente) return;
+  if (existente) return { id: Number(existente.id) };
 
   const orden = await db.get(
     `SELECT fecha, numero, importe_bruto, total_retenciones, importe_neto FROM ordenes_pago WHERE id=?`,
     [ordenId]
   );
-  if (!orden) return;
+  if (!orden) return { id: null, motivo: "La orden de pago no existe" };
 
   const [cProveedores, cBanco, cRetenciones] = await Promise.all([
     getCuentaId("cuenta_proveedores"),
     getCuentaId("cuenta_banco_default"),
     getCuentaId("cuenta_retenciones_pagar"),
   ]);
-  if (!cProveedores || !cBanco || !cRetenciones) return;
+  if (!cProveedores || !cBanco || !cRetenciones) {
+    return { id: null, motivo: "Faltan cuentas en parámetros (proveedores, banco o retenciones a pagar)" };
+  }
 
   const bruto = Number(orden.importe_bruto);
   const ret   = Number(orden.total_retenciones);
@@ -255,12 +262,16 @@ export async function asientoPago(ordenId: number): Promise<void> {
     lineas.push({ cuenta_id: cRetenciones, descripcion: "Retenciones practicadas", debe: 0, haber: ret });
   }
 
-  await insertarAsiento(
+  const id = await insertarAsiento(
     String(orden.fecha),
-    `Pago OP ${orden.numero}`,
+    `Pago ${orden.numero}`,
     "automatico_pago",
     ordenId,
     "orden_pago",
-    lineas
+    lineas,
+    estado
   );
+  return id
+    ? { id }
+    : { id: null, motivo: "No se generó: período cerrado o asiento no balanceado (bruto ≠ neto + retenciones)" };
 }

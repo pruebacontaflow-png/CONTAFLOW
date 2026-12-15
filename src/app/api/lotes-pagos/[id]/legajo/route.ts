@@ -93,10 +93,14 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   y -= 8;
 
   // Totales del lote
-  const totalBruto = items.reduce((s, i) => s + (Number(i.importe_bruto) || Number(i.importe) || 0), 0);
-  const totalRets  = items.reduce((s, i) => s + (Number(i.total_retenciones) || 0), 0);
-  const totalNeto  = items.reduce((s, i) => s + (Number(i.op_neto) || 0), 0);
+  // Una OP puede tener varios ítems (facturas y NC del mismo proveedor): sus totales se suman una sola vez por OP
+  const opsUnicas = new Map<number, any>();
+  for (const i of items) if (i.op_id != null && !opsUnicas.has(Number(i.op_id))) opsUnicas.set(Number(i.op_id), i);
+  const opsLista = Array.from(opsUnicas.values());
+  const totalRets  = opsLista.reduce((s, i) => s + (Number(i.total_retenciones) || 0), 0);
+  const totalNeto  = opsLista.reduce((s, i) => s + (Number(i.op_neto) || 0), 0);
   const totalItems2 = items.reduce((s, i) => s + (Number(i.importe) || 0), 0);
+  const totalBruto = totalItems2;
 
   cp.drawRectangle({ x: MARGIN_L, y: y - 54, width: CONTENT_W, height: 54, color: GRIS_L });
   cp.drawText("RESUMEN GENERAL", { x: MARGIN_L + 8, y: y - 12, size: 7.5, font: fontB, color: GRIS });
@@ -124,9 +128,10 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     const prov = String(it.proveedor_nombre || it.proveedor || "Sin proveedor");
     if (!porProv.has(prov)) porProv.set(prov, { nombre: prov, ops: new Set(), total: 0, rets: 0 });
     const e = porProv.get(prov)!;
-    if (it.op_numero) { e.ops.add(it.op_numero); }
     e.total += Number(it.importe) || 0;
-    e.rets  += Number(it.total_retenciones) || 0;
+    // La retención es de la OP: se cuenta la primera vez que aparece su número
+    if (it.op_numero && !e.ops.has(it.op_numero)) e.rets += Number(it.total_retenciones) || 0;
+    if (it.op_numero) e.ops.add(it.op_numero);
   }
 
   const headerCols = [

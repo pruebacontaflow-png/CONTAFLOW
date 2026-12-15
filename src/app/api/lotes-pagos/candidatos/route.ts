@@ -62,6 +62,12 @@ export async function GET(req: NextRequest) {
      FROM facturas_recibidas fr
      LEFT JOIN proveedores p ON p.id = fr.proveedor_id
      WHERE fr.estado = 'pendiente_pago'
+       AND fr.nc_imputa_id IS NULL
+       AND fr.id NOT IN (
+         SELECT lpi.factura_id FROM lotes_pago_items lpi
+         JOIN lotes_pago lp ON lp.id = lpi.lote_id
+         WHERE lp.estado IN ('borrador','pendiente','aprobado') AND lpi.factura_id IS NOT NULL
+       )
        AND (fr.tipo_comprobante LIKE 'Nota de Cr%' OR fr.tipo_comprobante LIKE 'NC%')
        AND (fr.moneda IS NULL OR fr.moneda = '' OR fr.moneda = 'ARS')`,
     []

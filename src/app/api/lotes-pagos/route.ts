@@ -2,25 +2,28 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { esNC, validarNetosPorProveedor } from "@/lib/lotes-pagos-util";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   try {
     const { searchParams } = new URL(req.url);
-    const tab = searchParams.get("tab") || "pendientes"; // pendientes|completados|rechazados
+    const tab = searchParams.get("tab") || "pendientes"; // pendientes|aprobados|ejecutados|rechazados
     const search = searchParams.get("search") || "";
     const hoy = new Date().toISOString().split("T")[0];
 
     let estadoWhere = "";
     if (tab === "pendientes") estadoWhere = `lp.estado IN ('borrador', 'pendiente')`;
-    else if (tab === "completados") estadoWhere = `lp.estado IN ('aprobado', 'ejecutado')`;
+    else if (tab === "aprobados") estadoWhere = `lp.estado = 'aprobado'`;
+    else if (tab === "ejecutados" || tab === "completados") estadoWhere = `lp.estado = 'ejecutado'`;
     else if (tab === "rechazados") estadoWhere = `lp.estado = 'cancelado'`;
 
     const sql = `
       SELECT
         lp.*,
         COUNT(lpi.id) as cant_items,
+        COUNT(DISTINCT COALESCE(CAST(COALESCE(lpi.proveedor_id, fr.proveedor_id) AS TEXT), lpi.cuit, lpi.proveedor)) as cant_proveedores,
         COALESCE(SUM(lpi.importe), 0) as total_items,
         GROUP_CONCAT(DISTINCT COALESCE(p.razon_social, '')) as proveedores_str,
         MAX(CASE WHEN fr.fecha_vencimiento < ? THEN
@@ -72,6 +75,16 @@ export async function POST(req: NextRequest) {
     const fechaCreacion = fecha || new Date().toISOString().split("T")[0];
     const [yy, mm, dd] = fecha_pago.split("-");
     const nombreFinal = nombre || `Lote ${dd}.${mm}.${yy}`;
+
+    // Las NC siempre restan: el importe se toma de la base (negativo), no de lo que mande el navegador
+    for (const it of (items || [])) {
+      if (!it.factura_id) continue;
+      const fr: any = await db.get(`SELECT tipo_comprobante, importe_total FROM facturas_recibidas WHERE id=?`, [it.factura_id]);
+      if (fr && esNC(fr.tipo_comprobante)) it.importe = -Math.abs(Number(fr.importe_total) || 0);
+    }
+    const errNetos = await validarNetosPorProveedor((items || []).map((i: any) => ({ factura_id: i.factura_id || null, importe: parseFloat(i.importe) || 0 })));
+    if (errNetos) return NextResponse.json({ error: errNetos }, { status: 400 });
+
     const total = (items || []).reduce((acc: number, i: any) => acc + (parseFloat(i.importe) || 0), 0);
     const loteResult = await db.run(
       `INSERT INTO lotes_pago (nombre, fecha, fecha_pago, estado, creado_por, total) VALUES (?,?,?,?,?,?)`,
