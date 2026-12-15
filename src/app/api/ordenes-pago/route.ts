@@ -10,9 +10,9 @@ export async function GET() {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
   const rows = await db.all(
-    `SELECT op.*, p.razon_social, p.cuit, p.cbu
+    `SELECT op.*, COALESCE(p.razon_social, op.nombre_en_banco) AS razon_social, p.cuit, p.cbu
      FROM ordenes_pago op
-     JOIN proveedores p ON p.id = op.proveedor_id
+     LEFT JOIN proveedores p ON p.id = op.proveedor_id
      ORDER BY op.fecha DESC, op.id DESC`
   );
   return NextResponse.json(rows);

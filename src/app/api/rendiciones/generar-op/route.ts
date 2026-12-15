@@ -45,10 +45,12 @@ export async function POST(req: NextRequest) {
   const numero = `${prefix}${String(next).padStart(4, "0")}`;
 
   const result: any = await db.run(
+    // Rendición de un empleado: no hay proveedor. ordenes_pago.proveedor_id es NOT NULL (sin FK), así que
+    // se guarda 0 = "sin proveedor"; el nombre del empleado queda en nombre_en_banco.
     `INSERT INTO ordenes_pago
-       (numero, fecha, nombre_en_banco, importe_bruto, total_retenciones, importe_neto,
+       (proveedor_id, numero, fecha, nombre_en_banco, importe_bruto, total_retenciones, importe_neto,
         estado, concepto, origen)
-     VALUES (?, ?, ?, ?, 0, ?, 'pagada', ?, 'rendicion')`,
+     VALUES (0, ?, ?, ?, ?, 0, ?, 'pagada', ?, 'rendicion')`,
     [
       numero,
       fecha,

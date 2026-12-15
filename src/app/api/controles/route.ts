@@ -48,7 +48,8 @@ export async function GET() {
   try {
     const sinConciliar: any = await db.get(
       `SELECT COUNT(*) as n, COALESCE(SUM(importe_neto),0) as total
-       FROM ordenes_pago WHERE estado='pagada' AND (linea_extracto_id IS NULL OR linea_extracto_id=0)`
+       FROM ordenes_pago WHERE estado='pagada' AND (linea_extracto_id IS NULL OR linea_extracto_id=0)
+         AND NOT (origen = 'rendicion' AND numero LIKE 'OPE %')`  // las OPE son pagos en efectivo: no pasan por el banco
     );
     const n = Number(sinConciliar?.n || 0);
     controles.push({

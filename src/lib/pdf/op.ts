@@ -171,7 +171,7 @@ export async function generarPdfOP(
   if (totalRet > 0) {
     y = pdf.drawResumenRow(page, y, `Retenciones (${rets.length})`, `- ${fmtMoneda(totalRet)}`, 16, false, rgb(0.99, 0.95, 0.94));
   }
-  y = pdf.drawResumenRow(page, y, "NETO A TRANSFERIR", fmtMoneda(neto), 24, true, rgb(0.90, 0.95, 0.91));
+  y = pdf.drawResumenRow(page, y, /^OPE\b/.test(String(op.numero || "")) ? "NETO PAGADO EN EFECTIVO" : "NETO A TRANSFERIR", fmtMoneda(neto), 24, true, rgb(0.90, 0.95, 0.91));
   y -= 8;
 
   // ── Datos impositivos del proveedor ─────────────────────────────────────────
