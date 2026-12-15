@@ -294,3 +294,6 @@
 | `src/components/Sidebar.tsx` | Navegación completa con 4 grupos |
 | `docs/decisiones-pendientes.md` | Preguntas pendientes para la contadora |
 | `docs/api-ingesta.md` | Contrato del endpoint de ingesta para n8n |
+
+## Sprint 20/12 (actualización 15/12/2026)
+Ver `docs/checklist-20-12.md` (sección "Actualización 15/12/2026"). Hecho: lotes con NC y asiento de pago, pestañas del lote, saldo inicial de fondo fijo, reglas de conciliación, reimportación de extractos sin duplicar, OPE de rendiciones, NC imputada desde pantalla, exclusión de Ganancias del proveedor. Pendiente de probar en pantalla: libros (11), reporte ARCA (12), vencimientos (13), recibos (14), tarjeta (16).

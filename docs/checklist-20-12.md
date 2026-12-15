@@ -122,3 +122,35 @@ cfba702  Punto 3: permisos de lotes operativos y circuito probado en pantalla
 86e07c1  Punto 4: scripts de diagnostico y setup
 a5985eb  Punto 1: asientos de compras por cuenta del proveedor
 ```
+
+---
+
+## Actualización 15/12/2026 (sprint 20/12) — solo lo probado en pantalla
+
+Backups previos a cada tanda en `backups/` (gitignored). Todos los datos de prueba se borraron y la base se verificó idéntica al backup.
+
+| # | Ítem | Estado | Qué se probó / qué se corrigió |
+|---|------|--------|--------------------------------|
+| 1 | Dashboard lleva a su origen | ✅ | Los links filtran de verdad (vencidas, vencen en 7 días, agregar vencidos al lote). Cifras del dashboard = suma de las líneas de extracto. |
+| 2 | Bancos | ✅ | Corregido "Actualizado: Invalid Date". Edición de saldo con historial probada. |
+| 3 | Conciliar genera asiento | ✅ | Comisión, impuesto a los débitos y SIRCREB: asiento Debe contrapartida / Haber 11154, borrador. Desconciliar lo borra. |
+| 5 | NC en el lote | ✅ | NC a favor restan del pago del proveedor, una línea por proveedor con desplegable, validaciones, "Sacar". |
+| 6 | OP manual con retención 94 y PDF | ✅ | PDF abierto a la vista. Corregido: el nombre largo del proveedor pisaba el CUIT. LIBERO no tiene CBU ni condición de Ganancias cargados (dato del proveedor). |
+| 7 | Rendición en efectivo → OPE → fondo fijo | ✅ | Corregido: generar la OPE daba error 500 (nunca había funcionado). Ahora aparece como egreso "Rendición efectivo". **No descuenta de ninguna caja** (decisión abierta). |
+| 8 | Fondo fijo por moneda | ✅ | ARS $561.250 y USD 19 en pantalla. |
+| 9 | NC imputa factura / rechazada | ✅ | Corregido: no se podía cargar una NC ni imputarla desde la pantalla; ahora sí (original "Anulada (NC)"). Estado Rechazada probado. |
+| 10 | Drawer del proveedor con exclusión | ✅ | Corregido: no había forma de cargar condición de Ganancias ni certificado, y el cálculo de retención lo ignoraba. Ahora se carga, se muestra y se aplica (OP manual y lote). |
+| 11 | Libros | ⬜ Sin probar | No llegó a probarse en este sprint. |
+| 12 | Reporte ARCA | ⬜ Sin probar | Idem. |
+| 13 | Vencimientos / impuestos | ⬜ Sin probar | Idem. |
+| 14 | Recibos de cobro | ⬜ Sin probar | Idem. |
+| 16 | Tarjeta corporativa | ⬜ Sin probar | Idem. |
+
+**Otros puntos del sprint**
+- Reglas de conciliación cargadas (comisiones 42701, impuesto 42731, SIRCREB 11424 contra 11154) y probadas.
+- Fondo fijo: saldo inicial + fecha por caja, editable (solo admin); el control de cuadre lo usa. **No se cargaron importes**: las 4 cajas siguen en rojo hasta que los cargues.
+- Ejecutar un lote genera el asiento de pago (Debe 21101 / Haber banco y 21410), en borrador como los históricos.
+- Pestañas del lote: Vigentes / Aprobados / Ejecutados / Rechazados.
+- Extracto #2: el saldo inicial real es **$38.879.592,13** (el 38.879.292,13 era el saldo después del primer movimiento de $300, mal tipeado). Reimportar el mismo período avisa y deja reemplazar. El extracto #2 sigue en la base con el valor erróneo hasta que lo reimportes.
+
+**Observaciones abiertas**: la importación no actualiza `saldo_actual` del banco; el pago manual de OP genera asiento "confirmado" (lote e históricos, "borrador"); las reglas no cubren IVA ni percepción IIBB de comisiones; NC id 51 tiene neto 0 (se usa el total); `NEXTAUTH_URL` sigue apuntando a un túnel viejo.
