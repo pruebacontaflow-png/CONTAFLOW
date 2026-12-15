@@ -67,9 +67,9 @@ export async function generarPdfRetencion(
       // ── Sujeto retenido (el proveedor) ─────────────────────────────────────
       y = pdf.drawSectionLabel(page, y, "Sujeto retenido");
       y -= 4;
-      y = pdf.drawKV(page, MARGIN_L, y, "Razón Social:", truncar(ret.retenido || op.proveedor, font, 8.5, 230), 90);
-      const yb2 = y + 13;
-      pdf.drawKV(page, MARGIN_L + CONTENT_W / 2, yb2, "CUIT:", ret.cuit_retenido || op.cuit || "—", 50);
+      // Razón social completa (a todo el ancho) y CUIT en su propia línea: un nombre largo no debe pisar el CUIT ni truncarse
+      y = pdf.drawKV(page, MARGIN_L, y, "Razón Social:", truncar(ret.retenido || op.proveedor, font, 8.5, CONTENT_W - 90 - 8), 90);
+      y = pdf.drawKV(page, MARGIN_L, y, "CUIT:", ret.cuit_retenido || op.cuit || "—", 90);
       if (op.direccion) y = pdf.drawKV(page, MARGIN_L, y, "Domicilio:", truncar(op.direccion, font, 8.5, 230), 90);
       y -= 8;
 

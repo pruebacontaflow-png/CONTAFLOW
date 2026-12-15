@@ -86,7 +86,7 @@ export async function generarPdfOP(
   y = pdf.drawSectionLabel(page, y, "Proveedor");
   y -= 4;
   const col2x = MARGIN_L + CONTENT_W / 2 + 10;
-  y = pdf.drawKV(page, MARGIN_L, y, "Razón Social:", truncar(op.proveedor, font, 8.5, 230), 85);
+  y = pdf.drawKV(page, MARGIN_L, y, "Razón Social:", truncar(op.proveedor, font, 8.5, col2x - (MARGIN_L + 85) - 8), 85);
   const yAntesProveedor = y + 13;
   pdf.drawKV(page, col2x, yAntesProveedor, "CUIT:", op.cuit || "—", 55);
   y = pdf.drawKV(page, MARGIN_L, y, "Código:", op.codigo_proveedor || "—", 85);
