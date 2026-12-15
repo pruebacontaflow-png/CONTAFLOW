@@ -57,9 +57,26 @@ export async function POST(req: NextRequest) {
     // Verificar período
     const esNC = /nota\s+de\s+cr[eé]dito/i.test(tipo_comprobante || "");
     // NCs no tienen fecha de vencimiento real; estado inicial es nc_aplicada si tiene factura imputada
-    const estadoFinal = estado || (esNC && nc_imputa_id ? "nc_aplicada" : esNC ? "pendiente_pago" : "pendiente_pago");
+    // Una NC que imputa una factura queda aplicada (no se paga ni resta de ningún lote), sin importar el estado que mande el formulario
+    const estadoFinal = esNC && nc_imputa_id ? "nc_aplicada" : (estado || "pendiente_pago");
     const err = await checkPeriodoCerrado(fecha_emision);
     if (err) return NextResponse.json({ error: err }, { status: 422 });
+
+    // Una NC que imputa una factura: la factura tiene que existir, ser del mismo proveedor y estar sin pagar ni anular
+    if (nc_imputa_id) {
+      if (!esNC) return NextResponse.json({ error: "Solo una nota de crédito puede imputar una factura" }, { status: 400 });
+      const orig: any = await db.get(`SELECT id, proveedor_id, estado, tipo_comprobante, numero FROM facturas_recibidas WHERE id = ?`, [nc_imputa_id]);
+      if (!orig) return NextResponse.json({ error: "La factura que se quiere imputar no existe" }, { status: 400 });
+      if (Number(orig.proveedor_id) !== Number(proveedor_id)) {
+        return NextResponse.json({ error: "La factura imputada es de otro proveedor" }, { status: 400 });
+      }
+      if (/nota\s+de\s+cr[eé]dito/i.test(orig.tipo_comprobante || "")) {
+        return NextResponse.json({ error: "No se puede imputar una nota de crédito a otra nota de crédito" }, { status: 400 });
+      }
+      if (["pagada", "anulada", "anulada_nc", "rechazada", "nc_aplicada"].includes(orig.estado)) {
+        return NextResponse.json({ error: `La factura ${orig.numero} está en estado "${orig.estado}" y no admite una nota de crédito` }, { status: 409 });
+      }
+    }
 
     const result = await db.run(
       `INSERT INTO facturas_recibidas

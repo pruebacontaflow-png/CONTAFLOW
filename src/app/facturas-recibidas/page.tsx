@@ -7,14 +7,16 @@ import { Plus, Search, Edit2, Trash2, X, FileText, ExternalLink, ClipboardCheck 
 import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getColorVencimiento } from "@/lib/utils";
 
 const TIPOS_IVA = ['21%', '10.5%', 'exento', 'no_gravado'];
-const TIPOS_COMP = ['A', 'B', 'C', 'E', 'M'];
-const ESTADOS = ['pendiente_revision', 'requiere_revision', 'pendiente_pago', 'pagada', 'anulada', 'nc_aplicada', 'observada', 'rechazada'];
+const TIPOS_COMP = ['A', 'B', 'C', 'E', 'M', 'Nota de Crédito A', 'Nota de Crédito B', 'Nota de Crédito C'];
+const esTipoNC = (t: string) => /nota\s+de\s+cr[eé]dito/i.test(t || '');
+const ESTADOS = ['pendiente_revision', 'requiere_revision', 'pendiente_pago', 'pagada', 'anulada', 'anulada_nc', 'nc_aplicada', 'observada', 'rechazada'];
 const ESTADO_LABEL: Record<string, string> = {
   pendiente_revision: 'Pendiente revisión',
   requiere_revision:  'Requiere revisión',
   pendiente_pago: 'Pendiente de pago',
   pagada: 'Pagada',
-  anulada: 'Anulada (NC)',
+  anulada: 'Anulada',
+  anulada_nc: 'Anulada (NC)',
   nc_aplicada: 'NC aplicada',
   observada: 'Observada',
   rechazada: 'Rechazada',
@@ -25,7 +27,7 @@ const emptyForm = {
   fecha_emision: '', fecha_vencimiento: '',
   importe_neto: '', tipo_iva: '21%',
   importe_iva: '', importe_total: '',
-  concepto: '', estado: 'pendiente_pago',
+  concepto: '', estado: 'pendiente_pago', nc_imputa_id: '',
 };
 
 export default function FacturasRecibidasPage() {
@@ -50,6 +52,8 @@ export default function FacturasRecibidasPage() {
   const [ndiForm, setNdiForm] = useState({ fecha_emision: '', fecha_vencimiento: '', importe: '', motivo_interna: '', numero: '' });
   const [ndiSaving, setNdiSaving] = useState(false);
   const [ndiError, setNdiError] = useState('');
+  // Facturas del proveedor a las que se puede imputar una nota de crédito (sin pagar ni anular)
+  const [imputables, setImputables] = useState<any[]>([]);
 
   const handleRevisar = async () => {
     if (!revisionModal) return;
@@ -104,6 +108,17 @@ export default function FacturasRecibidasPage() {
     setForm(f => ({ ...f, importe_neto: val, importe_iva, importe_total }));
   };
 
+  useEffect(() => {
+    if (!showForm || editId || !esTipoNC(form.tipo_comprobante) || !form.proveedor_id) { setImputables([]); return; }
+    let vivo = true;
+    fetch(`/api/facturas-recibidas?proveedor_id=${form.proveedor_id}`).then(r => r.json()).then(d => {
+      if (!vivo) return;
+      const lista = Array.isArray(d) ? d : (d.facturas || []);
+      setImputables(lista.filter((x: any) => !esTipoNC(x.tipo_comprobante) && !['pagada', 'anulada', 'anulada_nc', 'rechazada', 'nc_aplicada'].includes(x.estado)));
+    }).catch(() => vivo && setImputables([]));
+    return () => { vivo = false; };
+  }, [showForm, editId, form.tipo_comprobante, form.proveedor_id]);
+
   const handleIvaChange = (val: string) => {
     const { importe_iva, importe_total } = recalcular(form.importe_neto, val);
     setForm(f => ({ ...f, tipo_iva: val, importe_iva, importe_total }));
@@ -129,6 +144,7 @@ export default function FacturasRecibidasPage() {
       importe_total: String(f.importe_total),
       concepto: f.concepto,
       estado: f.estado,
+      nc_imputa_id: '',
     });
     setEditId(f.id);
     setError('');
@@ -145,10 +161,12 @@ export default function FacturasRecibidasPage() {
         method, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
-          importe_neto: parseFloat(form.importe_neto) || 0,
-          importe_iva: parseFloat(form.importe_iva) || 0,
-          importe_total: parseFloat(form.importe_total) || 0,
+          // Las notas de crédito se guardan en negativo (igual que las importadas): restan del saldo del proveedor
+          importe_neto: (esTipoNC(form.tipo_comprobante) ? -1 : 1) * Math.abs(parseFloat(form.importe_neto) || 0),
+          importe_iva: (esTipoNC(form.tipo_comprobante) ? -1 : 1) * Math.abs(parseFloat(form.importe_iva) || 0),
+          importe_total: (esTipoNC(form.tipo_comprobante) ? -1 : 1) * Math.abs(parseFloat(form.importe_total) || 0),
           proveedor_id: parseInt(form.proveedor_id),
+          nc_imputa_id: esTipoNC(form.tipo_comprobante) && form.nc_imputa_id ? parseInt(form.nc_imputa_id) : null,
         }),
       });
       if (!res.ok) {
@@ -313,7 +331,7 @@ export default function FacturasRecibidasPage() {
                       <td>
                         <span className={`badge ${
                           f.estado === 'pagada' ? 'badge-green' :
-                          f.estado === 'anulada' || f.estado === 'nc_aplicada' ? 'badge-gray' :
+                          f.estado === 'anulada' || f.estado === 'anulada_nc' || f.estado === 'nc_aplicada' ? 'badge-gray' :
                           f.estado === 'observada' ? 'badge-yellow' :
                           f.estado === 'pendiente_revision' ? 'badge-blue' :
                           f.estado === 'requiere_revision' ? 'badge-yellow' :
@@ -321,12 +339,12 @@ export default function FacturasRecibidasPage() {
                         }`}>
                           {ESTADO_LABEL[f.estado] || f.estado}
                         </span>
-                        {(f.estado === 'anulada' || f.estado === 'nc_aplicada') && f.comentario_admin ? <div style={{ fontSize: '10px', color: '#6b7280', marginTop: '2px' }}>{String(f.comentario_admin).split(' | ').find((c: string) => c.startsWith('Anulada por') || c.startsWith('Anula')) || ''}</div> : null}
+                        {(f.estado === 'anulada' || f.estado === 'anulada_nc' || f.estado === 'nc_aplicada') && f.comentario_admin ? <div style={{ fontSize: '10px', color: '#6b7280', marginTop: '2px' }}>{String(f.comentario_admin).split(' | ').find((c: string) => c.startsWith('Anulada por') || c.startsWith('Anula')) || ''}</div> : null}
                         {f.cargada_por_proveedor ? <span style={{ marginLeft: '4px', fontSize: '9px', background: '#e8f0fa', color: '#185fa5', padding: '1px 5px', borderRadius: '8px', fontWeight: '600' }}>PROV</span> : null}
                       </td>
                       <td style={{ textAlign: 'right', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? '#854F0B' : undefined }}>{formatCurrency(f.importe_neto)}</td>
                       <td style={{ textAlign: 'right', fontWeight: '700', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? '#854F0B' : undefined }}>
-                        {f.tipo_comprobante?.includes('Crédito') ? '− ' : ''}{formatCurrency(f.importe_total)}
+                        {f.tipo_comprobante?.includes('Crédito') ? formatCurrency(-Math.abs(Number(f.importe_total) || 0)) : formatCurrency(f.importe_total)}
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
@@ -388,7 +406,7 @@ export default function FacturasRecibidasPage() {
               <div>
                 <label style={labelStyle}>Tipo *</label>
                 <select value={form.tipo_comprobante} onChange={(e) => setForm(f => ({ ...f, tipo_comprobante: e.target.value }))}>
-                  {TIPOS_COMP.map(t => <option key={t} value={t}>Tipo {t}</option>)}
+                  {TIPOS_COMP.map(t => <option key={t} value={t}>{esTipoNC(t) ? t : `Tipo ${t}`}</option>)}
                 </select>
               </div>
               <div>
@@ -421,6 +439,16 @@ export default function FacturasRecibidasPage() {
                 <label style={labelStyle}>Total</label>
                 <input type="number" value={form.importe_total} readOnly style={{ background: '#f7f8fa', color: '#185fa5', fontWeight: '700' }} />
               </div>
+              {esTipoNC(form.tipo_comprobante) && !editId && (
+                <div style={{ gridColumn: 'span 2' }}>
+                  <label style={labelStyle}>Imputa a factura</label>
+                  <select value={form.nc_imputa_id} onChange={(e) => setForm(f => ({ ...f, nc_imputa_id: e.target.value }))}>
+                    <option value="">— No imputa a una factura (queda como NC a favor) —</option>
+                    {imputables.map((x: any) => <option key={x.id} value={x.id}>{x.tipo_comprobante}-{x.numero} · {formatCurrency(x.importe_total)} · {ESTADO_LABEL[x.estado] || x.estado}</option>)}
+                  </select>
+                  <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>Si imputa una factura, la factura queda "Anulada (NC)" y ninguna de las dos se paga. Si no, la NC resta del total del proveedor al armar un lote.</div>
+                </div>
+              )}
               <div style={{ gridColumn: 'span 2' }}>
                 <label style={labelStyle}>Concepto</label>
                 <input value={form.concepto} onChange={(e) => setForm(f => ({ ...f, concepto: e.target.value }))} placeholder="Descripción del servicio o bien..." />
