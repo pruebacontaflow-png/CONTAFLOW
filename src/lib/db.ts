@@ -601,6 +601,9 @@ async function initializeSchema() {
     activa INTEGER DEFAULT 1,
     created_at TEXT DEFAULT (datetime('now'))
   )`);
+  // Saldo inicial de cada caja y desde qué fecha rige (lo carga el usuario desde la pantalla de Fondo Fijo)
+  await tryAlter(`ALTER TABLE fondo_fijo_cajas ADD COLUMN saldo_inicial REAL DEFAULT 0`);
+  await tryAlter(`ALTER TABLE fondo_fijo_cajas ADD COLUMN fecha_saldo_inicial TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE fondo_fijo_movimientos ADD COLUMN caja_id INTEGER DEFAULT NULL`);
   await tryAlter(`ALTER TABLE fondo_fijo_movimientos ADD COLUMN proyecto TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE fondo_fijo_movimientos ADD COLUMN area TEXT DEFAULT ''`);

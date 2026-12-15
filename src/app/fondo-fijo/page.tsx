@@ -17,6 +17,8 @@ const emptyMov = { fecha: '', tipo: 'egreso', importe: '', descripcion: '', proy
 function formatDate(s: string) { return s ? new Date(s + 'T00:00:00').toLocaleDateString('es-AR') : '—'; }
 function fmtARS(m: number) { return formatCurrency(Math.abs(m)); }
 function fmtUSD(m: number) { return `USD ${Math.abs(m).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`; }
+// Igual que fmtMonto pero conserva el signo (los saldos calculados y las diferencias pueden ser negativos)
+function fmtMontoSigno(m: number, moneda: string) { return (m < 0 ? '−' : '') + fmtMonto(m, moneda); }
 function fmtMonto(m: number, moneda: string) { return moneda === 'USD' ? fmtUSD(m) : fmtARS(m); }
 
 function mesActual() { return new Date().toISOString().slice(0, 7); }
@@ -36,6 +38,7 @@ export default function FondoFijoPage() {
   const [showMovForm, setShowMovForm] = useState<number | null>(null);
   const [movForm, setMovForm] = useState(emptyMov);
   const [saving, setSaving] = useState(false);
+  const [editSaldo, setEditSaldo] = useState<{ id: number; saldo: string; fecha: string } | null>(null);
 
   const loadCajas = useCallback(async () => {
     const r = await fetch('/api/fondo-fijo/cajas').then(r => r.json());
@@ -78,6 +81,20 @@ export default function FondoFijoPage() {
     // Invalidar caché de movimientos de esta caja
     setMovimientos(m => { const n = { ...m }; delete n[cajaId]; return n; });
     await Promise.all([loadCajas(), loadMovCombinados()]);
+  };
+
+  const guardarSaldoInicial = async () => {
+    if (!editSaldo) return;
+    if (editSaldo.saldo === '' || !Number.isFinite(Number(editSaldo.saldo))) { alert('Ingresá el saldo inicial (puede ser 0).'); return; }
+    setSaving(true);
+    const r = await fetch(`/api/fondo-fijo/cajas/${editSaldo.id}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ saldo_inicial: Number(editSaldo.saldo), fecha_saldo_inicial: editSaldo.fecha }),
+    });
+    setSaving(false);
+    if (!r.ok) { const d = await r.json().catch(() => ({})); alert(d.error || 'No se pudo guardar el saldo inicial'); return; }
+    setEditSaldo(null);
+    await loadCajas();
   };
 
   const isIngreso = (tipo: string) => ['ingreso', 'reposicion'].includes(tipo);
@@ -229,6 +246,34 @@ export default function FondoFijoPage() {
                     </button>
                   )}
                   {expandedCaja[caja.id] ? <ChevronUp size={16} color="#9ca3af" /> : <ChevronDown size={16} color="#9ca3af" />}
+                </div>
+
+                {/* Saldo inicial: de acá parte el control de cuadre (saldo inicial + movimientos = saldo) */}
+                <div style={{ borderTop: '1px solid #f3f4f6', padding: '10px 20px', background: '#fafbfc', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', fontSize: 12.5 }} onClick={e => e.stopPropagation()}>
+                  {editSaldo && editSaldo.id === caja.id ? (
+                    <>
+                      <div><label style={lbl}>Saldo inicial</label><input type="number" step="0.01" data-testid="saldo-inicial" style={{ ...inp, width: 160 }} value={editSaldo.saldo} onChange={e => { const v = e.target.value; setEditSaldo(p => p && { ...p, saldo: v }); }} /></div>
+                      <div><label style={lbl}>Rige desde</label><input type="date" data-testid="fecha-saldo-inicial" style={{ ...inp, width: 150 }} value={editSaldo.fecha} onChange={e => { const v = e.target.value; setEditSaldo(p => p && { ...p, fecha: v }); }} /></div>
+                      <div style={{ display: 'flex', gap: 8, alignSelf: 'flex-end' }}>
+                        <button style={primaryBtn} onClick={guardarSaldoInicial} disabled={saving}>{saving ? '...' : 'Guardar'}</button>
+                        <button style={cancelBtn} onClick={() => setEditSaldo(null)}>Cancelar</button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span style={{ color: '#6b7280' }}>Saldo inicial: <strong style={{ color: '#111827' }}>{Number(caja.saldo_inicial) || caja.fecha_saldo_inicial ? fmtMontoSigno(Number(caja.saldo_inicial) || 0, caja.moneda) : 'sin cargar'}</strong>{caja.fecha_saldo_inicial ? ` al ${formatDate(caja.fecha_saldo_inicial)}` : ''}</span>
+                      <span style={{ color: '#6b7280' }}>Calculado (inicial + movimientos): <strong style={{ color: '#111827' }}>{fmtMontoSigno(Number(caja.saldo_calculado) || 0, caja.moneda)}</strong></span>
+                      {Math.abs((Number(caja.saldo_actual) || 0) - (Number(caja.saldo_calculado) || 0)) >= 1
+                        ? <span style={{ color: '#993C1D', fontWeight: 600 }}>Diferencia con el saldo: {fmtMontoSigno((Number(caja.saldo_actual) || 0) - (Number(caja.saldo_calculado) || 0), caja.moneda)}</span>
+                        : <span style={{ color: '#0F6E56', fontWeight: 600 }}>Cuadra</span>}
+                      {isAdmin && (
+                        <button style={{ ...cancelBtn, padding: '4px 10px', fontSize: 12 }}
+                          onClick={() => setEditSaldo({ id: caja.id, saldo: String(Number(caja.saldo_inicial) || ''), fecha: caja.fecha_saldo_inicial || '' })}>
+                          {Number(caja.saldo_inicial) || caja.fecha_saldo_inicial ? 'Editar saldo inicial' : 'Cargar saldo inicial'}
+                        </button>
+                      )}
+                    </>
+                  )}
                 </div>
 
                 {showMovForm === caja.id && (

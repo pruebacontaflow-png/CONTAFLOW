@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { SQL_SALDO_CALCULADO } from "@/lib/fondo-fijo-saldo";
 
 export interface ControlCuadre {
   id: string;
@@ -133,21 +134,21 @@ export async function GET() {
 
   // ── 6. Saldo caja chica = movimientos ────────────────────────────────────
   try {
-    const cajas: any[] = await db.all(`SELECT id, nombre, saldo_actual FROM fondo_fijo_cajas WHERE activa=1`);
+    const cajas: any[] = await db.all(
+      `SELECT c.id, c.nombre, c.saldo_actual, c.saldo_inicial, c.fecha_saldo_inicial, ${SQL_SALDO_CALCULADO} AS saldo_calculado
+       FROM fondo_fijo_cajas c WHERE c.activa=1`
+    );
+    const fmt = (n: number) => n.toLocaleString("es-AR", { minimumFractionDigits: 2 });
     for (const caja of cajas) {
-      const movs: any = await db.get(
-        `SELECT COALESCE(SUM(CASE WHEN tipo IN ('ingreso','reposicion') THEN importe ELSE -importe END),0) as saldo_calculado
-         FROM fondo_fijo_movimientos WHERE caja_id=?`,
-        [caja.id]
-      );
-      const diff = Math.abs(Number(caja.saldo_actual) - Number(movs?.saldo_calculado || 0));
+      const diff = Math.abs(Number(caja.saldo_actual) - Number(caja.saldo_calculado || 0));
+      const sinInicial = !Number(caja.saldo_inicial) && !caja.fecha_saldo_inicial;
       controles.push({
         id: `caja_chica_${caja.id}`,
-        titulo: `Saldo caja "${caja.nombre}" = movimientos`,
+        titulo: `Saldo caja "${caja.nombre}" = saldo inicial + movimientos`,
         estado: diff < 1 ? "verde" : "rojo",
         detalle: diff < 1
-          ? `Saldo $ ${Number(caja.saldo_actual).toLocaleString("es-AR", { minimumFractionDigits: 2 })} coincide con movimientos`
-          : `Diferencia de $ ${diff.toLocaleString("es-AR", { minimumFractionDigits: 2 })} en caja "${caja.nombre}"`,
+          ? `Saldo $ ${fmt(Number(caja.saldo_actual))} coincide con saldo inicial + movimientos`
+          : `Diferencia de $ ${fmt(diff)} en caja "${caja.nombre}"${sinInicial ? " (la caja no tiene saldo inicial cargado: se carga en Fondo Fijo)" : ""}`,
       });
     }
   } catch {}

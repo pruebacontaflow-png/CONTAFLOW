@@ -61,13 +61,17 @@ const resultados = [];
   }
 }
 
-// 6. Saldo caja chica
+// 6. Saldo caja chica = saldo inicial + movimientos (mismo cálculo que /api/controles)
 {
-  const cajas = await c.execute('SELECT id, nombre, saldo_actual FROM fondo_fijo_cajas WHERE activa=1');
+  const cajas = await c.execute(`SELECT c.id, c.nombre, c.saldo_actual, c.saldo_inicial, c.fecha_saldo_inicial,
+    COALESCE(c.saldo_inicial, 0) + COALESCE((SELECT SUM(CASE WHEN m.tipo IN ('ingreso','reposicion') THEN m.importe ELSE -m.importe END)
+      FROM fondo_fijo_movimientos m WHERE m.caja_id = c.id
+      AND (COALESCE(c.fecha_saldo_inicial,'') = '' OR COALESCE(m.fecha,'') = '' OR m.fecha >= c.fecha_saldo_inicial)), 0) AS calculado
+    FROM fondo_fijo_cajas c WHERE c.activa=1`);
   for (const caja of cajas.rows) {
-    const movs = await c.execute("SELECT COALESCE(SUM(CASE WHEN tipo IN ('ingreso','reposicion') THEN importe ELSE -importe END),0) as s FROM fondo_fijo_movimientos WHERE caja_id=?", [caja[0]]);
-    const diff = Math.abs(Number(caja[2]) - Number(movs.rows[0][0]));
-    resultados.push(diff < 1 ? verde(`Caja "${caja[1]}": saldo coincide`) : rojo(`Caja "${caja[1]}": diferencia $ ${diff.toLocaleString('es-AR')}`));
+    const diff = Math.abs(Number(caja.saldo_actual) - Number(caja.calculado));
+    const sinInicial = !Number(caja.saldo_inicial) && !caja.fecha_saldo_inicial;
+    resultados.push(diff < 1 ? verde(`Caja "${caja.nombre}": saldo coincide con saldo inicial + movimientos`) : rojo(`Caja "${caja.nombre}": diferencia $ ${diff.toLocaleString('es-AR')}${sinInicial ? ' (sin saldo inicial cargado)' : ''}`));
   }
   if (cajas.rows.length === 0) resultados.push(gris('Sin cajas chicas configuradas'));
 }
