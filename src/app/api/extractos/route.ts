@@ -5,6 +5,7 @@ import db from "@/lib/db";
 import * as XLSX from "xlsx";
 import crypto from "crypto";
 import { parseExtracto, normalizeAmount, type LineaExtracto } from "@/lib/extracto-parser";
+import { borrarExtracto, resumenExtracto } from "@/lib/extractos-borrar";
 
 // ──────────────────────────────────────────────────────────────────
 // Helpers
@@ -58,18 +59,8 @@ export async function POST(req: NextRequest) {
 
   const buf = Buffer.from(await file.arrayBuffer());
 
-  // Detección de duplicado por hash SHA-256 del contenido
   const hashArchivo = crypto.createHash("sha256").update(buf).digest("hex");
-  const duplicado = await db.get(
-    `SELECT id, nombre_archivo FROM extractos_bancarios WHERE hash_archivo=?`,
-    [hashArchivo]
-  );
-  if (duplicado) {
-    return NextResponse.json(
-      { error: `Este archivo ya fue importado (extracto #${duplicado.id}: ${duplicado.nombre_archivo})` },
-      { status: 409 }
-    );
-  }
+  const reemplazar  = String(formData.get("reemplazar") ?? "") === "1";
 
   let lineas: LineaExtracto[] = [];
   let hojas: { hoja: string; lineas: number }[] = [];
@@ -90,6 +81,40 @@ export async function POST(req: NextRequest) {
   const fechaHasta = fechas[fechas.length - 1] ?? "";
   const totalDeb   = lineas.reduce((s, l) => s + l.debito,  0);
   const totalCred  = lineas.reduce((s, l) => s + l.credito, 0);
+
+  // Duplicados: mismo archivo (hash) o período que se superpone con otro extracto con líneas de la misma cuenta.
+  // Importar dos veces el mismo período duplicaría todas las líneas, así que se avisa y solo se reemplaza si el usuario lo confirma.
+  const existentes = await db.all(
+    `SELECT eb.id, eb.fecha_desde, eb.fecha_hasta, eb.nombre_archivo, eb.created_at,
+            (SELECT COUNT(*) FROM extractos_lineas WHERE extracto_id=eb.id) AS lineas
+     FROM extractos_bancarios eb
+     WHERE eb.cuenta_bancaria_id=?
+       AND ((eb.fecha_desde <= ? AND eb.fecha_hasta >= ?) OR eb.hash_archivo=?)
+       AND EXISTS (SELECT 1 FROM extractos_lineas WHERE extracto_id=eb.id)`,
+    [Number(cuentaId), fechaHasta, fechaDesde, hashArchivo]
+  );
+  if (existentes.length > 0) {
+    const detalle: any[] = [];
+    for (const e of existentes) detalle.push({ ...e, ...(await resumenExtracto(Number(e.id))) });
+    const conTrabajo = detalle.filter(d => d.conciliadas > 0 || d.con_asiento > 0);
+    const lista = detalle.map(d => `#${d.id} (${d.fecha_desde} a ${d.fecha_hasta}, ${d.lineas} líneas, ${d.conciliadas} conciliadas)`).join("; ");
+    if (!reemplazar) {
+      return NextResponse.json(
+        { codigo: "DUPLICADO", error: `Ya hay un extracto de este período en la misma cuenta: ${lista}.`, existentes: detalle },
+        { status: 409 }
+      );
+    }
+    if (conTrabajo.length > 0) {
+      return NextResponse.json(
+        { codigo: "DUPLICADO_CONCILIADO", error: `No se puede reemplazar: ya hay líneas conciliadas o con asiento en ${conTrabajo.map(d => "#" + d.id).join(", ")}. Desconciliá esas líneas o eliminá el extracto desde la lista antes de reimportar.`, existentes: detalle },
+        { status: 409 }
+      );
+    }
+    for (const e of existentes) {
+      const b = await borrarExtracto(Number(e.id));
+      if (!b.ok) return NextResponse.json({ codigo: "DUPLICADO_CONCILIADO", error: b.error }, { status: 409 });
+    }
+  }
 
   // Saldos: si no se cargan, se calculan desde el extracto (saldo de la primera línea antes del movimiento; saldo de la última)
   const primera = lineas[0], ultima = lineas[lineas.length - 1];
@@ -152,5 +177,6 @@ export async function POST(req: NextRequest) {
   const diferencia = Math.round((saldoFin - saldoCalc) * 100) / 100;
 
   return NextResponse.json({ id: extractoId, lineas: lineas.length, hojas, desde: fechaDesde, hasta: fechaHasta,
-    saldo_inicial: saldoIni, saldo_final: saldoFin, diferencia_saldo: diferencia }, { status: 201 });
+    saldo_inicial: saldoIni, saldo_final: saldoFin, diferencia_saldo: diferencia,
+    reemplazados: existentes.map((e: any) => Number(e.id)) }, { status: 201 });
 }

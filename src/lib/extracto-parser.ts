@@ -92,7 +92,20 @@ function parseHoja(ws: XLSX.WorkSheet, hoja: string): LineaExtracto[] {
 }
 
 export function parseExtracto(buf: Buffer): { lineas: LineaExtracto[]; hojas: { hoja: string; lineas: number }[] } {
-  const wb = XLSX.read(buf, { type: "buffer", cellDates: false });
+  // XLSX (zip "PK") y XLS (OLE) se leen como binario. Un CSV se lee como texto: en modo buffer SheetJS lo decodifica
+  // como Windows-1252 y "Débito" queda "DÃ©bito", con lo que no se reconoce el encabezado.
+  const esBinario = (buf[0] === 0x50 && buf[1] === 0x4b) || (buf[0] === 0xd0 && buf[1] === 0xcf);
+  let wb: XLSX.WorkBook;
+  if (esBinario) {
+    wb = XLSX.read(buf, { type: "buffer", cellDates: false });
+  } else {
+    let texto: string;
+    try { texto = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+    catch { texto = new TextDecoder("latin1").decode(buf); }
+    // raw: sin inferir tipos. Si no, "01/07/2026" se lee como 6/1/2026 (EE.UU.) y "38879292,13" como 3.887.929.213.
+    // normalizeDate y normalizeAmount ya entienden el formato argentino.
+    wb = XLSX.read(texto.replace(/^﻿/, ""), { type: "string", raw: true, cellDates: false });
+  }
   const lineas: LineaExtracto[] = [];
   const hojas: { hoja: string; lineas: number }[] = [];
   for (const name of wb.SheetNames) {

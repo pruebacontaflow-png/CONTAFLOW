@@ -72,16 +72,19 @@ export default function ExtractoDetallePage() {
   };
 
   const handleConciliarManual = async (lineaId: number, conciliado: boolean) => {
-    await fetch(`/api/extractos/${id}/lineas/${lineaId}`, {
+    const res = await fetch(`/api/extractos/${id}/lineas/${lineaId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ conciliado }),
     });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) alert(d.error || "No se pudo actualizar la línea");
+    else if (d.aviso) alert(d.aviso);
     fetchData();
   };
 
   const handleSaveEdit = async (lineaId: number) => {
-    await fetch(`/api/extractos/${id}/lineas/${lineaId}`, {
+    const res = await fetch(`/api/extractos/${id}/lineas/${lineaId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -90,6 +93,7 @@ export default function ExtractoDetallePage() {
         observaciones: editObservaciones,
       }),
     });
+    if (!res.ok) alert((await res.json().catch(() => ({}))).error || "No se pudo guardar la línea");
     setEditingId(null);
     fetchData();
   };

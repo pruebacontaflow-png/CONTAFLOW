@@ -109,7 +109,7 @@ export default function BancosPage() {
                   {c.moneda === 'USD' ? `USD ${new Intl.NumberFormat('es-AR').format(c.saldo_actual)}` : formatCurrency(c.saldo_actual)}
                 </div>
                 <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '4px' }}>
-                  Actualizado: {formatDate(c.updated_at?.split('T')[0] || c.updated_at)}
+                  Actualizado: {c.updated_at ? formatDate(String(c.updated_at).split(/[T ]/)[0]) : '—'}
                 </div>
               </div>
             ))}

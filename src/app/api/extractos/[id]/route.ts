@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { borrarExtracto } from "@/lib/extractos-borrar";
 
 export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -32,7 +33,7 @@ export async function DELETE(_: NextRequest, { params }: { params: { id: string 
   if (!session || (session.user as any).role !== "admin") {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
-  await db.run(`DELETE FROM extractos_lineas WHERE extracto_id=?`, [params.id]);
-  await db.run(`DELETE FROM extractos_bancarios WHERE id=?`, [params.id]);
+  const r = await borrarExtracto(Number(params.id));
+  if (!r.ok) return NextResponse.json({ error: r.error }, { status: 409 });
   return NextResponse.json({ ok: true });
 }

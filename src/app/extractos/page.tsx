@@ -54,7 +54,17 @@ export default function ExtractosPage() {
     fd.append("saldo_inicial", saldoInicial);
     fd.append("saldo_final", saldoFinal);
     fd.append("observaciones", observaciones);
-    const res = await fetch("/api/extractos", { method: "POST", body: fd });
+    let res = await fetch("/api/extractos", { method: "POST", body: fd });
+    if (res.status === 409) {
+      const dup = await res.clone().json().catch(() => ({}));
+      if (dup.codigo === "DUPLICADO") {
+        const ok = confirm(`${dup.error}\n\n¿Reemplazarlo? Se borran las líneas del extracto anterior y se importa este archivo en su lugar.`);
+        if (ok) {
+          fd.append("reemplazar", "1");
+          res = await fetch("/api/extractos", { method: "POST", body: fd });
+        }
+      }
+    }
     if (!res.ok) {
       const d = await res.json();
       setError(d.error || "Error al importar");
@@ -72,7 +82,8 @@ export default function ExtractosPage() {
 
   const handleDelete = async (id: number) => {
     if (!confirm("¿Eliminar este extracto y todas sus líneas?")) return;
-    await fetch(`/api/extractos/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/extractos/${id}`, { method: "DELETE" });
+    if (!res.ok) alert((await res.json().catch(() => ({}))).error || "No se pudo eliminar");
     fetchData();
   };
 
