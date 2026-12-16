@@ -223,4 +223,68 @@ Las únicas 2 facturas en USD del archivo son las de CROSSLATAM LLC: por eso no 
 
 ---
 
+## 13. Facturas emitidas 2026 (16/12/2026)
+
+Cargadas 112 de 138 filas de la solapa CxC.
+
+### ⚠️ Para confirmar primero: facturas con punto de venta 00002 en las columnas de LBO
+11 facturas a la Municipalidad de La Matanza (00002B…) por $ 349.600.000,00 están en las columnas «Facturado x LBO», así que **no se cargaron**. El número tiene el formato de los comprobantes de IT Click (letra B), distinto del de LBO (001A…), aunque IT Click hasta ahora solo usó el punto de venta 00001. Confirmar quién las emitió.
+
+### No cargadas: solo LBO
+- fila 51 · MDA CONSULTORA S.A. · 001A000000156 · Febrero · $ 7.744.000,00
+- fila 61 · IPG MEDIA BRANDS SA · 001A000000038 · Marzo · $ 5.324.000,00
+- fila 71 · LIBERO CONTENIDOS SOCIEDAD ANONIMA · 001A000000164 · Abril · $ 15.000.000,01
+- fila 75 · OMG ARGENTINA SRL · 001A000000165 · Mayo · $ 3.388.000,00
+- fila 77 · MDA CONSULTORA S.A. · 001A000000167 · Mayo · $ 7.744.000,00
+- fila 78 · LIBERO CONTENIDOS SOCIEDAD ANONIMA · 001A000000166 · Mayo · $ 15.000.000,01
+- fila 80 · MMS COMUNICACIONES ARGENTINA SRL · 001A000000039 · Mayo · $ 13.431.000,00
+- fila 95 · MUNICIPALIDAD DE LA MATANZA · 00002B00000033 · Agosto · $ 43.700.000,00
+- fila 99 · MUNICIPALIDAD DE LA MATANZA · 00002B00000034 · Agosto · $ 21.850.000,00
+- fila 100 · MUNICIPALIDAD DE LA MATANZA · 00002B00000035 · Agosto · $ 21.850.000,00
+- fila 101 · MUNICIPALIDAD DE LA MATANZA · 00002B00000037 · Agosto · $ 43.700.000,00
+- fila 113 · MUNICIPALIDAD DE LA MATANZA · 00002B00000038 · Septiembre · $ 43.700.000,00
+- fila 121 · MUNICIPALIDAD DE LA MATANZA · 00002B00000039 · Septiembre · $ 43.700.000,00
+- fila 125 · MUNICIPALIDAD DE LA MATANZA · 00002B00000040 · Septiembre · $ 21.850.000,00
+- fila 126 · MUNICIPALIDAD DE LA MATANZA · 00002B00000041 · Septiembre · $ 21.850.000,00
+- fila 130 · MUNICIPALIDAD DE LA MATANZA · 00002B00000042 · Septiembre · $ 43.700.000,00
+- fila 131 · MUNICIPALIDAD DE LA MATANZA · 00002B00000043 · Septiembre · $ 21.850.000,00
+- fila 132 · MUNICIPALIDAD DE LA MATANZA · 00002B00000044 · Septiembre · $ 21.850.000,00
+
+### No cargadas: todavía sin número ni fecha de factura
+- fila 29 · DAK GRUPO CREATIVO SRL · sin número · Agosto · $ 7.200.000,00
+- fila 30 · DAK GRUPO CREATIVO SRL · sin número · Agosto · $ 9.000.000,00
+- fila 31 · DAK GRUPO CREATIVO SRL · sin número · Septiembre · $ 7.200.000,00
+- fila 32 · DAK GRUPO CREATIVO SRL · sin número · Septiembre · $ 9.000.000,00
+- fila 103 · DAK GRUPO CREATIVO SRL · sin número · Octubre · $ 7.200.000,00
+- fila 104 · DAK GRUPO CREATIVO SRL · sin número · Octubre · $ 9.000.000,00
+- fila 105 · DAK GRUPO CREATIVO SRL · sin número · Noviembre · $ 7.200.000,00
+- fila 106 · DAK GRUPO CREATIVO SRL · sin número · Noviembre · $ 9.000.000,00
+
+### Cargadas, para revisar
+- fila 9 · DAK GRUPO CREATIVO SRL · 00001A00000282 · Octubre: la fecha de cobro (2026-01-04) es anterior a la de la factura (2026-02-04)
+- fila 10 · DAK GRUPO CREATIVO SRL · 00001A00000283 · Octubre: la fecha de cobro (2026-01-04) es anterior a la de la factura (2026-02-04)
+- fila 58 · OMG ARGENTINA SRL · 00001A00000303 · Marzo: la fila tiene además factura de LBO 001A000000157 por $ 2.662.000,00; se cargó el importe de IT Click $ 1.908.970,00 (sin IVA) a nombre de OMG ARGENTINA SRL: confirmar receptor e IVA
+- fila 59 · UP COMUNICACION SA · 00001A00000304 · Marzo: la fila tiene además factura de LBO 001A000000158 por $ 1.936.000,00; se cargó el importe de IT Click $ 1.503.182,66 (sin IVA) a nombre de UP COMUNICACION SA: confirmar receptor e IVA
+- fila 62 · MDA CONSULTORA S.A. · 00001A00000301 · Marzo: la fecha de cobro (2026-04-29) es anterior a la de la factura (2026-04-30)
+- fila 62 · MDA CONSULTORA S.A. · 00001A00000301 · Marzo: la fila tiene además factura de LBO 001A000000159 por $ 7.744.000,00; se cargó el importe de IT Click $ 2.615.168,66 (sin IVA) a nombre de MDA CONSULTORA S.A.: confirmar receptor e IVA
+- fila 63 · LIBERO CONTENIDOS SOCIEDAD ANONIMA · 00001A00000305 · Marzo: la fila tiene además factura de LBO 001A000000160 por $ 15.000.000,01; se cargó el importe de IT Click $ 7.247.605,41 (sin IVA) a nombre de LIBERO CONTENIDOS SOCIEDAD ANONIMA: confirmar receptor e IVA
+- fila 68 · OMG ARGENTINA SRL · 00001A00000332 · Abril: la fecha de cobro (2026-08-19) es anterior a la de la factura (2026-08-24)
+- fila 68 · OMG ARGENTINA SRL · 00001A00000332 · Abril: la fila tiene además factura de LBO 001A000000161 por $ 9.801.000,00; se cargó el importe de IT Click $ 6.000.000,00 (sin IVA) a nombre de OMG ARGENTINA SRL: confirmar receptor e IVA
+- fila 70 · MDA CONSULTORA S.A. · 00001A00000306 y 00001A00000307 · Abril: la fila trae dos números (00001A00000306 y 00001A00000307); se cargó como una sola factura 00000306 por el total
+- fila 70 · MDA CONSULTORA S.A. · 00001A00000306 y 00001A00000307 · Abril: la fila tiene además factura de LBO 001A000000163 por $ 7.744.000,00; se cargó el importe de IT Click $ 6.009.111,60 (sin IVA) a nombre de MDA CONSULTORA S.A.: confirmar receptor e IVA
+- fila 79 · TRANSITO SEGURO S.A. · 00001A00000308 · Mayo: la fila tiene además factura de LBO 001A000000168 por $ 16.038.508,32; se cargó el importe de IT Click $ 12.444.108,91 (sin IVA) a nombre de TRANSITO SEGURO S.A.: confirmar receptor e IVA
+- fila 97 · ASUNTO IMPRESO SRL · 00001B00000152 · Junio y Julio: cobrada sin fecha legible («Octubre»): sin asiento de cobro
+- fila 120 · TRANSITO SEGURO S.A. · 00001A00000345 · Septiembre: la fecha de cobro (2026-10-05) es anterior a la de la factura (2026-10-06)
+
+### Clientes dados de alta sin CUIT (el archivo no lo trae)
+- MMS COMUNICACIONES ARGENTINA SRL
+- INDEXPORT MESSE FRANKFURT SA
+- CLYHP COMUNICACIONES SA
+- HAVAS MEDIA ARGENTINA SA
+- NEW SOUL SRL
+- ER ENTERTAINMENT SAS
+- VOLF S.A.
+
+---
+
 *Próxima revisión: reunión con contadora.*
