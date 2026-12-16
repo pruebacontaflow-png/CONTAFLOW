@@ -12,9 +12,9 @@ async function getCuentaId(clave: string): Promise<number | null> {
   return cuenta ? Number(cuenta.id) : null;
 }
 
+// Se lee del texto AAAA-MM-DD: new Date() lo interpreta en UTC y en Argentina el día 1 caía en el mes anterior
 function periodoDeDate(fecha: string) {
-  const d = new Date(fecha);
-  return { anio: d.getFullYear(), mes: d.getMonth() + 1 };
+  return { anio: Number(fecha.slice(0, 4)), mes: Number(fecha.slice(5, 7)) };
 }
 
 async function insertarAsiento(
@@ -91,12 +91,15 @@ export async function asientoCompra(facturaId: number): Promise<void> {
 
   const cGastos = Number(factura.cuenta_contable_id);
   const neto  = Number(factura.importe_neto)  || 0;
-  const iva   = Number(factura.importe_iva)   || 0;
+  let iva     = Number(factura.importe_iva)   || 0;
   const total = Number(factura.importe_total) || 0;
+  // Redondeos de centavos en neto + IVA ≠ total: la diferencia va a la línea de IVA para que el asiento cierre
+  const dif = total - neto - iva;
+  if (Math.abs(iva) > 0.01 && Math.abs(dif) <= 0.05) iva = +(iva + dif).toFixed(2);
   const ref   = `${factura.tipo_comprobante}-${factura.numero}`;
 
   const lineas: { cuenta_id: number; descripcion: string; debe: number; haber: number }[] = [];
-  if (iva > 0.01) {
+  if (Math.abs(iva) > 0.01) { // las NC llevan IVA negativo: también revierte el crédito fiscal
     lineas.push({ cuenta_id: cGastos,     descripcion: "Gasto",    debe: neto,  haber: 0 });
     lineas.push({ cuenta_id: cIvaCredito, descripcion: "IVA CF",   debe: iva,   haber: 0 });
   } else {

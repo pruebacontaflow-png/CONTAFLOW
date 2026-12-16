@@ -80,9 +80,7 @@ Se agregaron los campos en `proveedores`:
 - `exclusion_ganancias_desde` / `exclusion_ganancias_hasta` — vigencia
 - `exclusion_ganancias_pdf` — ruta al PDF
 
-**Estado:** Columnas creadas en la DB. Faltan:
-- UI en ficha del proveedor para cargar estos datos (punto 6 del prompt)
-- Lógica en `calcular-retenciones` para aplicar la exclusión vigente
+**Estado (15/12/2026):** implementado. Se carga desde la ficha del proveedor y se aplica al calcular la retención (OP manual y lote). Falta solo adjuntar el PDF del certificado.
 
 ---
 
@@ -130,6 +128,21 @@ El endpoint `/api/lotes-pagos/:id/archivo-banco` genera un CSV genérico.
 El formato real de Credicoop para Pagos Masivos debe confirmarse con el ejecutivo de cuenta.
 
 **Ver también:** `docs/conexion-banco.md`
+
+---
+
+## 10. Proveedores con cuenta de pasivo en el maestro (16/12/2026)
+
+No se les asignó cuenta: una factura de gasto no puede imputarse a un pasivo. Sus facturas siguen sin asiento de compra.
+
+| ID | Proveedor | CUIT | Cta del maestro | A confirmar |
+|---:|-----------|------|-----------------|-------------|
+| 54 | DEPOSITO PALERMO S.R.L. | 30-71168544-4 | 21112 Alquileres a Pagar | ¿Va 42221 Alquileres? |
+| 66 | FRITZLER ARIEL HERNAN | 20-26836632-7 | 21112 Alquileres a Pagar | ¿Va 42221 Alquileres? |
+| 76 | HITCOWORK SA S. A. | 30-71768513-6 | 21112 Alquileres a Pagar | ¿Va 42221 Alquileres? |
+| 186 | SPS NOMINAS S.R.L. | 33-71767973-9 | 21701 Honorarios a Pagar | ¿Qué cuenta de gasto? |
+
+La solapa «Sin cuenta - sugerida» no se cargó: la completa administración con la cuenta definitiva.
 
 ---
 
