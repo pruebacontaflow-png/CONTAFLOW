@@ -189,4 +189,38 @@ Campos vacíos completados: CBU 23, alias 1, email 98, carpeta de Drive 0. Altas
 
 ---
 
+## 12. Facturas recibidas 2026 (16/12/2026)
+
+Cargadas 780 de 785 filas de la solapa CxP.
+
+**No cargadas: otra empresa**
+- fila 65 · PILAR TAPIA · #23 · $ 2.553,00 (USD) — CROSSLATAM LLC
+- fila 105 · PILAR TAPIA · #24 · $ 2.553,00 (USD) — CROSSLATAM LLC
+- fila 622 · SLIPAK ROMINA MELISA · 00001C00000566 · $ 145.310,00 — LIBERO CONTENIDOS S.A.
+
+Las únicas 2 facturas en USD del archivo son las de CROSSLATAM LLC: por eso no quedó ninguna factura en USD.
+
+**No cargadas: ya estaban**
+- fila 2 · WOW Creative Solutions SA · 0002A00000101 · $ 4.235.000,00 — ya está como Factura A del 2025-01-31 (estado pendiente_pago); el Excel dice Factura C
+- fila 3 · FERRERO LEANDRO · 00001C00000097 · $ 550.000,00 — ya está como Factura C del 2025-11-17 (estado pendiente_pago)
+
+**Cargadas, para revisar**
+- fila 235 · SLESINGER VERENA · 00002A00001708 · $ 582.899,86: impuestos = 18.9 % del neto (no 21 %): revisar percepciones/exentos
+- fila 236 · SLESINGER VERENA · 00002A00001709 · $ 399.221,86: impuestos = 18.1 % del neto (no 21 %): revisar percepciones/exentos
+- fila 257 · SLESINGER VERENA · 00002A00001710 · $ 168.909,88: impuestos = 19.3 % del neto (no 21 %): revisar percepciones/exentos
+- fila 258 · SLESINGER VERENA · 00002A00001711 · $ 97.860,40: impuestos = 18.9 % del neto (no 21 %): revisar percepciones/exentos
+- fila 259 · SLESINGER VERENA · 00002A00001712 · $ 57.501,84: impuestos = 19.1 % del neto (no 21 %): revisar percepciones/exentos
+- fila 375 · SLESINGER VERENA · 00002A00001722 · $ 52.968,08: impuestos = 17.2 % del neto (no 21 %): revisar percepciones/exentos
+- fila 465 · ERA CONSULTORES LEGALES · 00003A00000514 · $ 58.160,00: neto $ 24.000,00 + impuestos $ 0,00 ≠ total (diferencia $ 34.160,00); se carga el total
+- fila 689 · SLESINGER VERENA · 00002A00001756 · $ 317.511,96: impuestos = 17.5 % del neto (no 21 %): revisar percepciones/exentos
+- fila 743 · SLESINGER VERENA · 00002A00001752 · $ 159.223,02: impuestos = 19.5 % del neto (no 21 %): revisar percepciones/exentos
+- fila 751 · GEO MEDIA S.A · 00002A00002590 · $ 37.735.800,00: pagado parcial, queda pendiente por el total
+- «MORELLO MARIA FLORENCIA» se cargó al proveedor MORELLO FLORENCIA (ID 168): confirmar que es la misma persona.
+- El archivo no trae fecha de vencimiento: se puso fecha de emisión + 30 días, como en la carga 2025.
+- Las pagadas no tienen OP (no venía en el archivo): quedaron «pendientes de conciliar».
+
+**Sin asiento de compra por proveedor sin cuenta:** HITCOWORK SA S. A. (5), FRITZLER ARIEL HERNAN (14), SPS NOMINAS S.R.L. (3), DEPOSITO PALERMO S.R.L. (2), CANGARO GUSTAVO ADRIAN (1), MONTON MARIA BELEN (1), TORNESE VANINA LAURA (1).
+
+---
+
 *Próxima revisión: reunión con contadora.*
