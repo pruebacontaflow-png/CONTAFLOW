@@ -297,3 +297,109 @@
 
 ## Sprint 20/12 (actualización 15/12/2026)
 Ver `docs/checklist-20-12.md` (sección "Actualización 15/12/2026"). Hecho: lotes con NC y asiento de pago, pestañas del lote, saldo inicial de fondo fijo, reglas de conciliación, reimportación de extractos sin duplicar, OPE de rendiciones, NC imputada desde pantalla, exclusión de Ganancias del proveedor. Pendiente de probar en pantalla: libros (11), reporte ARCA (12), vencimientos (13), recibos (14), tarjeta (16).
+
+## Carga 2026 (16/12/2026)
+
+Backup previo: `backups/contaflow-pre-carga-2026-2026-12-16-17-49.db`. Listas completas de lo no cargado y de lo que hay que revisar: `docs/decisiones-pendientes.md`, puntos 10 a 13.
+
+### Cuántas se cargaron y cuántas no
+
+| | Cargadas | No cargadas | Por qué |
+|---|---:|---:|---|
+| Cuentas a proveedores | 25 | 4 | Cuenta de pasivo (21112 / 21701): la define la contadora |
+| Proveedores nuevos | 11 | — | 3 quedaron sin cuenta (maestro: 21701) |
+| Facturas recibidas (785 filas) | 780 | 5 | 2 CROSSLATAM (USD), 1 LIBERO CONTENIDOS, 2 de 2025 que ya estaban (WOW, FERRERO) |
+| Facturas emitidas (138 filas) | 112 | 26 | 18 facturadas solo por LBO, 8 sin número ni fecha todavía (DAK) |
+
+- Recibidas: 759 pagadas (sin OP, pendientes de conciliar), 21 pendientes (18 «No Pagado», 2 «NO PAGAR», 1 pago parcial). 753 con asiento de compra; 27 sin asiento por proveedor sin cuenta.
+- Emitidas: 101 cobradas, 11 pendientes. 112 asientos de venta y 100 de cobro, en borrador (una cobrada no tiene fecha legible).
+- **Confirmar primero:** 11 facturas 00002B a La Matanza ($ 349.600.000) figuran en las columnas de LBO y no se cargaron (punto 13).
+
+### Totales por mes para comparar con el Excel
+
+El período contable es el mes de la fecha de la factura. «Excel» es la suma directa de la solapa; «Cargado» se lee de la base.
+
+### Compras (solapa CxP, por mes de la fecha de factura, en pesos)
+
+| Mes | Excel: filas | Excel: neto | Excel: total | Cargadas | Neto cargado | Total cargado | Diferencia en total |
+|-----|---:|---:|---:|---:|---:|---:|---:|
+| Ene 2025 | 1 | 3.500.000,00 | 4.235.000,00 | 0 | 0,00 | 0,00 | 4.235.000,00 |
+| Nov 2025 | 1 | 550.000,00 | 550.000,00 | 0 | 0,00 | 0,00 | 550.000,00 |
+| Ene 2026 | 64 | 73.854.624,26 | 80.990.080,81 | 64 | 73.854.624,26 | 80.990.080,81 | 0,00 |
+| Feb 2026 | 72 | 69.023.698,30 | 77.054.064,94 | 72 | 69.023.698,30 | 77.054.064,94 | 0,00 |
+| Mar 2026 | 88 | 94.025.524,35 | 103.827.039,38 | 88 | 94.025.524,35 | 103.827.039,38 | 0,00 |
+| Abr 2026 | 82 | 123.330.569,15 | 136.445.469,48 | 82 | 123.330.569,15 | 136.445.469,48 | 0,00 |
+| May 2026 | 63 | 83.081.029,93 | 93.672.698,24 | 63 | 83.081.029,93 | 93.672.698,24 | 0,00 |
+| Jun 2026 | 71 | 63.117.040,10 | 67.523.611,05 | 71 | 63.117.040,10 | 67.523.611,05 | 0,00 |
+| Jul 2026 | 65 | 63.978.770,16 | 68.622.869,35 | 65 | 63.978.770,16 | 68.622.869,35 | 0,00 |
+| Ago 2026 | 62 | 64.299.997,10 | 67.912.876,89 | 62 | 64.299.997,10 | 67.912.876,89 | 0,00 |
+| Sep 2026 | 83 | 166.676.618,93 | 191.659.889,02 | 82 | 166.531.308,93 | 191.514.579,02 | 145.310,00 |
+| Oct 2026 | 60 | 124.992.215,76 | 141.419.273,43 | 60 | 124.992.215,76 | 141.419.273,43 | 0,00 |
+| Nov 2026 | 51 | 84.394.348,92 | 96.315.041,75 | 51 | 84.394.348,92 | 96.315.041,75 | 0,00 |
+| Dic 2026 | 20 | 29.657.724,96 | 29.967.113,76 | 20 | 29.657.724,96 | 29.967.113,76 | 0,00 |
+| **Total** | 783 | 1.044.482.161,92 | 1.160.195.028,11 | 780 | 1.040.286.851,92 | 1.155.264.718,11 | 4.930.310,00 |
+
+### Ventas (solapa CxC, columnas «de IC», por mes de la fecha de factura)
+
+| Mes | Excel: filas | Excel: neto | Excel: total | Cargadas | Neto cargado | Total cargado | Diferencia en total |
+|-----|---:|---:|---:|---:|---:|---:|---:|
+| Ene 2026 | 16 | 148.149.785,03 | 159.885.366,43 | 16 | 148.149.785,03 | 159.885.366,43 | 0,00 |
+| Feb 2026 | 13 | 134.846.960,18 | 147.059.081,82 | 13 | 134.846.960,18 | 147.059.081,81 | 0,01 |
+| Mar 2026 | 8 | 79.088.670,51 | 85.833.696,32 | 8 | 79.088.670,51 | 85.833.696,32 | 0,00 |
+| Abr 2026 | 8 | 70.655.362,66 | 78.280.755,40 | 8 | 70.655.362,66 | 78.280.755,40 | -0,00 |
+| May 2026 | 7 | 31.798.952,08 | 34.618.093,39 | 7 | 31.798.952,08 | 34.618.093,39 | 0,00 |
+| Jun 2026 | 11 | 81.433.255,15 | 95.550.619,87 | 11 | 81.433.255,15 | 95.550.619,87 | -0,00 |
+| Jul 2026 | 10 | 92.388.249,81 | 111.434.042,27 | 10 | 92.388.249,81 | 111.434.042,28 | -0,01 |
+| Ago 2026 | 10 | 65.292.746,19 | 77.378.738,90 | 10 | 65.292.746,19 | 77.378.738,90 | 0,00 |
+| Sep 2026 | 10 | 71.712.250,24 | 86.401.466,79 | 10 | 71.712.250,24 | 86.401.466,79 | 0,00 |
+| Oct 2026 | 9 | 70.907.084,10 | 85.441.831,76 | 9 | 70.907.084,10 | 85.441.831,77 | -0,01 |
+| Nov 2026 | 5 | 24.290.694,22 | 29.036.000,01 | 5 | 24.290.694,22 | 29.036.000,01 | 0,00 |
+| Dic 2026 | 5 | 11.446.600,00 | 13.480.030,00 | 5 | 11.446.600,00 | 13.480.030,00 | 0,00 |
+| **Total** | 112 | 882.010.610,17 | 1.004.399.722,96 | 112 | 882.010.610,17 | 1.004.399.722,97 | -0,01 |
+| Sin número ni fecha (no cargadas) | 8 | 53.553.719,00 | 64.799.999,99 | — | — | — | — |
+
+La diferencia de compras ($ 4.930.310) son las dos de 2025 que ya estaban (4.235.000 + 550.000) y la de LIBERO CONTENIDOS (145.310). En ventas solo hay centavos de redondeo.
+
+### Controles de cuadre: antes y después
+
+| Control | Antes | Después | Por qué |
+|---|---|---|---|
+| Asientos debe = haber | ✅ 1279 | ✅ 2524 | |
+| Retenciones del mes | ✅ | ✅ | |
+| Estados de facturas emitidas | ✅ | ✅ | |
+| Saldo 11301 = pendiente de cobro | ✅ dif. $ 0,06 | 🔴 dif. $ 46.400,06 | La factura 00001B00000152 (Asunto Impreso, $ 46.400) figura cobrada en «Octubre», sin día: no tiene asiento de cobro |
+| Facturas sin asiento | 🔴 355 | 🔴 102 | 75 de 2025 y 27 de 2026, todas de proveedores sin cuenta |
+| Pagadas sin OP | 🔴 76 | 🔴 835 | Las 759 pagadas de 2026 no traen OP |
+| Saldo 21101 = pendiente de pago | 🔴 $ -443 M | 🔴 $ 1.049 M | Las pagadas de 2026 tienen asiento de compra pero no de pago (sin OP): el pasivo queda inflado hasta que se concilien |
+| Vencidas sin pagar | 🔴 30 | 🔴 39 | Vencimiento estimado en emisión + 30 días (el Excel no lo trae) |
+| Cuentas por defecto | 🔴 | 🔴 más líneas | 41100 es la única cuenta de ventas, y 42209 es la cuenta que el maestro asigna a varios proveedores (a la vez es la «por defecto»): revisar el criterio del control |
+| Saldo banco, OPs sin conciliar, ARCA, 4 cajas | 🔴 | 🔴 sin cambios | No dependen de esta carga |
+
+Salida completa de `node scripts/run-controles.mjs` después de la carga:
+
+```
+=== CONTROLES DE CUADRE === 2026-12-16 
+🔴 Saldo banco ≠ extracto: diferencia $ 10.291.019,47
+🔴 5 OPs pagadas sin conciliar con extracto
+🔴 835 facturas con estado pagada sin OP pagada
+🔴 200 diferencias pendientes con ARCA
+✅ Sin retenciones en 2026-12
+🔴 Caja "Time Out Pesos": diferencia $ 20.560 (sin saldo inicial cargado)
+🔴 Caja "Time Out USD": diferencia $ 25 (sin saldo inicial cargado)
+🔴 Caja "Glup! Streaming USD": diferencia $ 20.300 (sin saldo inicial cargado)
+🔴 Caja "Control Mari": diferencia $ 500.000 (sin saldo inicial cargado)
+✅ 2524 asientos balanceados (debe = haber)
+🔴 Sin asiento: 102 FR
+🔴 39 facturas vencidas con estado pendiente_pago
+✅ Estados de facturas emitidas son válidos
+🔴 Líneas en cuentas por defecto: 41100 Ventas (cuenta_ventas_default): 246 líneas en 246 asientos | 42209 Otros Gastos de Administración (cuenta_gastos_default): 446 líneas en 446 asientos
+🔴 Saldo 21101 = $ 1.049.048.505,37 vs pendiente de pago $ 73.833.567,64 (55 facturas): diferencia $ 975.214.937,73. Facturas sin asiento de compra (proveedor sin cuenta): 102 por $ 69.251.525,68; diferencia restante tras imputarlas: $ 1.044.466.463,41
+🔴 Saldo 11301 = $ 65.372.030,09 vs pendiente de cobro $ 65.325.630,03 (11 facturas): diferencia $ 46.400,06
+3 ✅ OK | 13 🔴 con problemas | 0 ⬜ pendiente
+```
+
+### No verificado
+
+Las pantallas no se revisaron con los datos nuevos (la sesión de la app había vencido). Los totales y controles se verificaron contra la base.
+
+Quedan 29 asientos históricos de 2025 (fecha día 1) imputados al mes anterior por el error de fechas ya corregido; no se modificaron.
