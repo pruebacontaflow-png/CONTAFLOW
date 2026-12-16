@@ -146,4 +146,47 @@ La solapa «Sin cuenta - sugerida» no se cargó: la completa administración co
 
 ---
 
+## 11. Datos de proveedores: maestro 2026 contra ContaFlow (16/12/2026)
+
+Campos vacíos completados: CBU 23, alias 1, email 98, carpeta de Drive 0. Altas: 11.
+
+### Diferencias (no se pisó nada: queda el dato de ContaFlow)
+
+| ID | Proveedor | Campo | En ContaFlow | En el maestro |
+|---:|-----------|-------|--------------|---------------|
+| 83 | KUARZO ARGENTINA S.A. | Cuenta contable | 42221 | 21112 |
+| 157 | EVANGELINA | Cuenta contable | 42209 | 42131 |
+
+### Datos del maestro que no se cargaron o hay que revisar
+
+- ALI FEDERICO EZEQUIEL: email «se habla por wpp» no es una dirección
+- ALI NESTOR ANDRES: email «se habla por wpp» no es una dirección
+- CANGARO GUSTAVO ADRIAN: email «se habla por wpp» no es una dirección
+- KONSZTADT MAXIMILIANO: sin CUIT en el maestro; se cruzó por nombre (ID 162)
+- LIBERO CONTENIDOS SOCIEDAD ANONIMA: email «n/a» no es una dirección
+- MONTON MARIA BELEN: email «se habla por wpp» no es una dirección
+- PESCI ROBERTA LOURDES: CBU de 21 dígitos (debe tener 22): 007002143004021864206
+- PILO YAMILA NATALIA: email «se habla por wpp» no es una dirección
+- RECABARREN MANUEL: CBU de 21 dígitos (debe tener 22): 143000171321217090019
+- SPINA SEBASTIAN MATIAS: email «se habla por wpp» no es una dirección
+- SZELSKE SOFIA: email «se habla por wpp» no es una dirección
+
+### Proveedores dados de alta
+
+| Proveedor | CUIT | Cuenta |
+|-----------|------|--------|
+| 4TIPOS S.R.L | 30-71676929-8 | 42131 |
+| ALI FEDERICO EZEQUIEL | 20-37993367-0 | 42209 |
+| CANGARO GUSTAVO ADRIAN | 20-26269360-1 | sin cuenta (maestro: 21701) |
+| DE JUANO GUILLERMO TOMAS | 20-08106123-9 | 42131 |
+| DUARTE GIMENA ILEANA | 23-32318405-4 | 42131 |
+| GIORGIS NICOLAS | 20-30456692-3 | 42131 |
+| MASIP SANTIAGO EMIGIO | 20-29154407-0 | 42131 |
+| MONTON MARIA BELEN | 27-32383466-6 | sin cuenta (maestro: 21701) |
+| ROMERO MAURO EZEQUIEL | 20-36028593-7 | 42131 |
+| TORNESE VANINA LAURA | 27-25435368-5 | sin cuenta (maestro: 21701) |
+| TROVATO NICOLAS MATEO | 20-22294974-3 | 42131 |
+
+---
+
 *Próxima revisión: reunión con contadora.*
