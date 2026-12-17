@@ -26,9 +26,14 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const exportExcel = sp.get("export") === "excel";
   const periodo = sp.get("periodo") || "";
+  if (periodo && !/^\d{4}-\d{2}$/.test(periodo)) {
+    return NextResponse.json({ error: "Período inválido (use AAAA-MM)" }, { status: 400 });
+  }
 
-  const whereFE = periodo ? `AND substr(fecha_emision, 1, 7) = '${periodo}'` : "";
-  const whereFR = periodo ? `AND substr(fecha_emision, 1, 7) = '${periodo}'` : "";
+  // Filtro por período con parámetro (nunca concatenar texto del pedido en el SQL)
+  const whereFE = periodo ? "AND substr(fe.fecha_emision, 1, 7) = ?" : "";
+  const whereFR = periodo ? "AND substr(fr.fecha_emision, 1, 7) = ?" : "";
+  const pArgs = periodo ? [periodo] : [];
 
   // ── Facturas emitidas ────────────────────────────────────────────────────────
   const feConCAE: any[] = await db.all(
@@ -39,7 +44,8 @@ export async function GET(req: NextRequest) {
      LEFT JOIN clientes cl ON cl.id = fe.cliente_id
      WHERE fe.estado NOT IN ('anulada')
        AND fe.cae != '' AND fe.cae IS NOT NULL ${whereFE}
-     ORDER BY fe.fecha_emision DESC`
+     ORDER BY fe.fecha_emision DESC`,
+    pArgs
   );
 
   const feSinCAE: any[] = await db.all(
@@ -50,7 +56,8 @@ export async function GET(req: NextRequest) {
      LEFT JOIN clientes cl ON cl.id = fe.cliente_id
      WHERE fe.estado NOT IN ('anulada')
        AND (fe.cae = '' OR fe.cae IS NULL) ${whereFE}
-     ORDER BY fe.fecha_emision DESC`
+     ORDER BY fe.fecha_emision DESC`,
+    pArgs
   );
 
   // ── Facturas recibidas con CAE (declaradas por proveedor) ────────────────────
@@ -62,7 +69,8 @@ export async function GET(req: NextRequest) {
      LEFT JOIN proveedores p ON p.id = fr.proveedor_id
      WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
        AND fr.cae != '' AND fr.cae IS NOT NULL ${whereFR}
-     ORDER BY fr.fecha_emision DESC`
+     ORDER BY fr.fecha_emision DESC`,
+    pArgs
   );
 
   const frSinCAE: any[] = await db.all(
@@ -73,8 +81,19 @@ export async function GET(req: NextRequest) {
      LEFT JOIN proveedores p ON p.id = fr.proveedor_id
      WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
        AND (fr.cae = '' OR fr.cae IS NULL) ${whereFR}
-     ORDER BY fr.fecha_emision DESC`
+     ORDER BY fr.fecha_emision DESC`,
+    pArgs
   );
+
+  // Contraparte contable: comprobantes vigentes sin asiento (el período es el mismo)
+  const feSinAsiento: any = await db.get(
+    `SELECT COUNT(*) n, COALESCE(SUM(fe.importe_total),0) t FROM facturas_emitidas fe
+     WHERE fe.estado NOT IN ('anulada') ${whereFE}
+       AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fe.id AND a.referencia_tipo='factura_emitida')`, pArgs);
+  const frSinAsiento: any = await db.get(
+    `SELECT COUNT(*) n, COALESCE(SUM(fr.importe_total),0) t FROM facturas_recibidas fr
+     WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada') ${whereFR}
+       AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fr.id AND a.referencia_tipo='factura_recibida')`, pArgs);
 
   const resumen = {
     fe_total: feConCAE.length + feSinCAE.length,
@@ -85,6 +104,12 @@ export async function GET(req: NextRequest) {
     fr_total: frConCAE.length + frSinCAE.length,
     fr_con_cae: frConCAE.length,
     fr_sin_cae: frSinCAE.length,
+    fr_total_importe: Math.round((frConCAE.reduce((s, f) => s + Number(f.importe_total || 0), 0)
+                    + frSinCAE.reduce((s, f) => s + Number(f.importe_total || 0), 0)) * 100) / 100,
+    fe_sin_asiento: Number(feSinAsiento?.n || 0),
+    fe_sin_asiento_importe: Number(feSinAsiento?.t || 0),
+    fr_sin_asiento: Number(frSinAsiento?.n || 0),
+    fr_sin_asiento_importe: Number(frSinAsiento?.t || 0),
   };
 
   if (!exportExcel) {
@@ -121,11 +146,15 @@ export async function GET(req: NextRequest) {
     ["Total en sistema", resumen.fe_total],
     ["Con CAE (declaradas a ARCA)", resumen.fe_con_cae],
     ["Sin CAE (no declaradas / pendientes)", resumen.fe_sin_cae],
+    ["Importe total", resumen.fe_total_importe],
+    ["Sin asiento contable (cantidad / importe)", resumen.fe_sin_asiento, resumen.fe_sin_asiento_importe],
     [""],
     ["FACTURAS RECIBIDAS (compras)"],
     ["Total en sistema", resumen.fr_total],
     ["Con CAE del proveedor", resumen.fr_con_cae],
     ["Sin CAE informado", resumen.fr_sin_cae],
+    ["Importe total", resumen.fr_total_importe],
+    ["Sin asiento contable (cantidad / importe)", resumen.fr_sin_asiento, resumen.fr_sin_asiento_importe],
   ];
   const wsResumen = XLSX.utils.aoa_to_sheet(resumenRows);
 

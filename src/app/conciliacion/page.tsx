@@ -548,7 +548,7 @@ function TabConciliadas({ rows }: { rows: any[] }) {
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} style={{ background: "#f7fdf9" }}>
+          <tr key={i} style={{ background: Math.abs(r.dif_importe || 0) > 1 ? "#fdf1e3" : "#f7fdf9" }}>
             <td style={{ fontSize: "12px" }}>{r.arca.fecha ? formatDate(r.arca.fecha) : "—"}</td>
             <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{r.arca.tipo}</td>
             <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{r.arca.numeroRaw}</td>
@@ -562,6 +562,9 @@ function TabConciliadas({ rows }: { rows: any[] }) {
             </td>
             <td style={{ textAlign: "right", fontWeight: "600", fontSize: "12px" }}>
               {r.sistema ? formatCurrency(r.sistema.importe_total) : "—"}
+              {Math.abs(r.dif_importe || 0) > 1 && (
+                <div style={{ color: "#b45309", fontSize: "10px", fontWeight: 600 }}>Difiere {formatCurrency(Math.abs(r.dif_importe))}</div>
+              )}
             </td>
           </tr>
         ))}

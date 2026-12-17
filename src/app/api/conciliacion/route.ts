@@ -41,6 +41,14 @@ function normalizarNumeroSistema(n: string): string {
   return lastPart.replace(/^0+/, "") || "0";
 }
 
+// Código ARCA del tipo de comprobante (el TXT trae 1, 3, 6, 11…); se usa en la clave para que una NC no pise a la factura del mismo número
+const COD_ARCA: Record<string, string> = {
+  "Factura A": "1", "Nota de Débito A": "2", "Nota de Crédito A": "3",
+  "Factura B": "6", "Nota de Débito B": "7", "Nota de Crédito B": "8",
+  "Factura C": "11", "Nota de Débito C": "12", "Nota de Crédito C": "13",
+};
+const codTipo = (t: string) => String(Number(String(t).trim()) || "");
+
 function normalizarCuit(c: string): string {
   return c.replace(/[-\s]/g, "");
 }
@@ -184,6 +192,7 @@ export async function POST(req: NextRequest) {
                p.cuit as cuit_contraparte, p.razon_social
         FROM facturas_recibidas fr
         JOIN proveedores p ON p.id = fr.proveedor_id
+        WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
       `);
     } else {
       facturasDB = await db.all(`
@@ -192,18 +201,29 @@ export async function POST(req: NextRequest) {
                c.cuit as cuit_contraparte, c.razon_social
         FROM facturas_emitidas fe
         JOIN clientes c ON c.id = fe.cliente_id
+        WHERE fe.estado NOT IN ('anulada','rechazada')
       `);
     }
 
-    // Indexar facturas del sistema por clave de búsqueda
+    // Solo se comparan los comprobantes del rango de fechas del archivo (un TXT de un mes no debe listar el resto del año)
+    const fechas = registros.map(r => r.fecha).sort();
+    const desde = fechas[0] || "", hasta = fechas[fechas.length - 1] || "";
+    facturasDB = facturasDB.filter(f => String(f.fecha_emision) >= desde && String(f.fecha_emision) <= hasta);
+
+    // Clave: contraparte + tipo + número (con el tipo, una NC no pisa a la factura del mismo número)
+    const claveDB = (f: Record<string, any>) => {
+      const num = normalizarNumeroSistema(String(f.numero || ""));
+      const cod = COD_ARCA[String(f.tipo_comprobante)] || "?";
+      const cuit = normalizarCuit(String(f.cuit_contraparte || ""));
+      return modo === "compras" ? `${cuit}::${cod}::${num}` : `${cod}::${num}`;
+    };
     const indexDB = new Map<string, Record<string, any>>();
+    const indexSinTipo = new Map<string, Record<string, any>>(); // para tipos sin código ARCA (Invoice exterior, etc.)
     for (const f of facturasDB) {
-      const cuitNorm = normalizarCuit(String(f.cuit_contraparte || ""));
-      const numNorm = normalizarNumeroSistema(String(f.numero || ""));
-      const clave = modo === "compras"
-        ? `${cuitNorm}::${numNorm}`
-        : `${numNorm}`;
-      indexDB.set(clave, f);
+      indexDB.set(claveDB(f), f);
+      const num = normalizarNumeroSistema(String(f.numero || ""));
+      const cuit = normalizarCuit(String(f.cuit_contraparte || ""));
+      indexSinTipo.set(modo === "compras" ? `${cuit}::${num}` : num, f);
     }
 
     const conciliadas: any[] = [];
@@ -211,21 +231,25 @@ export async function POST(req: NextRequest) {
     const idsEncontrados = new Set<number>();
 
     for (const reg of registros) {
-      const clave = modo === "compras"
-        ? `${reg.cuit}::${reg.numero}`
-        : `${reg.numero}`;
-      const match = indexDB.get(clave);
-
-      if (match) {
-        conciliadas.push({ arca: reg, sistema: match });
-        idsEncontrados.add(match.id);
+      const cod = codTipo(reg.tipo);
+      const clave = modo === "compras" ? `${reg.cuit}::${cod}::${reg.numero}` : `${cod}::${reg.numero}`;
+      const claveSin = modo === "compras" ? `${reg.cuit}::${reg.numero}` : reg.numero;
+      let match = indexDB.get(clave);
+      if (!match) {
+        const alt = indexSinTipo.get(claveSin);
+        if (alt && !COD_ARCA[String(alt.tipo_comprobante)]) match = alt;
+      }
+      if (match && !idsEncontrados.has(Number(match.id))) {
+        const dif = Math.round((reg.importe - Number(match.importe_total)) * 100) / 100;
+        conciliadas.push({ arca: reg, sistema: match, dif_importe: dif });
+        idsEncontrados.add(Number(match.id));
       } else {
         soloARCA.push(reg);
       }
     }
 
-    // Facturas del sistema que NO aparecen en ARCA
-    const soloSistema = facturasDB.filter(f => !idsEncontrados.has(f.id));
+    // Facturas del sistema que NO aparecen en ARCA (dentro del rango del archivo)
+    const soloSistema = facturasDB.filter(f => !idsEncontrados.has(Number(f.id)));
 
     // ── Resumen ──────────────────────────────────────────────────────────────
 
@@ -235,6 +259,7 @@ export async function POST(req: NextRequest) {
     const resumen = {
       conciliadas: {
         count: conciliadas.length,
+        conDiferencia: conciliadas.filter(c => Math.abs(c.dif_importe) > 1).length,
         total: conciliadas.reduce((a, c) => a + c.arca.importe, 0),
       },
       soloARCA: {
