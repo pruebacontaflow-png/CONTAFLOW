@@ -45,11 +45,13 @@ export default function VencimientosPage() {
     fetchData();
   };
 
+  // Los pagados (cuando se muestran con "Incluir pagados") no cuentan como vencidos ni como saldo a pagar
+  const pendientes = vencimientos.filter(v => v.estado !== "pagado");
   const stats = {
-    vencidos: vencimientos.filter(v => getDiasHastaVencimiento(v.fecha_vencimiento) < 0).length,
-    urgentes: vencimientos.filter(v => { const d = getDiasHastaVencimiento(v.fecha_vencimiento); return d >= 0 && d <= 7; }).length,
-    proximos: vencimientos.filter(v => { const d = getDiasHastaVencimiento(v.fecha_vencimiento); return d > 7 && d <= 30; }).length,
-    totalPendiente: vencimientos.reduce((a, v) => a + (v.importe || 0), 0),
+    vencidos: pendientes.filter(v => getDiasHastaVencimiento(v.fecha_vencimiento) < 0).length,
+    urgentes: pendientes.filter(v => { const d = getDiasHastaVencimiento(v.fecha_vencimiento); return d >= 0 && d <= 7; }).length,
+    proximos: pendientes.filter(v => { const d = getDiasHastaVencimiento(v.fecha_vencimiento); return d > 7 && d <= 30; }).length,
+    totalPendiente: pendientes.reduce((a, v) => a + (v.importe || 0), 0),
   };
 
   const colorMap = { green: { bg: '#e6f4f0', text: '#0F6E56', label: 'Al día' }, yellow: { bg: '#fef3e2', text: '#854F0B', label: 'Próximo' }, red: { bg: '#f9ece7', text: '#993C1D', label: 'Urgente/Vencido' } };
