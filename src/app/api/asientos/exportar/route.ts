@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
   if (tipo === "diario") {
     // ── Libro Diario ────────────────────────────────────────────────
     let sql = `
-      SELECT a.fecha, a.descripcion, a.tipo,
+      SELECT a.fecha, a.descripcion, a.tipo, a.estado,
              pc.codigo as cuenta_codigo, pc.nombre as cuenta_nombre,
              al.debe, al.haber
       FROM asientos a
@@ -76,16 +76,16 @@ export async function GET(req: NextRequest) {
     sql += ` ORDER BY a.fecha, a.id, al.id`;
 
     const lineas = await db.all(sql, args);
-    const header = ["Fecha", "Descripción asiento", "Tipo", "Cuenta código", "Cuenta nombre", "Debe", "Haber"];
+    const header = ["Fecha", "Descripción asiento", "Tipo", "Cuenta código", "Cuenta nombre", "Debe", "Haber", "Estado"];
     const data = [
       header,
       ...lineas.map(l => [
         l.fecha, l.descripcion, l.tipo, l.cuenta_codigo, l.cuenta_nombre,
-        Number(l.debe), Number(l.haber),
+        Number(l.debe), Number(l.haber), l.estado,
       ]),
     ];
     const ws = XLSX.utils.aoa_to_sheet(data);
-    ws["!cols"] = [12,40,22,14,30,14,14].map(w => ({ wch: w }));
+    ws["!cols"] = [12,40,22,14,30,14,14,12].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, "Libro Diario");
 
     const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });

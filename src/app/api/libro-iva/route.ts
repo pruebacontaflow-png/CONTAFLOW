@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
        FROM facturas_recibidas fr
        LEFT JOIN proveedores p ON p.id = fr.proveedor_id
        WHERE strftime('%Y-%m', fr.fecha_emision) = ?
-         AND fr.estado NOT IN ('rechazada','pendiente_revision','requiere_revision')
+         AND fr.estado NOT IN ('rechazada','anulada','pendiente_revision','requiere_revision')
        ORDER BY fr.fecha_emision, fr.numero`,
       [periodo]
     );
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
        FROM facturas_emitidas fe
        LEFT JOIN clientes c ON c.id = fe.cliente_id
        WHERE strftime('%Y-%m', fe.fecha_emision) = ?
-         AND fe.estado NOT IN ('rechazada')
+         AND fe.estado NOT IN ('rechazada','anulada')
        ORDER BY fe.fecha_emision, fe.numero`,
       [periodo]
     );
@@ -73,8 +73,11 @@ export async function GET(req: NextRequest) {
   }
 
   // Combinar: si hay detalle, usarlo; si no, reconstruir del campo tipo_iva
+  // Las notas de crédito restan: el detalle de IVA y los netos se importaron con signo positivo
+  const esNC = (f: any) => String(f.tipo_comprobante || "").startsWith("Nota de Cr");
   const rows = facturas.map(f => {
     const det = detalleMap[Number(f.id)];
+    const sg = (n: number) => (esNC(f) ? -Math.abs(n) : n);
     let iva21 = 0, iva105 = 0, iva25 = 0, ivaOtro = 0;
 
     if (det && det.length > 0) {
@@ -95,6 +98,8 @@ export async function GET(req: NextRequest) {
       else if (f.tipo_iva !== "exento" && f.tipo_iva !== "no_gravado") ivaOtro = total;
     }
 
+    iva21 = sg(iva21); iva105 = sg(iva105); iva25 = sg(iva25); ivaOtro = sg(ivaOtro);
+
     return {
       id: f.id,
       fecha: f.fecha_emision,
@@ -103,13 +108,13 @@ export async function GET(req: NextRequest) {
       numero: f.numero,
       cuit: f.cuit_emisor || "",
       razon_social: f.razon_social || "",
-      neto_gravado: Number(f.neto_gravado) || 0,
-      neto_no_gravado: Number(f.neto_no_gravado) || 0,
-      exento: Number(f.exento) || 0,
+      neto_gravado: sg(Number(f.neto_gravado) || 0),
+      neto_no_gravado: sg(Number(f.neto_no_gravado) || 0),
+      exento: sg(Number(f.exento) || 0),
       iva21, iva105, iva25, iva_otro: ivaOtro,
-      percepcion_iva: Number(f.percepcion_iva) || 0,
-      percepcion_iibb: Number(f.percepcion_iibb) || 0,
-      percepcion_otras: Number(f.percepcion_otras) || 0,
+      percepcion_iva: sg(Number(f.percepcion_iva) || 0),
+      percepcion_iibb: sg(Number(f.percepcion_iibb) || 0),
+      percepcion_otras: sg(Number(f.percepcion_otras) || 0),
       total: Number(f.importe_total) || 0,
       estado: f.estado,
     };
