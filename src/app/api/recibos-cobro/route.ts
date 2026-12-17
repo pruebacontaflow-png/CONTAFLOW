@@ -40,12 +40,34 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Faltan campos requeridos" }, { status: 400 });
   }
 
+  // Validaciones: número único, facturas del cliente y todavía pendientes, importe = suma de lo imputado
+  const dup = await db.get(`SELECT id FROM recibos_cobro WHERE numero=?`, [String(numero).trim()]);
+  if (dup) return NextResponse.json({ error: `Ya existe un recibo con el número ${numero}` }, { status: 409 });
+  if (!Array.isArray(facturas) || facturas.length === 0) {
+    return NextResponse.json({ error: "Seleccioná al menos una factura a cobrar" }, { status: 400 });
+  }
+  let sumaFacturas = 0;
+  for (const f of facturas) {
+    const fe = await db.get(`SELECT cliente_id, estado FROM facturas_emitidas WHERE id=?`, [Number(f.factura_id)]);
+    if (!fe) return NextResponse.json({ error: `La factura ${f.factura_id} no existe` }, { status: 400 });
+    if (Number(fe.cliente_id) !== Number(cliente_id)) {
+      return NextResponse.json({ error: `La factura ${f.factura_id} es de otro cliente` }, { status: 400 });
+    }
+    if (!["cobro_pendiente", "vencida"].includes(String(fe.estado))) {
+      return NextResponse.json({ error: `La factura ${f.factura_id} no está pendiente de cobro (estado: ${fe.estado})` }, { status: 400 });
+    }
+    sumaFacturas += Number(f.importe) || 0;
+  }
+  if (Math.abs(sumaFacturas - Number(importe)) > 0.01) {
+    return NextResponse.json({ error: "El importe del recibo no coincide con la suma de las facturas imputadas" }, { status: 400 });
+  }
+
   const username = (session.user as any).username || (session.user as any).name || "";
 
   const r = await db.run(
     `INSERT INTO recibos_cobro (numero, fecha, cliente_id, importe, concepto, medio_cobro, cuenta_bancaria_id, creado_por)
      VALUES (?,?,?,?,?,?,?,?)`,
-    [numero, fecha, Number(cliente_id), Number(importe), concepto || "", medio_cobro || "transferencia",
+    [String(numero).trim(), fecha, Number(cliente_id), Number(importe), concepto || "", medio_cobro || "transferencia",
      cuenta_bancaria_id ? Number(cuenta_bancaria_id) : null, username]
   );
   const reciboId = Number(r.lastInsertRowid);

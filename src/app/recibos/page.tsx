@@ -52,8 +52,9 @@ export default function RecibosPage() {
   };
 
   const fetchCuentas = async () => {
-    const res = await fetch("/api/cuentas-bancarias");
-    if (res.ok) setCuentas(await res.json());
+    // /api/bancos devuelve { cuentas, historial }; antes se pedía a una ruta inexistente y el selector quedaba vacío
+    const res = await fetch("/api/bancos");
+    if (res.ok) { const d = await res.json(); setCuentas(Array.isArray(d?.cuentas) ? d.cuentas : []); }
   };
 
   useEffect(() => { fetchRecibos(); }, [search]);
@@ -101,8 +102,9 @@ export default function RecibosPage() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("¿Eliminar este recibo?")) return;
-    await fetch(`/api/recibos-cobro/${id}`, { method: "DELETE" });
+    if (!confirm("¿Eliminar este recibo? Las facturas vuelven a quedar pendientes de cobro y se borra su asiento.")) return;
+    const res = await fetch(`/api/recibos-cobro/${id}`, { method: "DELETE" });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.error || "No se pudo eliminar el recibo"); }
     fetchRecibos();
   };
 
@@ -163,7 +165,12 @@ export default function RecibosPage() {
                       <td style={{ padding: "12px 14px", fontSize: "13px", fontWeight: "600", color: "#0F6E56" }}>{formatCurrency(r.importe)}</td>
                       <td style={{ padding: "12px 14px", fontSize: "12px", color: "#6b7280", textTransform: "capitalize" }}>{r.medio_cobro}</td>
                       <td style={{ padding: "12px 14px", fontSize: "13px" }}>{r.cant_facturas} factura{r.cant_facturas !== 1 ? "s" : ""}</td>
-                      <td style={{ padding: "12px 14px" }}>
+                      <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
+                        <a href={`/api/recibos-cobro/${r.id}/pdf`} target="_blank" rel="noopener noreferrer" title="Recibo (PDF)"
+                          onClick={e => e.stopPropagation()}
+                          style={{ color: "#185fa5", marginRight: "10px", display: "inline-flex", verticalAlign: "middle" }}>
+                          <FileText size={14} />
+                        </a>
                         {isAdmin && (
                           <button onClick={e => { e.stopPropagation(); handleDelete(r.id); }}
                             style={{ background: "none", border: "none", cursor: "pointer", color: "#993C1D" }}>
@@ -247,7 +254,7 @@ export default function RecibosPage() {
                 <label style={labelSt}>Cuenta bancaria</label>
                 <select value={cuentaBancoId} onChange={e => setCuentaBancoId(e.target.value)} style={selectSt}>
                   <option value="">Sin asignar</option>
-                  {cuentas.map((c: any) => <option key={c.id} value={c.id}>{c.banco} — {c.nombre}</option>)}
+                  {cuentas.map((c: any) => <option key={c.id} value={c.id}>{c.banco}{c.moneda ? ` (${c.moneda})` : ""}</option>)}
                 </select>
               </div>
               <div>

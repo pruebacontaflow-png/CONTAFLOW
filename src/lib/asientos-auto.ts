@@ -197,7 +197,7 @@ export async function asientoCobro(reciboId: number): Promise<void> {
   if (existente) return;
 
   const recibo = await db.get(
-    `SELECT rc.fecha, rc.numero, rc.importe, rc.concepto,
+    `SELECT rc.fecha, rc.numero, rc.importe, rc.concepto, rc.cuenta_bancaria_id,
             c.razon_social as cliente_nombre
      FROM recibos_cobro rc JOIN clientes c ON c.id = rc.cliente_id
      WHERE rc.id=?`,
@@ -209,7 +209,13 @@ export async function asientoCobro(reciboId: number): Promise<void> {
     getCuentaId("cuenta_creditos_clientes"),
     getCuentaId("cuenta_banco_default"),
   ]);
-  if (!cClientes || !cBanco) return;
+  // Si el recibo indica la cuenta bancaria donde se cobró, el ingreso va a su cuenta contable
+  let cBancoCobro = cBanco;
+  if (recibo.cuenta_bancaria_id) {
+    const cb = await db.get(`SELECT cuenta_contable_id FROM cuentas_bancarias WHERE id=?`, [Number(recibo.cuenta_bancaria_id)]);
+    if (cb?.cuenta_contable_id) cBancoCobro = Number(cb.cuenta_contable_id);
+  }
+  if (!cClientes || !cBancoCobro) return;
 
   const importe = Number(recibo.importe);
 
@@ -220,7 +226,7 @@ export async function asientoCobro(reciboId: number): Promise<void> {
     reciboId,
     "recibo_cobro",
     [
-      { cuenta_id: cBanco,     descripcion: "Ingreso banco", debe: importe, haber: 0       },
+      { cuenta_id: cBancoCobro, descripcion: "Ingreso banco", debe: importe, haber: 0     },
       { cuenta_id: cClientes,  descripcion: "Cancelación cliente", debe: 0, haber: importe },
     ]
   );
