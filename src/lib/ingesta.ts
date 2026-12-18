@@ -5,6 +5,7 @@
  *            carga manual futura.
  */
 import crypto from "crypto";
+import { cotizacionVigente } from "./cotizacion";
 import fs from "fs";
 import path from "path";
 import db from "@/lib/db";
@@ -206,6 +207,9 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
       tipoIvaCompat = "no_gravado";
     }
 
+    // Moneda extranjera sin tipo de cambio en el comprobante: la cotización Banco Nación de la fecha
+    const tc = moneda !== "ARS" && !(Number(tipo_cambio) > 1) ? (await cotizacionVigente(moneda, fecha_emision))?.valor ?? 1 : tipo_cambio;
+
     // 9 — Insertar y guardar detalle de IVA por alícuota
     const cargadaPorProv = cargada_por_proveedor ? 1 : 0;
     if (tipo_operacion === "compra") {
@@ -226,7 +230,7 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
           estadoFinal, pdfPath, "", cargadaPorProv,
           neto_gravado, neto_no_gravado, exento,
           percepcion_iva, percepcion_iibb, percepcion_otras,
-          moneda, tipo_cambio, cuitEmisorNorm, cae, vencimiento_cae,
+          moneda, tc, cuitEmisorNorm, cae, vencimiento_cae,
           hashPdf, confianza_extraccion, origen, motivoRevision,
           drive_file_id, drive_url, drive_carpeta,
         ]
@@ -258,7 +262,7 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
           estadoFinal, pdfPath,
           neto_gravado, neto_no_gravado, exento,
           percepcion_iva, percepcion_iibb, percepcion_otras,
-          moneda, tipo_cambio, cuitReceptorNorm, cae, vencimiento_cae,
+          moneda, tc, cuitReceptorNorm, cae, vencimiento_cae,
           hashPdf, confianza_extraccion, origen, motivoRevision,
           drive_file_id, drive_url, drive_carpeta,
         ]

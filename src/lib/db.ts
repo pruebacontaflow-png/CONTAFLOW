@@ -849,6 +849,19 @@ async function initializeSchema() {
     creado_por TEXT DEFAULT ''
   )`);
 
+  // Etapa 8: una cotización por fecha y moneda, con quién la modificó (la tabla vieja era única por fecha)
+  const tcSql = String((await c.execute(`SELECT sql FROM sqlite_master WHERE name='tipo_cambio'`)).rows[0]?.sql ?? '');
+  const tcFilas = Number((await c.execute(`SELECT COUNT(*) AS n FROM tipo_cambio`)).rows[0].n);
+  if (!tcSql.includes('UNIQUE(fecha, moneda)') && tcFilas === 0) {
+    await c.execute(`DROP TABLE tipo_cambio`);
+    await c.execute(`CREATE TABLE tipo_cambio (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, fecha TEXT NOT NULL, moneda TEXT NOT NULL DEFAULT 'USD',
+      compra REAL NOT NULL DEFAULT 0, venta REAL NOT NULL DEFAULT 0,
+      promedio REAL GENERATED ALWAYS AS ((compra + venta) / 2) VIRTUAL,
+      fuente TEXT DEFAULT 'manual', creado_por TEXT DEFAULT '', usar TEXT DEFAULT 'venta',
+      modificado_por TEXT DEFAULT '', modificado_en TEXT DEFAULT '', UNIQUE(fecha, moneda))`);
+  }
+
   // Punto 7 — plazo de cobro por cliente (días de crédito acordados)
   await tryAlter(`ALTER TABLE clientes ADD COLUMN plazo_dias INTEGER DEFAULT 30`);
 
