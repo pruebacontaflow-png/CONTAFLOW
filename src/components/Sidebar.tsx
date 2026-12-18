@@ -34,6 +34,8 @@ const NAV_GROUPS = [
       { href: "/viaticos", label: "Rendiciones", icon: Package },
       { href: "/fondo-fijo", label: "Fondo Fijo", icon: Landmark },
       { href: "/impuestos-servicios", label: "Impuestos (DDJJ, SICORE, IIBB)", icon: Receipt },
+      { href: "/inversiones", label: "Inversiones", icon: PiggyBank },
+      { href: "/cashflow", label: "Cash Flow", icon: TrendingUp },
     ],
   },
   {
@@ -55,6 +57,7 @@ const NAV_GROUPS = [
       { href: "/facturas-emitidas", label: "Facturas Emitidas", icon: ArrowUpCircle },
       { href: "/recibos", label: "Recibos de cobro", icon: Receipt },
       { href: "/creditos-cobranzas", label: "Créditos y Cobranzas", icon: UserCheck },
+      { href: "/arca-emision", label: "ARCA — Emisión CAE", icon: Stamp },
     ],
   },
   {
@@ -89,7 +92,6 @@ const NAV_GROUPS = [
     icon: Boxes,
     items: [
       { href: "/stock", label: "Stock", icon: Boxes },
-      { href: "/inversiones", label: "Inversiones", icon: PiggyBank },
     ],
   },
   {
@@ -105,9 +107,9 @@ const NAV_GROUPS = [
     icon: BrainCircuit,
     items: [
       { href: "/vencimientos", label: "Vencimientos", icon: Calendar },
-      { href: "/cashflow", label: "Cash Flow", icon: TrendingUp },
+      { href: "/presupuesto", label: "Presupuesto", icon: FileSpreadsheet },
+      { href: "/pyl", label: "P&L", icon: BarChart3 },
       { href: "/minutas", label: "Minutas", icon: FileCheck2 },
-      { href: "/arca-emision", label: "ARCA — Emisión CAE", icon: Stamp },
       { href: "/consultas-ia", label: "Consultas de análisis", icon: BrainCircuit },
     ],
   },

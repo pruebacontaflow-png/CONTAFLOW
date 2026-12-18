@@ -928,6 +928,10 @@ async function initializeSchema() {
     fecha TEXT NOT NULL, vencimiento TEXT DEFAULT '', archivo TEXT NOT NULL, nombre_archivo TEXT NOT NULL,
     subido_por TEXT DEFAULT '', anulado INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))`);
   await migrarNumeracion(c);
+  await c.execute(`CREATE TABLE IF NOT EXISTS presupuesto_cuentas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, cuenta_id INTEGER NOT NULL, anio INTEGER NOT NULL, mes INTEGER NOT NULL,
+    importe REAL NOT NULL DEFAULT 0, modificado_por TEXT DEFAULT '', modificado_en TEXT DEFAULT (datetime('now','localtime')),
+    UNIQUE(cuenta_id, anio, mes))`);
   // Cuentas usadas por los asientos de pago (todas existen en el plan de Tango). 11111 lleva "afecta conversión" (moneda extranjera)
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_ars','11102','Cuenta contable de Fondo Fijo en pesos (pagos y rendiciones en efectivo)')`);
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_usd','11111','Cuenta contable de Fondo Fijo en moneda extranjera')`);
