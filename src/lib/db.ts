@@ -932,6 +932,12 @@ async function initializeSchema() {
     id INTEGER PRIMARY KEY AUTOINCREMENT, cuenta_id INTEGER NOT NULL, anio INTEGER NOT NULL, mes INTEGER NOT NULL,
     importe REAL NOT NULL DEFAULT 0, modificado_por TEXT DEFAULT '', modificado_en TEXT DEFAULT (datetime('now','localtime')),
     UNIQUE(cuenta_id, anio, mes))`);
+  // Cambios pedidos al asistente: quedan en borrador hasta que un usuario los confirma
+  await c.execute(`CREATE TABLE IF NOT EXISTS asistente_cambios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, creado_en TEXT DEFAULT (datetime('now','localtime')), usuario TEXT NOT NULL,
+    pedido TEXT DEFAULT '', origen TEXT NOT NULL DEFAULT 'texto', tipo TEXT NOT NULL, entidad_tipo TEXT NOT NULL, entidad_id INTEGER,
+    datos TEXT NOT NULL, antes TEXT NOT NULL, detalle TEXT NOT NULL, resumen TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'borrador', resuelto_por TEXT DEFAULT '', resuelto_en TEXT DEFAULT '')`);
   // Cuentas usadas por los asientos de pago (todas existen en el plan de Tango). 11111 lleva "afecta conversión" (moneda extranjera)
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_ars','11102','Cuenta contable de Fondo Fijo en pesos (pagos y rendiciones en efectivo)')`);
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_usd','11111','Cuenta contable de Fondo Fijo en moneda extranjera')`);

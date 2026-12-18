@@ -60,6 +60,14 @@ export const ESTADOS_CHEQUE = [
 ] as const;
 export type EstadoCheque = typeof ESTADOS_CHEQUE[number];
 
+// Cambios pedidos al asistente: nada se graba hasta que alguien confirma
+export const ESTADOS_CAMBIO_ASISTENTE = [
+  "borrador",
+  "confirmado",
+  "descartado",
+] as const;
+export type EstadoCambioAsistente = typeof ESTADOS_CAMBIO_ASISTENTE[number];
+
 export const ESTADOS_INVERSION = [
   "activa",
   "vencida",

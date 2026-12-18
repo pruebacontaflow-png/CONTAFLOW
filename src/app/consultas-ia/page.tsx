@@ -5,6 +5,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
 import { Play, Database, ChevronDown, AlertCircle } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { TarjetaCambio } from "@/components/TarjetaCambio";
 
 const TIPO_ICONS: Record<string, string> = {
   tabla:    "📊",
@@ -31,6 +32,12 @@ export default function ConsultasIAPage() {
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState<number | null>(null);
   const [results, setResults] = useState<Record<number, { rows: any[]; error?: string }>>({});
+
+  const [cambios, setCambios] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch("/api/asistente/cambios").then(r => (r.ok ? r.json() : [])).then(setCambios);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -62,6 +69,19 @@ export default function ConsultasIAPage() {
       </div>
 
       <div style={{ padding: "24px 28px", flex: 1, overflowY: "auto" }}>
+        {cambios.length > 0 && (
+          <div style={{ marginBottom: "24px" }}>
+            <div style={{ fontSize: "14px", fontWeight: 600, marginBottom: "10px" }}>Cambios pedidos al asistente</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "10px" }}>
+              {cambios.map(c => (
+                <div key={c.id}>
+                  <div style={{ fontSize: "11px", color: "#6b7280", marginBottom: "4px" }}>{c.creado_en} · pidió {c.usuario} por {c.origen}: <span title={c.pedido}>“{c.pedido.length > 140 ? c.pedido.slice(0, 140) + "…" : c.pedido}”</span></div>
+                  <TarjetaCambio cambio={c} onResuelto={n => setCambios(l => l.map(x => (x.id === n.id ? n : x)))} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {loading ? <div style={{ textAlign: "center", padding: "40px", color: "#6b7280" }}>Cargando...</div> : (
           <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             {consultas.map(c => {
