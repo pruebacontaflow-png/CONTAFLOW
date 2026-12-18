@@ -205,7 +205,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       `SELECT ra.*, rc.descripcion AS descripcion_config
        FROM retenciones_aplicadas ra
        LEFT JOIN retenciones_config rc ON rc.id = ra.config_id
-       WHERE ra.orden_pago_id = ? ORDER BY ra.id`,
+       WHERE ra.orden_pago_id = ? AND COALESCE(ra.anulada,0)=0 ORDER BY ra.id`,
       [op.id]
     );
 

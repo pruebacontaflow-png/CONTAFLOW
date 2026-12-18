@@ -29,7 +29,7 @@ const resultados = [];
 
 // 2. OPs pagadas sin conciliar
 {
-  const r = await c.execute("SELECT COUNT(*) as n, COALESCE(SUM(importe_neto),0) as t FROM ordenes_pago WHERE estado='pagada' AND (linea_extracto_id IS NULL OR linea_extracto_id=0) AND NOT (origen = 'rendicion' AND numero LIKE 'OPE %')");
+  const r = await c.execute("SELECT COUNT(*) as n, COALESCE(SUM(importe_neto),0) as t FROM ordenes_pago WHERE estado='pagada' AND (linea_extracto_id IS NULL OR linea_extracto_id=0) AND COALESCE(medio_pago,'')<>'efectivo' AND NOT (origen = 'rendicion' AND numero LIKE 'OPE %')");
   const n = Number(r.rows[0][0]);
   resultados.push(n === 0 ? verde('OPs pagadas conciliadas con extracto') : rojo(`${n} OPs pagadas sin conciliar con extracto`));
 }

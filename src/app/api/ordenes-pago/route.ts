@@ -3,14 +3,19 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { checkPeriodoCerrado } from "@/lib/periodos";
+import { registrarPago, validarMedioPago, puedeEditarOP } from "@/lib/ordenes-pago";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
-  if (!session || !["admin", "contador"].includes((session.user as any).role)) {
+  const puedeEditar = await puedeEditarOP(session);
+  if (!session || (!["admin", "contador"].includes((session.user as any).role) && !puedeEditar)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
   const rows = await db.all(
-    `SELECT op.*, COALESCE(p.razon_social, op.nombre_en_banco) AS razon_social, p.cuit, p.cbu
+    `SELECT op.*, COALESCE(p.razon_social, op.nombre_en_banco) AS razon_social, p.cuit, p.cbu,
+            (SELECT GROUP_CONCAT(COALESCE(f.punto_venta || '-', '') || f.numero, ' | ')
+               FROM ordenes_pago_items i JOIN facturas_recibidas f ON f.id = i.factura_id
+              WHERE i.orden_pago_id = op.id) AS facturas
      FROM ordenes_pago op
      LEFT JOIN proveedores p ON p.id = op.proveedor_id
      ORDER BY op.fecha DESC, op.id DESC`
@@ -36,6 +41,8 @@ export async function POST(req: NextRequest) {
     concepto = "",       // descripción para anticipos
     es_anticipo = false,
     estado = "borrador",
+    medio_pago = "transferencia",
+    caja_id,
   } = body;
 
   if (!proveedor_id || !fecha || !numero) {
@@ -43,6 +50,14 @@ export async function POST(req: NextRequest) {
   }
   if (!es_anticipo && (!Array.isArray(factura_ids) || factura_ids.length === 0)) {
     return NextResponse.json({ error: "Seleccioná al menos una factura o marcá como anticipo" }, { status: 400 });
+  }
+  if (!["borrador", "emitida", "pagada"].includes(estado) || !["transferencia", "efectivo"].includes(medio_pago)) {
+    return NextResponse.json({ error: "Estado o medio de pago inválido" }, { status: 400 });
+  }
+  const errMedio = await validarMedioPago(medio_pago, caja_id);
+  if (errMedio) return NextResponse.json({ error: errMedio }, { status: 400 });
+  if (await db.get(`SELECT 1 AS x FROM ordenes_pago WHERE numero=?`, [numero])) {
+    return NextResponse.json({ error: `Ya existe una orden con el número ${numero}` }, { status: 409 });
   }
 
   // Verificar período
@@ -72,13 +87,14 @@ export async function POST(req: NextRequest) {
   }
 
   const totalRet = (retenciones ?? []).reduce((s: number, r: any) => s + Number(r.importe), 0);
-  const importe_neto = importe_bruto - totalRet;
+  const importe_neto = +(importe_bruto - totalRet).toFixed(2);
 
   const r = await db.run(
-    `INSERT INTO ordenes_pago (proveedor_id,fecha,numero,importe_bruto,total_retenciones,importe_neto,cuenta_bancaria_id,estado,observaciones,concepto,es_anticipo)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-    [proveedor_id, fecha, numero, importe_bruto, totalRet, importe_neto,
-     cuenta_bancaria_id || null, estado, observaciones, concepto, es_anticipo ? 1 : 0]
+    `INSERT INTO ordenes_pago (proveedor_id,fecha,numero,importe_bruto,total_retenciones,importe_neto,cuenta_bancaria_id,estado,observaciones,concepto,es_anticipo,medio_pago,caja_id)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [proveedor_id, fecha, numero, +importe_bruto.toFixed(2), totalRet, importe_neto,
+     medio_pago === "efectivo" ? null : cuenta_bancaria_id || null, estado, observaciones, concepto, es_anticipo ? 1 : 0,
+     medio_pago, medio_pago === "efectivo" ? Number(caja_id) : null]
   );
   const ordenId = Number(r.lastInsertRowid);
 
@@ -100,42 +116,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Si estado=pagada → actualizar facturas
-  if (estado === "pagada" && itemsData.length > 0) {
-    await marcarFacturasPagadasParcial(itemsData, fecha, numero);
-  }
+  const pago = estado === "pagada" ? await registrarPago(ordenId) : null;
 
-  return NextResponse.json({ id: ordenId }, { status: 201 });
-}
-
-async function marcarFacturasPagadasParcial(
-  items: Array<{ factura_id: number; importe: number }>,
-  fecha: string,
-  numero: string
-) {
-  for (const item of items) {
-    const factura = await db.get(
-      `SELECT importe_total FROM facturas_recibidas WHERE id=?`,
-      [item.factura_id]
-    );
-    const total = Number(factura?.importe_total) || 0;
-
-    // Sumar todo lo pagado hasta ahora (incluyendo este pago)
-    const pagadoRow = await db.get(
-      `SELECT COALESCE(SUM(opi.importe),0) as pagado
-       FROM ordenes_pago_items opi
-       JOIN ordenes_pago op ON op.id=opi.orden_pago_id
-       WHERE opi.factura_id=? AND op.estado IN ('emitida','pagada')`,
-      [item.factura_id]
-    );
-    const pagado = Number(pagadoRow?.pagado) || 0;
-
-    if (pagado >= total - 0.01) {
-      await db.run(
-        `UPDATE facturas_recibidas SET estado='pagada', fecha_pago=?, numero_op=? WHERE id=?`,
-        [fecha, numero, item.factura_id]
-      );
-    }
-    // Si pagado < total: la factura permanece en pendiente_pago (pago parcial)
-  }
+  return NextResponse.json({ id: ordenId, asiento_id: pago?.asiento_id ?? null, asiento_aviso: pago?.aviso }, { status: 201 });
 }

@@ -30,7 +30,7 @@ export async function POST(_: NextRequest, { params }: { params: { id: string } 
 
   // Traer candidatos: órdenes de pago pagadas (para débitos) y facturas emitidas cobradas (para créditos)
   const ordenes = await db.all(
-    `SELECT id, fecha, importe_neto as importe FROM ordenes_pago WHERE estado='pagada'`
+    `SELECT id, fecha, importe_neto as importe FROM ordenes_pago WHERE estado='pagada' AND COALESCE(medio_pago,'')<>'efectivo'`
   );
   const facturas = await db.all(
     `SELECT id, fecha_emision as fecha, importe_total as importe FROM facturas_emitidas WHERE estado IN ('cobrada','pagada')`

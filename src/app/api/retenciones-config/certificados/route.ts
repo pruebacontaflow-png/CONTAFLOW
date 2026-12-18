@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     FROM retenciones_aplicadas ra
     JOIN ordenes_pago op ON op.id = ra.orden_pago_id
     JOIN proveedores p   ON p.id  = op.proveedor_id
-    WHERE op.estado IN ('emitida','pagada')
+    WHERE op.estado IN ('emitida','pagada') AND COALESCE(ra.anulada,0)=0
   `;
   const args: any[] = [];
 
@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
     `SELECT ra.id, ra.tipo, ra.certificado_numero, op.fecha
      FROM retenciones_aplicadas ra
      JOIN ordenes_pago op ON op.id = ra.orden_pago_id
-     WHERE ra.orden_pago_id=? AND (ra.certificado_numero IS NULL OR ra.certificado_numero='')`,
+     WHERE ra.orden_pago_id=? AND COALESCE(ra.anulada,0)=0 AND (ra.certificado_numero IS NULL OR ra.certificado_numero='')`,
     [orden_pago_id]
   );
 

@@ -34,7 +34,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     if (action === "update_permisos") {
       const permisos = Array.isArray(body.permisos) ? body.permisos : [];
-      const allowed = ["armar_lotes", "aprobar_lotes"];
+      const allowed = ["armar_lotes", "aprobar_lotes", "editar_anular_op"];
       const clean = permisos.filter((p: string) => allowed.includes(p));
       await db.run(`UPDATE usuarios SET permisos = ? WHERE id = ?`, [JSON.stringify(clean), params.id]);
       return NextResponse.json({ ok: true });

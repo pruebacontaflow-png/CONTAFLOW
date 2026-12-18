@@ -18,7 +18,9 @@ export async function GET(req: NextRequest) {
 
   const asientos = await db.all(
     `SELECT id, fecha, descripcion, tipo, estado, reversa_de, reversado_por, motivo_reverso, creado_por
-     FROM asientos WHERE referencia_tipo=? AND referencia_id=? ORDER BY id`, [tipo, id]);
+     FROM asientos WHERE referencia_tipo IN (?,?) AND referencia_id=? ORDER BY id`,
+    // La orden de una rendición muestra también el asiento del gasto
+    [tipo, tipo === "orden_pago" ? "rendicion" : tipo, id]);
   if (asientos.length === 0) return NextResponse.json([]);
   const lineas = await db.all(
     `SELECT al.asiento_id, al.debe, al.haber, al.descripcion, pc.codigo, pc.nombre AS cuenta

@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
        COALESCE(ra.nro_certificado, '')                  as nro_certificado,
        op.numero                                         as nro_op
      FROM retenciones_aplicadas ra
-     JOIN ordenes_pago op ON op.id = ra.orden_pago_id
+     JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
      LEFT JOIN retenciones_config rc ON rc.id = ra.config_id
      LEFT JOIN proveedores p ON p.id = op.proveedor_id
      WHERE ${fechaCond}

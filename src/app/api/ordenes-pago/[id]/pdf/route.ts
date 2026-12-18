@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { generarPdfOP } from "@/lib/pdf/op";
 import { generarPdfRetencion } from "@/lib/pdf/retencion";
+import { sellarAnulada } from "@/lib/pdf/sello";
 import type { EmpresaInfo } from "@/lib/pdf/base";
 
 async function param(clave: string, def: string): Promise<string> {
@@ -60,8 +61,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     `SELECT ra.*, rc.descripcion AS descripcion_config
      FROM retenciones_aplicadas ra
      LEFT JOIN retenciones_config rc ON rc.id = ra.config_id
-     WHERE ra.orden_pago_id = ? ORDER BY ra.id`,
-    [op.id]
+     WHERE ra.orden_pago_id = ? AND (COALESCE(ra.anulada,0)=0 OR ?='anulada') ORDER BY ra.id`,
+    [op.id, op.estado]
   );
 
   // Deducir condicion IVA desde los comprobantes si no está en el proveedor
@@ -74,6 +75,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       : tipos.length ? "Sin datos (según comprobantes, a confirmar)"
       : null;
   }
+
+  if (op.medio_pago === "efectivo") op.banco_nombre = "Efectivo (fondo fijo)";
 
   // Enriquecer retenciones con descripcion del config
   for (const r of rets) {
@@ -107,6 +110,11 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   } else {
     pdfBytes = await generarPdfOP(op, items, rets, empresa);
     fileName = `${nombreBase}.pdf`;
+  }
+
+  if (op.estado === "anulada") {
+    pdfBytes = await sellarAnulada(pdfBytes, `Anulada el ${String(op.anulada_en).slice(0, 10).split("-").reverse().join("/")} por ${op.anulada_por}. Motivo: ${op.motivo_anulacion}`);
+    fileName = `ANULADA ${fileName}`;
   }
 
   const inline = req.nextUrl.searchParams.get("descargar") ? "attachment" : "inline";

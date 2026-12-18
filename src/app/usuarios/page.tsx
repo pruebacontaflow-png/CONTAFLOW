@@ -182,7 +182,7 @@ export default function UsuariosPage() {
                             ? <span style={{ fontSize: "11px", color: "#6b7280" }}>Solo lectura</span>
                             : uPermisos.map(p => (
                               <span key={p} style={{ background: "#e8f0fa", color: "#185fa5", padding: "1px 7px", borderRadius: "8px", fontSize: "10px", fontWeight: "600" }}>
-                                {p === "armar_lotes" ? "Armar" : p === "aprobar_lotes" ? "Aprobar" : p}
+                                {p === "armar_lotes" ? "Armar" : p === "aprobar_lotes" ? "Aprobar" : p === "editar_anular_op" ? "Editar/anular OP" : p}
                               </span>
                             ))
                           }
@@ -292,7 +292,7 @@ export default function UsuariosPage() {
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setPermisosModal(null)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
           <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "28px", width: "380px" }}>
-            <div style={{ fontSize: "16px", fontWeight: "700", marginBottom: "4px" }}>Permisos de lotes</div>
+            <div style={{ fontSize: "16px", fontWeight: "700", marginBottom: "4px" }}>Permisos</div>
             <div style={{ fontSize: "13px", color: "#6b7280", marginBottom: "20px" }}>
               Usuario: <strong>{permisosModal.username}</strong>
             </div>
@@ -300,6 +300,7 @@ export default function UsuariosPage() {
               {[
                 { key: "armar_lotes", label: "Armar lotes", desc: "Puede crear lotes y enviarlos a aprobar" },
                 { key: "aprobar_lotes", label: "Aprobar lotes", desc: "Puede aprobar y ejecutar lotes de pago" },
+                { key: "editar_anular_op", label: "Editar/anular OP", desc: "Puede modificar y anular órdenes de pago (se pide el motivo)" },
               ].map(({ key, label, desc }) => (
                 <label key={key} style={{ display: "flex", alignItems: "flex-start", gap: "10px", cursor: "pointer" }}>
                   <input

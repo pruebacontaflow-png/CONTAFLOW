@@ -170,7 +170,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
             const acRow: any = await db.get(
               `SELECT COALESCE(SUM(ra.base_calculo), 0) AS acum
                FROM retenciones_aplicadas ra
-               JOIN ordenes_pago op ON op.id = ra.orden_pago_id
+               JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
                WHERE ra.config_id = ? AND op.proveedor_id = ?
                  AND substr(op.fecha, 1, 7) = ?
                  AND op.estado IN ('emitida','pagada')`,
@@ -189,7 +189,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
               const yaRetenidoRow: any = await db.get(
                 `SELECT COALESCE(SUM(ra.importe), 0) AS ya
                  FROM retenciones_aplicadas ra
-                 JOIN ordenes_pago op ON op.id = ra.orden_pago_id
+                 JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
                  WHERE ra.config_id = ? AND op.proveedor_id = ?
                    AND substr(op.fecha, 1, 7) = ?
                    AND op.estado IN ('emitida','pagada')`,

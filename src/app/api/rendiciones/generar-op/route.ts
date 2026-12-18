@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { asientoRendicion } from "@/lib/asientos-auto";
+import { registrarPago, validarMedioPago } from "@/lib/ordenes-pago";
+import { checkPeriodoCerrado } from "@/lib/periodos";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -9,7 +12,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
 
-  const { clave, medio_pago } = await req.json();
+  const { clave, medio_pago, caja_id } = await req.json();
   if (!clave) return NextResponse.json({ error: "Falta clave de rendición" }, { status: 400 });
 
   // Traer todos los items de esta rendición
@@ -32,6 +35,12 @@ export async function POST(req: NextRequest) {
   const year = new Date(fecha).getFullYear() || new Date().getFullYear();
   const esEfectivo = (medio_pago || items[0].medio_pago) === "efectivo";
 
+  const medio = esEfectivo ? "efectivo" : "transferencia";
+  const errMedio = await validarMedioPago(medio, caja_id);
+  if (errMedio) return NextResponse.json({ error: errMedio }, { status: 400 });
+  const cerrado = await checkPeriodoCerrado(fecha);
+  if (cerrado) return NextResponse.json({ error: cerrado }, { status: 422 });
+
   // Calcular próximo número: OPE YYYY-NNNN o OP YYYY-NNNN
   const prefix = esEfectivo ? `OPE ${year}-` : `OP ${year}-`;
   const existing: any[] = await db.all(
@@ -49,8 +58,8 @@ export async function POST(req: NextRequest) {
     // se guarda 0 = "sin proveedor"; el nombre del empleado queda en nombre_en_banco.
     `INSERT INTO ordenes_pago
        (proveedor_id, numero, fecha, nombre_en_banco, importe_bruto, total_retenciones, importe_neto,
-        estado, concepto, origen)
-     VALUES (0, ?, ?, ?, ?, 0, ?, 'pagada', ?, 'rendicion')`,
+        estado, concepto, origen, medio_pago, caja_id)
+     VALUES (0, ?, ?, ?, ?, 0, ?, 'pagada', ?, 'rendicion', ?, ?)`,
     [
       numero,
       fecha,
@@ -58,6 +67,8 @@ export async function POST(req: NextRequest) {
       total,
       total,
       `Rendición de gastos — ${empleado}`,
+      medio,
+      esEfectivo ? Number(caja_id) : null,
     ]
   );
   const opId = Number(result.lastInsertRowid);
@@ -68,5 +79,9 @@ export async function POST(req: NextRequest) {
     [opId, clave]
   );
 
-  return NextResponse.json({ op_id: opId, numero }, { status: 201 });
+  // Asiento del gasto y del pago (con salida de caja si fue en efectivo)
+  const gasto = await asientoRendicion(opId);
+  const pago = await registrarPago(opId);
+
+  return NextResponse.json({ op_id: opId, numero, asiento_aviso: gasto.motivo || pago.aviso }, { status: 201 });
 }

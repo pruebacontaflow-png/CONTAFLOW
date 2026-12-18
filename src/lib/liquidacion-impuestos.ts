@@ -152,7 +152,7 @@ export async function liquidarSICORE(periodo: string): Promise<Liquidacion> {
             op.numero AS op_numero, op.fecha AS op_fecha, op.estado AS op_estado,
             COALESCE(p.razon_social, op.nombre_en_banco) AS proveedor, COALESCE(p.cuit, op.cuit_proveedor) AS cuit
      FROM retenciones_aplicadas ra
-     JOIN ordenes_pago op ON op.id = ra.orden_pago_id
+     JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
      LEFT JOIN proveedores p ON p.id = op.proveedor_id
      WHERE ra.tipo IN ('ganancias','ganancias_sicore')
        AND substr(op.fecha, 1, 7) = ? AND op.estado IN ('emitida','pagada')

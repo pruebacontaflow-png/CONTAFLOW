@@ -49,7 +49,7 @@ export async function GET() {
   try {
     const sinConciliar: any = await db.get(
       `SELECT COUNT(*) as n, COALESCE(SUM(importe_neto),0) as total
-       FROM ordenes_pago WHERE estado='pagada' AND (linea_extracto_id IS NULL OR linea_extracto_id=0)
+       FROM ordenes_pago WHERE estado='pagada' AND (linea_extracto_id IS NULL OR linea_extracto_id=0) AND COALESCE(medio_pago,'')<>'efectivo'
          AND NOT (origen = 'rendicion' AND numero LIKE 'OPE %')`  // las OPE son pagos en efectivo: no pasan por el banco
     );
     const n = Number(sinConciliar?.n || 0);
@@ -103,7 +103,7 @@ export async function GET() {
     const retMes: any = await db.get(
       `SELECT COUNT(*) as n, COALESCE(SUM(importe),0) as total
        FROM retenciones_aplicadas ra
-       JOIN ordenes_pago op ON op.id=ra.orden_pago_id
+       JOIN ordenes_pago op ON op.id=ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
        WHERE strftime('%Y-%m', op.fecha)=?`,
       [mesActual]
     );

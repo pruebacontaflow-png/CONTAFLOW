@@ -64,17 +64,29 @@ export default function RendicionesPage() {
     });
   };
 
-  const generarOp = async (g: any) => {
-    if (!confirm(`Generar ${g.medio_pago === "efectivo" ? "OPE (efectivo)" : "OP (transferencia)"} para la rendición de ${g.empleado}?`)) return;
+  const [cajaModal, setCajaModal] = useState<any>(null);
+  const [cajas, setCajas] = useState<any[]>([]);
+  const [cajaId, setCajaId] = useState("");
+
+  const generarOp = async (g: any, caja?: string) => {
+    // En efectivo hay que elegir de qué caja sale la plata
+    if (g.medio_pago === "efectivo" && !caja) {
+      const r = await fetch("/api/fondo-fijo/cajas");
+      if (r.ok) setCajas((await r.json()).filter((c: any) => (c.moneda || "ARS") === "ARS"));
+      setCajaId(""); setCajaModal(g);
+      return;
+    }
+    if (g.medio_pago !== "efectivo" && !confirm(`Generar OP (transferencia) para la rendición de ${g.empleado}?`)) return;
+    setCajaModal(null);
     setGenerando(g.clave); setError("");
     const res = await fetch("/api/rendiciones/generar-op", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clave: g.clave, medio_pago: g.medio_pago }),
+      body: JSON.stringify({ clave: g.clave, medio_pago: g.medio_pago, caja_id: caja || null }),
     });
     if (res.ok) {
       const j = await res.json();
-      alert(`${j.numero} generada correctamente`);
+      alert(`${j.numero} generada correctamente${j.asiento_aviso ? `. Sin asiento: ${j.asiento_aviso}` : ""}`);
       cargar();
     } else {
       const j = await res.json();
@@ -211,7 +223,7 @@ export default function RendicionesPage() {
                           >
                             {g.op_numero} <ExternalLink size={10} />
                           </a>
-                          <VerAsiento tipo="rendicion" id={Number(g.op_rendicion_id)} compacto />
+                          <VerAsiento tipo="orden_pago" id={Number(g.op_rendicion_id)} compacto />
                           </div>
                         ) : sinOpYAprobado && isAdmin ? (
                           <button
@@ -277,6 +289,22 @@ export default function RendicionesPage() {
           )}
         </div>
       </div>
+      {cajaModal && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.5)" }}>
+          <div style={{ background: "white", borderRadius: "14px", padding: "24px", width: "420px" }}>
+            <div style={{ fontSize: "15px", fontWeight: 700, marginBottom: "10px" }}>OPE en efectivo — {cajaModal.empleado}</div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 500, marginBottom: "5px" }}>Caja de fondo fijo *</label>
+            <select value={cajaId} onChange={e => setCajaId(e.target.value)}>
+              <option value="">— Elegir caja —</option>
+              {cajas.map((c: any) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+            </select>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
+              <button onClick={() => setCajaModal(null)} style={{ background: "white", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "8px 16px", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
+              <button onClick={() => generarOp(cajaModal, cajaId)} disabled={!cajaId} style={{ background: "#854F0B", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", opacity: cajaId ? 1 : 0.5 }}>Generar OPE</button>
+            </div>
+          </div>
+        </div>
+      )}
     </AppLayout>
   );
 }

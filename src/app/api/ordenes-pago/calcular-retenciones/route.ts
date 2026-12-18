@@ -25,6 +25,8 @@ export async function GET(req: NextRequest) {
   const proveedorId   = Number(searchParams.get("proveedor_id") || "0");
   const facturaIdsRaw = searchParams.get("factura_ids") || "";
   const fecha         = searchParams.get("fecha") || new Date().toISOString().split("T")[0];
+  // Al editar una OP, su propia retención no cuenta como "ya retenido" en el mes
+  const excluirOp     = Number(searchParams.get("excluir_op") || "0");
 
   if (!proveedorId) {
     return NextResponse.json({ error: "proveedor_id requerido" }, { status: 400 });
@@ -75,12 +77,13 @@ export async function GET(req: NextRequest) {
       const row = await db.get(
         `SELECT COALESCE(SUM(ra.base_calculo), 0) as acumulado
          FROM retenciones_aplicadas ra
-         JOIN ordenes_pago op ON op.id = ra.orden_pago_id
+         JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
          WHERE ra.config_id = ?
            AND op.proveedor_id = ?
+           AND op.id <> ?
            AND op.estado IN ('emitida','pagada')
            AND strftime('%Y-%m', op.fecha) = ?`,
-        [rc.id, proveedorId, periodoFiltro]
+        [rc.id, proveedorId, excluirOp, periodoFiltro]
       );
       const acumuladoMes = Number(row?.acumulado) || 0;
       const baseAcumulada = acumuladoMes + baseTotal;

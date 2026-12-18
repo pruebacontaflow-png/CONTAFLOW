@@ -38,6 +38,7 @@ export async function GET(req: NextRequest) {
              NULL AS caja_id, 'rendicion' AS fuente, op.numero AS op_numero
       FROM ordenes_pago op
       WHERE op.origen = 'rendicion' AND op.numero LIKE 'OPE %' AND op.estado = 'pagada'
+        AND NOT EXISTS (SELECT 1 FROM fondo_fijo_movimientos fm WHERE fm.op_id = op.id)
     `;
     const paramsOpe: (string | number)[] = [];
     if (moneda && moneda !== "ARS") {

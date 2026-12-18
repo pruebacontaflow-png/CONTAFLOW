@@ -318,3 +318,25 @@ export async function asientoPago(
     ? { id }
     : { id: null, motivo: "No se generó: período cerrado o asiento no balanceado (bruto ≠ neto + retenciones)" };
 }
+
+/**
+ * Asiento del gasto de una rendición: Debe gastos (cuenta genérica, a reclasificar por contaduría) / Haber proveedores.
+ * El pago de la orden (asientoPago) cancela ese pasivo contra banco o fondo fijo.
+ */
+export async function asientoRendicion(opId: number): Promise<{ id: number | null; motivo?: string }> {
+  const existente = await db.get(
+    `SELECT a.id FROM asientos a WHERE a.referencia_id=? AND a.referencia_tipo='rendicion' AND ${sqlVigente()}`, [opId]);
+  if (existente) return { id: Number(existente.id) };
+  const op = await db.get(`SELECT fecha, numero, importe_bruto, nombre_en_banco FROM ordenes_pago WHERE id=?`, [opId]);
+  if (!op) return { id: null, motivo: "La orden de pago no existe" };
+  const [cGasto, cProv] = await Promise.all([getCuentaId("cuenta_gastos_default"), getCuentaId("cuenta_proveedores")]);
+  if (!cGasto || !cProv) return { id: null, motivo: "Falta la cuenta de gastos o de proveedores en parámetros" };
+  const total = +Number(op.importe_bruto).toFixed(2);
+  const id = await insertarAsiento(
+    String(op.fecha), `Rendición de gastos ${op.nombre_en_banco || ""} (${op.numero})`, "automatico_rendicion", opId, "rendicion",
+    [
+      { cuenta_id: cGasto, descripcion: "Gastos rendidos", debe: total, haber: 0 },
+      { cuenta_id: cProv, descripcion: "Rendición a pagar", debe: 0, haber: total },
+    ], "borrador");
+  return id ? { id } : { id: null, motivo: "No se generó: período cerrado" };
+}
