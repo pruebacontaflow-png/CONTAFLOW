@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
+import { VerAcuerdo } from '@/components/VerAcuerdo';
 import { useSession } from "next-auth/react";
 import { Plus, Search, Edit2, Trash2, ChevronRight, X, Paperclip } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -44,11 +45,16 @@ export default function ClientesPage() {
     setSaving(false);
   };
 
+  const [acuerdos, setAcuerdos] = useState<any[]>([]);
+
   const openDetail = async (c: any) => {
     setSelectedCliente(c);
     const res = await fetch(`/api/clientes/${c.id}`);
     const data = await res.json();
     setDetailFacturas(data.facturas || []);
+    setAcuerdos([]);
+    const ac = await fetch(`/api/acuerdos-comerciales?cliente_id=${c.id}`);
+    if (ac.ok) setAcuerdos(await ac.json());
   };
 
   return (
@@ -82,9 +88,9 @@ export default function ClientesPage() {
               ) : clientes.length === 0 ? (
                 <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: '#9ca3af' }}>Sin clientes</td></tr>
               ) : clientes.map(c => (
-                <tr key={c.id}>
-                  <td>
-                    <button onClick={() => openDetail(c)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#185fa5', fontWeight: '600', fontSize: '13px', fontFamily: 'inherit', padding: 0 }}>
+                <tr key={c.id} style={{ background: c.deuda_total > 0 ? '#fdf1ee' : '#eef8f4' }}>
+                  <td style={{ borderLeft: `4px solid ${c.deuda_total > 0 ? '#993C1D' : '#0F6E56'}` }}>
+                    <button onClick={() => openDetail(c)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: c.deuda_total > 0 ? '#993C1D' : '#0F6E56', fontWeight: '600', fontSize: '13px', fontFamily: 'inherit', padding: 0 }}>
                       {c.razon_social}
                     </button>
                     {c.email && <div style={{ fontSize: '11px', color: '#9ca3af' }}>{c.email}</div>}
@@ -92,8 +98,8 @@ export default function ClientesPage() {
                   <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{c.cuit}</td>
                   <td>{c.categoria || '—'}</td>
                   <td style={{ fontSize: '12px' }}>{c.condicion_iva}</td>
-                  <td style={{ textAlign: 'right', fontWeight: '600', color: c.deuda_total > 0 ? '#0F6E56' : '#9ca3af' }}>
-                    {c.deuda_total > 0 ? formatCurrency(c.deuda_total) : '—'}
+                  <td style={{ textAlign: 'right', fontWeight: '600', color: c.deuda_total > 0 ? '#993C1D' : '#0F6E56' }}>
+                    {c.deuda_total > 0 ? formatCurrency(c.deuda_total) : 'Al día'}
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
@@ -207,6 +213,23 @@ export default function ClientesPage() {
                     ))}
                   </tbody>
                 </table>
+              )}
+
+              <div style={{ fontSize: '13px', fontWeight: '600', marginBottom: '10px', color: '#374151' }}>Acuerdos comerciales ({acuerdos.length})</div>
+              {acuerdos.length === 0 ? (
+                <div style={{ color: '#9ca3af', fontSize: '13px', marginBottom: '24px' }}>Sin acuerdos asociados a este cliente</div>
+              ) : (
+                <div style={{ marginBottom: '24px' }}>
+                  {acuerdos.map((a: any) => (
+                    <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', alignItems: 'center', padding: '8px 0', borderBottom: '0.5px solid rgba(0,0,0,0.08)' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: '13px', fontWeight: 500 }}>{a.campania || a.descripcion}</div>
+                        <div style={{ fontSize: '11px', color: '#9ca3af' }}>{[a.fecha_inicio_iso && formatDate(a.fecha_inicio_iso), a.importe_mensual && `${formatCurrency(a.importe_mensual)} por mes`, a.estado].filter(Boolean).join(' · ')}</div>
+                      </div>
+                      <VerAcuerdo id={Number(a.id)} />
+                    </div>
+                  ))}
+                </div>
               )}
 
               {/* Documentos adjuntos */}

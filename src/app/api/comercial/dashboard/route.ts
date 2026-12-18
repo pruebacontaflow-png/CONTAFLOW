@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
       FROM comisiones WHERE substr(periodo,1,4) = ?`, [anio]);
 
     const topAcuerdos = await db.all(`
-      SELECT COALESCE(a.campania, a.descripcion) AS descripcion, a.importe_mensual, a.moneda, a.estado,
+      SELECT a.id, COALESCE(a.campania, a.descripcion) AS descripcion, a.importe_mensual, a.moneda, a.estado,
              COALESCE(c.razon_social, a.cliente_original) AS cliente_nombre, a.responsable
       FROM acuerdos_comerciales a LEFT JOIN clientes c ON a.cliente_id = c.id
       WHERE COALESCE(substr(a.fecha_inicio_iso,1,4), ?) <= ? AND (COALESCE(a.fecha_fin_iso,'') = '' OR substr(a.fecha_fin_iso,1,4) >= ?)

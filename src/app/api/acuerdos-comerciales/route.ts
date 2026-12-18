@@ -16,6 +16,10 @@ export async function GET(req: NextRequest) {
                WHERE (a.descripcion LIKE ? OR a.responsable LIKE ? OR COALESCE(c.razon_social,'') LIKE ?)`;
     const args: any[] = [q, q, q];
     if (estado) { sql += ` AND a.estado = ?`; args.push(estado); }
+    for (const campo of ["id", "cliente_id"]) {
+      const v = searchParams.get(campo);
+      if (v) { sql += ` AND a.${campo} = ?`; args.push(Number(v)); }
+    }
     sql += ` ORDER BY COALESCE(a.fecha_inicio_iso, a.created_at) DESC`;
     const rows: any[] = await db.all(sql, args);
     // Desglose mensual (proyectado / real / gastos) de la planilla de comisiones y facturación real del cliente

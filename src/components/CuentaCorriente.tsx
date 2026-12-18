@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Users, X, Plus, Eye, EyeOff, List } from "lu
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { AppLayout } from "@/components/AppLayout";
 import { VerAsiento } from "@/components/VerAsiento";
+import { Gestiones } from "@/components/Gestiones";
 
 const TRAMOS = [
   { key: "corriente",   label: "Corriente",  color: "#0F6E56", bg: "#e6f4f0" },
@@ -40,6 +41,7 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
   const [doc, setDoc] = useState<{ id: number; numero: string } | null>(null);
   const [loteModal, setLoteModal] = useState<{ factura: any; lote: any } | null>(null);
   const [fechaPago, setFechaPago] = useState("");
+  const [gestion, setGestion] = useState<any>(null);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
 
   const cargar = async () => {
@@ -100,6 +102,9 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
         </button>
       ))}
       {!f.abierta && f.cancelaciones.length === 0 && <span style={{ fontSize: "11px", color: "#6b7280" }}>Sin {t.doc} registrad{esCliente ? "o" : "a"}</span>}
+      {esCliente && f.abierta && (
+        <button onClick={() => setGestion(f)} style={{ ...btn, background: "#fef3e2", color: "#854F0B" }} title="Gestiones de cobranza">Gestiones</button>
+      )}
       {f.abierta && f.lote && <span style={{ fontSize: "11px", color: "#854F0B", fontWeight: 600 }}>En {f.lote}</span>}
       {f.abierta && !f.lote && puedeArmar && f.saldo > 0 && f.estado === "pendiente_pago" && f.nota !== "NO PAGAR" && f.moneda === "ARS" && (
         <button onClick={() => pedirLote(f)} style={{ ...btn, background: ROJO.texto, color: "white" }} title="Agregar al lote de pago"><Plus size={11} /> Lote</button>
@@ -132,7 +137,7 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
                   ? f.saldo < 0 ? "Nota de crédito a favor" : f.dias > 0 ? `Vencida ${f.dias} días` : "Pendiente"
                   : f.estado === "nc_aplicada" ? "Aplicada" : `${t.cancelado}${f.fecha_cancelacion ? ` ${formatDate(f.fecha_cancelacion)}` : ""}`}
                 {f.credito > 0 && <div style={{ color: "#854F0B" }}>Crédito interno {formatCurrency(f.credito)}</div>}
-                {f.abierta && f.nota && !["No Pagado", "pendiente_pago", "cobro_pendiente"].includes(f.nota) && <div style={{ color: "#854F0B" }}>{f.nota}</div>}
+                {f.abierta && f.nota && !["No Pagado", "pendiente_pago", "cobro_pendiente", "No cobrado", "Cobrado"].includes(f.nota) && <div style={{ color: "#854F0B" }}>{f.nota}</div>}
               </td>
               <td>{acciones(f)}</td>
             </tr>
@@ -268,6 +273,8 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
           </div>
         </div>
       )}
+
+      {gestion && <Gestiones factura={gestion} titulo={nro(gestion)} admin={role === "admin"} onClose={() => setGestion(null)} />}
 
       {loteModal && (
         <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.5)" }}>

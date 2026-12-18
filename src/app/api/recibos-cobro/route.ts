@@ -14,7 +14,8 @@ export async function GET(req: NextRequest) {
 
   let sql = `
     SELECT rc.*, c.razon_social as cliente_nombre, c.cuit as cliente_cuit,
-           COUNT(ri.id) as cant_facturas
+           COUNT(ri.id) as cant_facturas,
+           (SELECT GROUP_CONCAT(fe.numero, ', ') FROM recibos_cobro_items x JOIN facturas_emitidas fe ON fe.id = x.factura_id WHERE x.recibo_id = rc.id) as facturas_canceladas
     FROM recibos_cobro rc
     JOIN clientes c ON c.id = rc.cliente_id
     LEFT JOIN recibos_cobro_items ri ON ri.recibo_id = rc.id

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AppLayout } from "@/components/AppLayout";
-import { Plus, X, FileText, Trash2, ChevronDown, ChevronRight, AlertTriangle } from "lucide-react";
+import { Plus, X, FileText, Trash2 } from "lucide-react";
 import { VerAsiento } from "@/components/VerAsiento";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
@@ -27,8 +27,6 @@ export default function RecibosPage() {
   const [showForm, setShowForm]     = useState(false);
   const [saving, setSaving]         = useState(false);
   const [error, setError]           = useState("");
-  const [expanded, setExpanded]     = useState<Set<number>>(new Set());
-  const [detalles, setDetalles]     = useState<Record<number, any>>({});
 
   // Formulario
   const [clienteId, setClienteId]   = useState("");
@@ -109,14 +107,6 @@ export default function RecibosPage() {
     fetchRecibos();
   };
 
-  const toggleExpand = async (id: number) => {
-    setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-    if (!detalles[id]) {
-      const res = await fetch(`/api/recibos-cobro/${id}`);
-      if (res.ok) { const d = await res.json(); setDetalles(prev => ({ ...prev, [id]: d })); }
-    }
-  };
-
   const inputSt: React.CSSProperties = { width: "100%", border: "1px solid #d1d5db", borderRadius: "8px", padding: "8px 12px", fontSize: "13px", outline: "none" };
   const selectSt: React.CSSProperties = { ...inputSt };
   const labelSt: React.CSSProperties = { fontSize: "12px", fontWeight: "600", color: "#374151", marginBottom: "4px", display: "block" };
@@ -148,70 +138,33 @@ export default function RecibosPage() {
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ background: "#f9fafb" }}>
-                  {["", "Nº Recibo", "Fecha", "Cliente", "Importe", "Medio", "Facturas", ""].map((h, i) => (
+                  {["Nº Recibo", "FC cancelada", "Fecha", "Cliente", "Importe", "Medio", "Facturas", ""].map((h, i) => (
                     <th key={i} style={{ padding: "10px 14px", textAlign: "left", fontSize: "11px", fontWeight: "600", color: "#6b7280", letterSpacing: "0.05em", textTransform: "uppercase", borderBottom: "0.5px solid rgba(0,0,0,0.08)" }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {recibos.map((r: any) => (
-                  <>
-                    <tr key={r.id} style={{ borderBottom: "0.5px solid rgba(0,0,0,0.06)", cursor: "pointer" }} onClick={() => toggleExpand(r.id)}>
-                      <td style={{ padding: "12px 14px", width: "32px" }}>
-                        {expanded.has(r.id) ? <ChevronDown size={14} color="#6b7280" /> : <ChevronRight size={14} color="#6b7280" />}
-                      </td>
-                      <td style={{ padding: "12px 14px", fontWeight: "600", fontFamily: "monospace", fontSize: "13px" }}>{r.numero}</td>
-                      <td style={{ padding: "12px 14px", fontSize: "13px" }}>{formatDate(r.fecha)}</td>
-                      <td style={{ padding: "12px 14px", fontSize: "13px" }}>{r.cliente_nombre}</td>
-                      <td style={{ padding: "12px 14px", fontSize: "13px", fontWeight: "600", color: "#0F6E56" }}>{formatCurrency(r.importe)}</td>
-                      <td style={{ padding: "12px 14px", fontSize: "12px", color: "#6b7280", textTransform: "capitalize" }}>{r.medio_cobro}</td>
-                      <td style={{ padding: "12px 14px", fontSize: "13px" }}>{r.cant_facturas} factura{r.cant_facturas !== 1 ? "s" : ""}</td>
-                      <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
-                        <a href={`/api/recibos-cobro/${r.id}/pdf`} target="_blank" rel="noopener noreferrer" title="Recibo (PDF)"
-                          onClick={e => e.stopPropagation()}
-                          style={{ color: "#185fa5", marginRight: "10px", display: "inline-flex", verticalAlign: "middle" }}>
-                          <FileText size={14} />
-                        </a>
-                        <span style={{ marginRight: "10px" }}><VerAsiento tipo="recibo_cobro" id={Number(r.id)} compacto /></span>
-                        {isAdmin && (
-                          <button onClick={e => { e.stopPropagation(); handleDelete(r.id); }}
-                            style={{ background: "none", border: "none", cursor: "pointer", color: "#993C1D" }}>
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                    {expanded.has(r.id) && detalles[r.id] && (
-                      <tr key={`det-${r.id}`}>
-                        <td colSpan={8} style={{ background: "#f9fafb", padding: "12px 28px 16px" }}>
-                          <div style={{ fontSize: "12px", color: "#6b7280", marginBottom: "8px" }}>Facturas imputadas</div>
-                          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                            <thead>
-                              <tr>
-                                {["Tipo", "Número", "Fecha", "Total factura", "Imputado"].map(h => (
-                                  <th key={h} style={{ textAlign: "left", fontSize: "11px", fontWeight: "600", color: "#9ca3af", padding: "4px 8px" }}>{h}</th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {(detalles[r.id].items || []).map((item: any) => (
-                                <tr key={item.id}>
-                                  <td style={{ padding: "4px 8px", fontSize: "12px" }}>{item.tipo_comprobante}</td>
-                                  <td style={{ padding: "4px 8px", fontSize: "12px", fontFamily: "monospace" }}>{item.factura_numero}</td>
-                                  <td style={{ padding: "4px 8px", fontSize: "12px" }}>{formatDate(item.fecha_emision)}</td>
-                                  <td style={{ padding: "4px 8px", fontSize: "12px" }}>{formatCurrency(item.factura_total)}</td>
-                                  <td style={{ padding: "4px 8px", fontSize: "12px", fontWeight: "600" }}>{formatCurrency(item.importe)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          {detalles[r.id].concepto && (
-                            <div style={{ marginTop: "8px", fontSize: "12px", color: "#6b7280" }}>Concepto: {detalles[r.id].concepto}</div>
-                          )}
-                        </td>
-                      </tr>
-                    )}
-                  </>
+                  <tr key={r.id} style={{ borderBottom: "0.5px solid rgba(0,0,0,0.06)" }}>
+                    <td style={{ ...td, fontWeight: 600, fontFamily: "monospace" }}>{r.numero}</td>
+                    <td style={{ ...td, fontFamily: "monospace", fontSize: "12px" }}>{r.facturas_canceladas || "—"}</td>
+                    <td style={td}>{formatDate(r.fecha)}</td>
+                    <td style={td}>{r.cliente_nombre}{r.concepto && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{r.concepto}</div>}</td>
+                    <td style={{ ...td, fontWeight: 600, color: "#0F6E56" }}>{formatCurrency(r.importe)}</td>
+                    <td style={{ ...td, fontSize: "12px", color: "#6b7280", textTransform: "capitalize" }}>{r.medio_cobro}</td>
+                    <td style={td}>{r.cant_facturas} factura{r.cant_facturas !== 1 ? "s" : ""}</td>
+                    <td style={{ ...td, whiteSpace: "nowrap", textAlign: "right" }}>
+                      <a href={`/api/recibos-cobro/${r.id}/pdf`} target="_blank" rel="noopener noreferrer" style={{ ...accion, background: "#e8f0fa", color: "#185fa5", textDecoration: "none" }}>
+                        <FileText size={12} /> Ver recibo
+                      </a>
+                      <VerAsiento tipo="recibo_cobro" id={Number(r.id)} />
+                      {isAdmin && (
+                        <button onClick={() => handleDelete(r.id)} style={{ ...accion, background: "#f9ece7", color: "#993C1D" }}>
+                          <Trash2 size={12} /> Eliminar
+                        </button>
+                      )}
+                    </td>
+                  </tr>
                 ))}
               </tbody>
             </table>
@@ -318,3 +271,6 @@ export default function RecibosPage() {
     </AppLayout>
   );
 }
+
+const td: React.CSSProperties = { padding: "12px 14px", fontSize: "13px" };
+const accion: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "4px", border: "none", borderRadius: "6px", padding: "4px 9px", marginLeft: "5px", cursor: "pointer", fontSize: "11px", fontWeight: 600, fontFamily: "inherit" };

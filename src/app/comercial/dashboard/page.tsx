@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
+import { VerAcuerdo } from "@/components/VerAcuerdo";
 import { formatCurrency } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
@@ -270,7 +271,7 @@ export default function ComercialDashboardPage() {
 
           {/* TOP acuerdos */}
           <div style={{ background: NAV2, borderRadius: "14px", padding: "18px", border: `0.5px solid ${NAV3}` }}>
-            <div style={{ fontSize: "11px", letterSpacing: "1.5px", color: MUTED, textTransform: "uppercase", marginBottom: "12px" }}>TOP Acuerdos activos</div>
+            <div style={{ fontSize: "11px", letterSpacing: "1.5px", color: MUTED, textTransform: "uppercase", marginBottom: "12px" }}>TOP Acuerdos activos · <a href="/comercial/acuerdos" style={{ color: AMBER }}>ver todos</a></div>
             {topAcuerdos.length === 0 ? (
               <div style={{ fontSize: "12px", color: MUTED }}>Sin datos</div>
             ) : (
@@ -281,6 +282,7 @@ export default function ComercialDashboardPage() {
                     <th style={{ textAlign: "left", padding: "6px 8px", color: MUTED, fontWeight: "600", fontSize: "10px" }}>Cliente</th>
                     <th style={{ textAlign: "right", padding: "6px 8px", color: MUTED, fontWeight: "600", fontSize: "10px" }}>Mensual</th>
                     <th style={{ textAlign: "left", padding: "6px 8px", color: MUTED, fontWeight: "600", fontSize: "10px" }}>Responsable</th>
+                    <th />
                   </tr>
                 </thead>
                 <tbody>
@@ -290,6 +292,7 @@ export default function ComercialDashboardPage() {
                       <td style={{ padding: "7px 8px", color: MUTED, maxWidth: "100px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.cliente_nombre}</td>
                       <td style={{ padding: "7px 8px", textAlign: "right", color: AMBER, fontFamily: "monospace" }}>{formatCurrency(a.importe_mensual)}</td>
                       <td style={{ padding: "7px 8px", color: MUTED, fontSize: "11px" }}>{a.responsable}</td>
+                      <td style={{ padding: "7px 8px", textAlign: "right" }}><VerAcuerdo id={Number(a.id)} texto="Ver" /></td>
                     </tr>
                   ))}
                 </tbody>
