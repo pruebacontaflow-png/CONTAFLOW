@@ -874,6 +874,23 @@ async function initializeSchema() {
   await tryAlter(`ALTER TABLE tarjetas_corporativas ADD COLUMN limite_mensual REAL DEFAULT 0`);
   await tryAlter(`ALTER TABLE tarjetas_corporativas ADD COLUMN notas TEXT DEFAULT ''`);
 
+  // Liquidación borrador de impuestos (IVA, SICORE, IIBB CM): copias guardadas, siempre en borrador hasta que la contadora valide
+  await c.execute(`CREATE TABLE IF NOT EXISTS liquidaciones_impuestos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    impuesto TEXT NOT NULL,
+    periodo TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'borrador',
+    resultado REAL DEFAULT 0,
+    datos TEXT DEFAULT '',
+    creado_por TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )`);
+  // Jurisdicción de cada venta (asignación directa, art. 14 CM): 'CABA' | 'BA' | '' (sin asignar)
+  await tryAlter(`ALTER TABLE facturas_emitidas ADD COLUMN jurisdiccion TEXT DEFAULT ''`);
+  // Alícuotas de IIBB: CABA 3% indicada por la contadora; Buenos Aires queda vacía hasta que la confirme
+  await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('iibb_alicuota_caba','0.03','Alícuota IIBB CABA (fracción: 0.03 = 3%)')`);
+  await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('iibb_alicuota_ba','','Alícuota IIBB Buenos Aires (fracción). Vacía hasta que la confirme la contadora')`);
+
   await c.execute(`CREATE TABLE IF NOT EXISTS tarjetas_gastos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     tarjeta_id INTEGER NOT NULL,

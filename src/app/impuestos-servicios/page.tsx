@@ -5,6 +5,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
 import { Plus, Edit2, Trash2, X, Search } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { LiquidacionImpuestos } from "@/components/LiquidacionImpuestos";
 
 const TIPOS_SERVICIO = ["debito_automatico", "pago_manual", "impuesto_afip", "alquiler"];
 const TIPOS_SERVICIO_LABELS: Record<string, string> = {
@@ -26,7 +27,7 @@ const emptyDdjj = { tipo: "IVA", periodo: "", vep: "", monto: "", fecha_pago: ""
 export default function ImpuestosServiciosPage() {
   const { data: session } = useSession();
   const isAdmin = (session?.user as any)?.role === "admin";
-  const [tab, setTab] = useState<"servicios" | "ddjj">("ddjj");
+  const [tab, setTab] = useState<"servicios" | "ddjj" | "liquidacion">("ddjj");
   const [ddjjTipo, setDdjjTipo] = useState("");
   const [ddjjAnio, setDdjjAnio] = useState("2025");
   const [servicios, setServicios] = useState<any[]>([]);
@@ -99,13 +100,13 @@ export default function ImpuestosServiciosPage() {
     <AppLayout>
       <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ display: "flex", gap: "0", alignItems: "center" }}>
-          {(["servicios", "ddjj"] as const).map(t => (
+          {(["servicios", "ddjj", "liquidacion"] as const).map(t => (
             <button key={t} onClick={() => setTab(t)} style={{ padding: "6px 18px", fontSize: "13px", fontWeight: tab === t ? "700" : "500", color: tab === t ? "#185fa5" : "#6b7280", background: "transparent", border: "none", borderBottom: tab === t ? "2px solid #185fa5" : "2px solid transparent", cursor: "pointer", fontFamily: "inherit" }}>
-              {t === "servicios" ? "Servicios recurrentes" : "Impuestos (DDJJ y pagos)"}
+              {t === "servicios" ? "Servicios recurrentes" : t === "ddjj" ? "Impuestos (DDJJ y pagos)" : "Liquidación borrador"}
             </button>
           ))}
         </div>
-        {isAdmin && (
+        {isAdmin && tab !== "liquidacion" && (
           <button onClick={() => { if (tab === "servicios") { setSrvForm({ ...emptySrv }); setEditSrvId(null); setError(""); setShowSrvForm(true); } else { setDdjjForm({ ...emptyDdjj }); setEditDdjjId(null); setError(""); setShowDdjjForm(true); } }} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>
             <Plus size={14} /> {tab === "servicios" ? "Nuevo servicio" : "Nueva DDJJ"}
           </button>
@@ -113,6 +114,8 @@ export default function ImpuestosServiciosPage() {
       </div>
 
       <div style={{ padding: "24px 28px", flex: 1, overflowY: "auto" }}>
+        {tab === "liquidacion" && <LiquidacionImpuestos isAdmin={isAdmin} />}
+
         {tab === "servicios" && (
           <>
             <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
