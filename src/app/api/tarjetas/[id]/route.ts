@@ -10,8 +10,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   }
   const { titular, numero_ultimos4, banco_emisor, limite_mensual, notas, activa } = await req.json();
   await db.run(
-    `UPDATE tarjetas_corporativas SET titular=?, numero_ultimos4=?, banco_emisor=?, limite_mensual=?, notas=?, activa=? WHERE id=?`,
-    [titular, numero_ultimos4 || "", banco_emisor || "", Number(limite_mensual) || 0, notas || "", activa ? 1 : 0, params.id]
+    `UPDATE tarjetas_corporativas SET titular=?, numero_ultimos4=?, banco_emisor=?, limite_mensual=?, banco=?, limite=?, notas=?, activa=? WHERE id=?`,
+    [titular, numero_ultimos4 || "", banco_emisor || "", Number(limite_mensual) || 0, banco_emisor || "", Number(limite_mensual) || 0, notas || "", activa ? 1 : 0, params.id]
   );
   return NextResponse.json({ ok: true });
 }

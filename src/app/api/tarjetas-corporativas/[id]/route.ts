@@ -8,8 +8,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (!session || (session.user as any).role !== "admin") return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   try {
     const { banco, numero_ultimos4, titular, limite, moneda, activa } = await req.json();
-    await db.run(`UPDATE tarjetas_corporativas SET banco=?,numero_ultimos4=?,titular=?,limite=?,moneda=?,activa=? WHERE id=?`,
-      [banco, numero_ultimos4, titular, limite, moneda, activa ? 1 : 0, params.id]);
+    await db.run(`UPDATE tarjetas_corporativas SET banco=?,numero_ultimos4=?,titular=?,limite=?,moneda=?,activa=?,banco_emisor=?,limite_mensual=? WHERE id=?`,
+      [banco, numero_ultimos4, titular, limite, moneda, activa ? 1 : 0, banco, limite || 0, params.id]);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Error interno" }, { status: 500 });

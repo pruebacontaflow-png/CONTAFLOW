@@ -1,5 +1,6 @@
 "use client";
 
+import { AppLayout } from "@/components/AppLayout";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -135,6 +136,7 @@ export default function TarjetasPage() {
   const sinComp = gastos.filter(g => g.sin_comprobante).length;
 
   return (
+    <AppLayout>
     <div style={{ padding: "28px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "24px" }}>
         <div>
@@ -423,6 +425,7 @@ export default function TarjetasPage() {
         </div>
       )}
     </div>
+    </AppLayout>
   );
 }
 

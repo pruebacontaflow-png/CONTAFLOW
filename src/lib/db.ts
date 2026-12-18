@@ -868,6 +868,11 @@ async function initializeSchema() {
     notas TEXT DEFAULT '',
     created_at TEXT DEFAULT (datetime('now','localtime'))
   )`);
+  // Otra migración anterior ya había creado esta tabla con banco/limite/moneda: el CREATE IF NOT EXISTS de arriba
+  // no la modifica y /api/tarjetas fallaba con 'no column named banco_emisor'. Se agregan las columnas que faltan.
+  await tryAlter(`ALTER TABLE tarjetas_corporativas ADD COLUMN banco_emisor TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE tarjetas_corporativas ADD COLUMN limite_mensual REAL DEFAULT 0`);
+  await tryAlter(`ALTER TABLE tarjetas_corporativas ADD COLUMN notas TEXT DEFAULT ''`);
 
   await c.execute(`CREATE TABLE IF NOT EXISTS tarjetas_gastos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
