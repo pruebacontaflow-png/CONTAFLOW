@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { reversarAsiento } from "@/lib/asientos-reverso";
 
 export async function PUT(
   req: NextRequest,
@@ -23,40 +24,28 @@ export async function PUT(
   );
   if (!linea) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
-  // Desconciliar: el asiento generado al conciliar solo se retira si sigue en borrador
-  if (conciliado === false && linea.asiento_id) {
-    const as: any = await db.get(`SELECT id, estado FROM asientos WHERE id=?`, [linea.asiento_id]);
-    if (as && as.estado !== "borrador") {
-      return NextResponse.json(
-        { error: `El asiento #${as.id} de esta línea está ${as.estado}. Anulalo desde Asientos antes de desconciliar.` },
-        { status: 409 }
-      );
-    }
-  }
-
-  // Cambio de cuenta contable en una línea que ya tiene asiento: solo si sigue en borrador, y no se puede dejar sin cuenta
+  // Desconciliar o cambiar la cuenta: el asiento de la conciliación se reversa (nunca se borra ni se pisa)
   const cuentaCambia = cuenta_contable_id !== undefined &&
-    (cuenta_contable_id === null ? null : Number(cuenta_contable_id)) !== (linea.cuenta_contable_id ?? null);
-  if (cuentaCambia && linea.asiento_id) {
-    const as: any = await db.get(`SELECT id, estado FROM asientos WHERE id=?`, [linea.asiento_id]);
-    if (as && as.estado !== "borrador") {
-      return NextResponse.json({ error: `El asiento #${as.id} de esta línea está ${as.estado}: no se puede cambiar la cuenta.` }, { status: 409 });
-    }
-    if (cuenta_contable_id === null || cuenta_contable_id === "") {
+    (cuenta_contable_id === null || cuenta_contable_id === "" ? null : Number(cuenta_contable_id)) !== (linea.cuenta_contable_id ?? null);
+  if (cuentaCambia && linea.asiento_id && (cuenta_contable_id === null || cuenta_contable_id === "")) {
+    if (conciliado !== false) {
       return NextResponse.json({ error: "La línea ya tiene asiento. Desconciliala antes de quitarle la cuenta." }, { status: 409 });
     }
+  }
+  if (linea.asiento_id && (conciliado === false || cuentaCambia)) {
+    const r = await reversarAsiento(Number(linea.asiento_id), {
+      motivo: conciliado === false ? "Línea de extracto desconciliada" : "Cambio de cuenta contable de la línea conciliada",
+      usuario: (session.user as any).username || session.user?.name || "",
+    });
+    if (!r.id) return NextResponse.json({ error: r.motivo }, { status: 409 });
+    await db.run(`UPDATE extractos_lineas SET asiento_id=NULL WHERE id=?`, [params.lineaId]);
+    linea.asiento_id = null;
   }
 
   // La cuenta se escribe aparte: con COALESCE, elegir "— Sin cuenta —" (null) no la borraba
   if (cuenta_contable_id !== undefined) {
     await db.run(`UPDATE extractos_lineas SET cuenta_contable_id=? WHERE id=?`,
       [cuenta_contable_id === null || cuenta_contable_id === "" ? null : Number(cuenta_contable_id), params.lineaId]);
-    // Mantener el asiento borrador alineado: la contrapartida (la que no es la cuenta del banco) pasa a la cuenta nueva
-    if (cuentaCambia && linea.asiento_id && cuenta_contable_id) {
-      const ctaBanco: any = await db.get(`SELECT cuenta_contable_id FROM cuentas_bancarias WHERE id=?`, [linea.cuenta_bancaria_id]);
-      await db.run(`UPDATE asientos_lineas SET cuenta_id=? WHERE asiento_id=? AND cuenta_id <> ?`,
-        [Number(cuenta_contable_id), linea.asiento_id, ctaBanco?.cuenta_contable_id ?? -1]);
-    }
   }
 
   // Actualizar campos de la línea
@@ -80,13 +69,6 @@ export async function PUT(
 
   let asientoGeneradoId: number | null = null;
   let aviso = "";
-
-  // Desconciliar: borrar el asiento borrador que había generado la conciliación
-  if (conciliado === false && linea.asiento_id) {
-    await db.run(`DELETE FROM asientos_lineas WHERE asiento_id=?`, [linea.asiento_id]);
-    await db.run(`DELETE FROM asientos WHERE id=? AND estado='borrador'`, [linea.asiento_id]);
-    await db.run(`UPDATE extractos_lineas SET asiento_id=NULL WHERE id=?`, [params.lineaId]);
-  }
 
   // Si se está marcando como conciliada (y aún no tiene asiento), generar asiento borrador
   // También cuenta una línea que ya estaba conciliada sin asiento y a la que ahora se le asigna la cuenta

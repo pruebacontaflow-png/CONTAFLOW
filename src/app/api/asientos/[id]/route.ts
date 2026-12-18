@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { reversarAsiento } from "@/lib/asientos-reverso";
 
 export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -20,21 +21,19 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
   return NextResponse.json({ ...asiento, lineas });
 }
 
+// "Eliminar" un asiento manual = anularlo con un reverso (queda el rastro de ambos)
 export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
   if (!session || (session.user as any).role !== "admin") {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
-  const asiento = await db.get(`SELECT anio, mes, tipo FROM asientos WHERE id=?`, [params.id]);
+  const asiento = await db.get(`SELECT tipo, reversa_de, reversado_por FROM asientos WHERE id=?`, [params.id]);
   if (!asiento) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
   if (asiento.tipo !== "manual") {
-    return NextResponse.json({ error: "Solo se pueden eliminar asientos manuales" }, { status: 400 });
+    return NextResponse.json({ error: "Solo se pueden anular asientos manuales. Los automáticos se corrigen desde su comprobante." }, { status: 400 });
   }
-  const periodo = await db.get(`SELECT cerrado FROM periodos_contables WHERE anio=? AND mes=?`, [asiento.anio, asiento.mes]);
-  if (periodo?.cerrado) {
-    return NextResponse.json({ error: "El período está cerrado" }, { status: 400 });
-  }
-  await db.run(`DELETE FROM asientos_lineas WHERE asiento_id=?`, [params.id]);
-  await db.run(`DELETE FROM asientos WHERE id=?`, [params.id]);
-  return NextResponse.json({ ok: true });
+  if (asiento.reversado_por) return NextResponse.json({ error: "El asiento ya está anulado" }, { status: 400 });
+  const r = await reversarAsiento(Number(params.id), { motivo: "Asiento manual anulado", usuario: (session.user as any).username || session.user?.name || "" });
+  if (!r.id) return NextResponse.json({ error: r.motivo }, { status: 400 });
+  return NextResponse.json({ ok: true, reverso_id: r.id });
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
 import { Plus, Search, Edit2, Trash2, X, FileText } from "lucide-react";
+import { VerAsiento } from "@/components/VerAsiento";
 import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getColorVencimiento } from "@/lib/utils";
 
 const TIPOS_IVA = ['21%', '10.5%', 'exento', 'no_gravado'];
@@ -183,7 +184,8 @@ export default function FacturasEmitidasPage() {
                           {isAdmin && (
                             <>
                               <button onClick={() => openEdit(f)} style={iconBtn}><Edit2 size={13} /></button>
-                              <button onClick={async () => { if (confirm('¿Eliminar?')) { await fetch(`/api/facturas-emitidas/${f.id}`, {method:'DELETE'}); fetchFacturas(); } }} style={{ ...iconBtn, color: '#993C1D' }}><Trash2 size={13} /></button>
+                              <VerAsiento tipo="factura_emitida" id={Number(f.id)} compacto />
+                              <button onClick={async () => { if (confirm('¿Eliminar?')) { const r = await fetch(`/api/facturas-emitidas/${f.id}`, {method:'DELETE'}); if (!r.ok) { const e = await r.json().catch(() => ({})); alert(e.error || 'No se pudo eliminar'); } fetchFacturas(); } }} style={{ ...iconBtn, color: '#993C1D' }}><Trash2 size={13} /></button>
                             </>
                           )}
                         </div>

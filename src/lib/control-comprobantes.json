@@ -1,0 +1,18 @@
+{
+  "sinAsiento": [
+    ["facturas recibidas", "SELECT COUNT(*) AS n FROM facturas_recibidas f WHERE f.estado IN ('pendiente_pago','pagada','anulada_nc','nc_aplicada') AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_tipo='factura_recibida' AND a.referencia_id=f.id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)"],
+    ["facturas emitidas", "SELECT COUNT(*) AS n FROM facturas_emitidas f WHERE f.estado IN ('cobro_pendiente','cobrada') AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_tipo='factura_emitida' AND a.referencia_id=f.id AND a.tipo<>'cobro' AND a.reversa_de IS NULL AND a.reversado_por IS NULL)"],
+    ["OPs pagadas", "SELECT COUNT(*) AS n FROM ordenes_pago o WHERE o.estado='pagada' AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_tipo='orden_pago' AND a.referencia_id=o.id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)"],
+    ["recibos", "SELECT COUNT(*) AS n FROM recibos_cobro r WHERE NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_tipo='recibo_cobro' AND a.referencia_id=r.id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)"],
+    ["rendiciones", "SELECT COUNT(*) AS n FROM ordenes_pago o WHERE o.origen='rendicion' AND o.estado='pagada' AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_tipo='rendicion' AND a.referencia_id=o.id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)"],
+    ["conciliaciones", "SELECT COUNT(*) AS n FROM extractos_lineas l WHERE l.conciliado=1 AND COALESCE(l.referencia_tipo,'') NOT IN ('orden_pago','factura_emitida') AND l.asiento_id IS NULL"]
+  ],
+  "sinComprobante": [
+    ["de compra", "SELECT COUNT(*) AS n FROM asientos a WHERE a.referencia_tipo='factura_recibida' AND a.reversa_de IS NULL AND a.reversado_por IS NULL AND NOT EXISTS (SELECT 1 FROM facturas_recibidas f WHERE f.id=a.referencia_id AND f.estado NOT IN ('anulada','rechazada'))"],
+    ["de venta o cobro", "SELECT COUNT(*) AS n FROM asientos a WHERE a.referencia_tipo='factura_emitida' AND a.reversa_de IS NULL AND a.reversado_por IS NULL AND NOT EXISTS (SELECT 1 FROM facturas_emitidas f WHERE f.id=a.referencia_id AND f.estado NOT IN ('anulada','rechazada'))"],
+    ["de pago", "SELECT COUNT(*) AS n FROM asientos a WHERE a.referencia_tipo='orden_pago' AND a.reversa_de IS NULL AND a.reversado_por IS NULL AND NOT EXISTS (SELECT 1 FROM ordenes_pago o WHERE o.id=a.referencia_id AND o.estado='pagada')"],
+    ["de recibo", "SELECT COUNT(*) AS n FROM asientos a WHERE a.referencia_tipo='recibo_cobro' AND a.reversa_de IS NULL AND a.reversado_por IS NULL AND NOT EXISTS (SELECT 1 FROM recibos_cobro r WHERE r.id=a.referencia_id)"],
+    ["de rendición", "SELECT COUNT(*) AS n FROM asientos a WHERE a.referencia_tipo='rendicion' AND a.reversa_de IS NULL AND a.reversado_por IS NULL AND NOT EXISTS (SELECT 1 FROM ordenes_pago o WHERE o.id=a.referencia_id AND o.estado<>'anulada')"],
+    ["de conciliación", "SELECT COUNT(*) AS n FROM asientos a WHERE a.referencia_tipo='extracto_linea' AND a.reversa_de IS NULL AND a.reversado_por IS NULL AND NOT EXISTS (SELECT 1 FROM extractos_lineas l WHERE l.id=a.referencia_id AND l.asiento_id=a.id)"]
+  ]
+}

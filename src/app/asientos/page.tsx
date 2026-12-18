@@ -82,10 +82,10 @@ export default function AsientosPage() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("¿Eliminar este asiento manual?")) return;
+    if (!confirm("¿Anular este asiento manual? Se genera un asiento de reverso.")) return;
     const res = await fetch(`/api/asientos/${id}`, { method: "DELETE" });
     if (res.ok) fetchAsientos();
-    else { const d = await res.json(); alert(d.error || "No se pudo eliminar"); }
+    else { const d = await res.json(); alert(d.error || "No se pudo anular"); }
   };
 
   const cuentasImputables = cuentas.filter(c => c.imputable && c.activo);
@@ -185,7 +185,7 @@ export default function AsientosPage() {
                         <td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(a.total_debe)}</td>
                         <td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(a.total_haber)}</td>
                         <td onClick={e => e.stopPropagation()}>
-                          {a.tipo === "manual" && ["admin","contador"].includes(role) && (
+                          {a.tipo === "manual" && !a.reversado_por && role === "admin" && (
                             <button onClick={() => handleDelete(a.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", padding: "2px 6px" }}><Trash2 size={13} /></button>
                           )}
                         </td>

@@ -8,6 +8,7 @@ export const ESTADOS_FACTURA_RECIBIDA = [
   "pagada",
   "anulada",
   "anulada_nc",
+  "nc_aplicada", // NC aplicada contra facturas en una OP
   "rechazada",
 ] as const;
 export type EstadoFacturaRecibida = typeof ESTADOS_FACTURA_RECIBIDA[number];
@@ -26,6 +27,7 @@ export const ESTADOS_ORDEN_PAGO = [
   "borrador",
   "emitida",
   "pagada",
+  "anulada",
 ] as const;
 export type EstadoOrdenPago = typeof ESTADOS_ORDEN_PAGO[number];
 

@@ -1,3 +1,4 @@
+import { reversarAsiento } from "@/lib/asientos-reverso";
 import db from "@/lib/db";
 
 /**
@@ -56,15 +57,15 @@ export async function resumenExtracto(extractoId: number) {
 export async function borrarExtracto(extractoId: number): Promise<{ ok: true } | { ok: false; error: string }> {
   const res = await resumenExtracto(extractoId);
   if (res.asientos_confirmados > 0) {
-    return { ok: false, error: `El extracto tiene ${res.asientos_confirmados} asiento(s) de conciliación ya confirmados. Anulalos desde Asientos antes de borrarlo.` };
+    return { ok: false, error: `El extracto tiene ${res.asientos_confirmados} asiento(s) de conciliación ya confirmados. Desconciliá esas líneas antes de borrarlo.` };
   }
   const asientos = await db.all(
     `SELECT asiento_id FROM extractos_lineas WHERE extracto_id=? AND asiento_id IS NOT NULL`,
     [extractoId]
   );
   for (const a of asientos) {
-    await db.run(`DELETE FROM asientos_lineas WHERE asiento_id=?`, [a.asiento_id]);
-    await db.run(`DELETE FROM asientos WHERE id=? AND estado='borrador'`, [a.asiento_id]);
+    const r = await reversarAsiento(Number(a.asiento_id), { motivo: "Se borró el extracto" });
+    if (!r.id) return { ok: false, error: r.motivo || "No se pudo reversar un asiento de conciliación" };
   }
   const ext: any = await db.get(`SELECT cuenta_bancaria_id FROM extractos_bancarios WHERE id=?`, [extractoId]);
   await db.run(`DELETE FROM extractos_lineas WHERE extracto_id=?`, [extractoId]);

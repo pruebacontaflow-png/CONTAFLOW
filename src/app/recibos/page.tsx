@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AppLayout } from "@/components/AppLayout";
 import { Plus, X, FileText, Trash2, ChevronDown, ChevronRight, AlertTriangle } from "lucide-react";
+import { VerAsiento } from "@/components/VerAsiento";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 const MEDIOS = ["transferencia", "cheque", "efectivo", "tarjeta", "otro"];
@@ -102,7 +103,7 @@ export default function RecibosPage() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("¿Eliminar este recibo? Las facturas vuelven a quedar pendientes de cobro y se borra su asiento.")) return;
+    if (!confirm("¿Eliminar este recibo? Las facturas vuelven a quedar pendientes de cobro y su asiento se anula con un reverso.")) return;
     const res = await fetch(`/api/recibos-cobro/${id}`, { method: "DELETE" });
     if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.error || "No se pudo eliminar el recibo"); }
     fetchRecibos();
@@ -171,6 +172,7 @@ export default function RecibosPage() {
                           style={{ color: "#185fa5", marginRight: "10px", display: "inline-flex", verticalAlign: "middle" }}>
                           <FileText size={14} />
                         </a>
+                        <span style={{ marginRight: "10px" }}><VerAsiento tipo="recibo_cobro" id={Number(r.id)} compacto /></span>
                         {isAdmin && (
                           <button onClick={e => { e.stopPropagation(); handleDelete(r.id); }}
                             style={{ background: "none", border: "none", cursor: "pointer", color: "#993C1D" }}>

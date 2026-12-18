@@ -169,6 +169,21 @@ const $ = (n) => Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, m
     : rojo(`Saldo 11301 = $ ${$(saldo)} vs pendiente de cobro $ ${$(esperado)} (${pend.rows[0][1]} facturas): diferencia $ ${$(diff)}`));
 }
 
+// 13. Comprobante ↔ asiento vigente (o reverso)
+{
+  const { readFileSync } = await import('node:fs');
+  const cc = JSON.parse(readFileSync(new URL('../src/lib/control-comprobantes.json', import.meta.url), 'utf8'));
+  const contar = async (lista) => {
+    const partes = [];
+    for (const [nombre, sql] of lista) { const r = await c.execute(sql); const n = Number(r.rows[0][0]); if (n) partes.push(`${n} ${nombre}`); }
+    return partes;
+  };
+  const sin = await contar(cc.sinAsiento), huerf = await contar(cc.sinComprobante);
+  resultados.push(!sin.length && !huerf.length
+    ? verde('Todo comprobante tiene asiento y todo asiento tiene comprobante vigente (o es un reverso)')
+    : rojo(`Comprobante ↔ asiento. Sin asiento: ${sin.join(', ') || 'ninguno'}. Asientos sin comprobante vigente: ${huerf.join(', ') || 'ninguno'}`));
+}
+
 // Imprimir resultados
 console.log('\n=== CONTROLES DE CUADRE ===', hoy, '\n');
 resultados.forEach(r => console.log(r));

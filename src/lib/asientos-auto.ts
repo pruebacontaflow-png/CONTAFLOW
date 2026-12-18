@@ -4,6 +4,7 @@
  * Nunca hardcodea IDs ni valores impositivos.
  */
 import db from "@/lib/db";
+import { sqlVigente, reversarAsiento } from "@/lib/asientos-reverso";
 
 async function getCuentaId(clave: string): Promise<number | null> {
   const param = await db.get(`SELECT valor FROM parametros WHERE clave=?`, [clave]);
@@ -65,7 +66,7 @@ async function insertarAsiento(
  *  Usa la cuenta contable del proveedor; si no tiene, no genera asiento. */
 export async function asientoCompra(facturaId: number): Promise<void> {
   const existente = await db.get(
-    `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='factura_recibida'`,
+    `SELECT a.id FROM asientos a WHERE a.referencia_id=? AND a.referencia_tipo='factura_recibida' AND ${sqlVigente()}`,
     [facturaId]
   );
   if (existente) return;
@@ -117,24 +118,31 @@ export async function asientoCompra(facturaId: number): Promise<void> {
   );
 }
 
-/** Regenera asientos de todas las facturas de un proveedor al asignarle cuenta contable */
+/** Al asignar o cambiar la cuenta contable de un proveedor: reversa el asiento de compra que usaba otra cuenta
+ *  y genera el nuevo. Los que ya usan la cuenta correcta no se tocan. */
 export async function regenerarAsientosProveedor(proveedorId: number): Promise<{ generados: number; errores: number }> {
-  // Borrar asientos existentes de FR de este proveedor
+  const prov = await db.get(`SELECT cuenta_contable_id FROM proveedores WHERE id=?`, [proveedorId]);
+  const cuenta = prov?.cuenta_contable_id ? Number(prov.cuenta_contable_id) : null;
   const frs = await db.all(
-    `SELECT fr.id FROM facturas_recibidas fr WHERE fr.proveedor_id = ? AND fr.estado NOT IN ('anulada','anulada_nc','rechazada')`,
+    `SELECT fr.id FROM facturas_recibidas fr WHERE fr.proveedor_id = ? AND fr.estado NOT IN ('anulada','anulada_nc','rechazada','pendiente_revision','requiere_revision')`,
     [proveedorId]
   );
   let generados = 0, errores = 0;
   for (const fr of frs) {
-    // Borrar asiento previo si existe
-    const a = await db.get(`SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='factura_recibida'`, [fr.id]);
+    const a = await db.get(
+      `SELECT a.id, EXISTS (SELECT 1 FROM asientos_lineas al WHERE al.asiento_id=a.id AND al.cuenta_id=? AND al.debe<>0) AS misma
+       FROM asientos a WHERE a.referencia_id=? AND a.referencia_tipo='factura_recibida' AND ${sqlVigente()}`,
+      [cuenta ?? -1, fr.id]
+    );
     if (a) {
-      await db.run(`DELETE FROM asientos_lineas WHERE asiento_id=?`, [a.id]);
-      await db.run(`DELETE FROM asientos WHERE id=?`, [a.id]);
+      if (cuenta && Number(a.misma)) continue;
+      const r = await reversarAsiento(Number(a.id), { motivo: "Cambio de cuenta contable del proveedor" });
+      if (!r.id) { errores++; continue; }
     }
+    if (!cuenta) continue;
     try {
       await asientoCompra(Number(fr.id));
-      const creado = await db.get(`SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='factura_recibida' AND tipo='compra'`, [fr.id]);
+      const creado = await db.get(`SELECT a.id FROM asientos a WHERE a.referencia_id=? AND a.referencia_tipo='factura_recibida' AND ${sqlVigente()}`, [fr.id]);
       if (creado) {
         // Mismo estado que el resto de los asientos de compra generados en lote: se revisan antes de confirmar
         await db.run(`UPDATE asientos SET estado='borrador' WHERE id=?`, [creado.id]);
@@ -150,7 +158,7 @@ export async function regenerarAsientosProveedor(proveedorId: number): Promise<{
 /** Asiento cuando se emite una factura de venta */
 export async function asientoVenta(facturaId: number): Promise<void> {
   const existente = await db.get(
-    `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='factura_emitida'`,
+    `SELECT a.id FROM asientos a WHERE a.referencia_id=? AND a.referencia_tipo='factura_emitida' AND a.tipo <> 'cobro' AND ${sqlVigente()}`,
     [facturaId]
   );
   if (existente) return;
@@ -191,7 +199,7 @@ export async function asientoVenta(facturaId: number): Promise<void> {
 /** Asiento cuando se registra un recibo de cobro */
 export async function asientoCobro(reciboId: number): Promise<void> {
   const existente = await db.get(
-    `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='recibo_cobro'`,
+    `SELECT a.id FROM asientos a WHERE a.referencia_id=? AND a.referencia_tipo='recibo_cobro' AND ${sqlVigente()}`,
     [reciboId]
   );
   if (existente) return;
@@ -232,43 +240,69 @@ export async function asientoCobro(reciboId: number): Promise<void> {
   );
 }
 
-/** Asiento cuando una orden de pago se registra como pagada.
+/** Cuenta contable del Fondo fijo según la moneda. */
+export async function cuentaFondoFijo(moneda = "ARS"): Promise<number | null> {
+  return getCuentaId(moneda === "ARS" ? "cuenta_fondo_fijo_ars" : "cuenta_fondo_fijo_usd");
+}
+
+/** Asiento de una orden de pago pagada, como en Tango:
+ *  Debe 21101 Proveedores (total de las facturas canceladas; 11412 si es un anticipo)
+ *  Haber banco de la OP (o Fondo fijo si fue en efectivo) por el neto pagado
+ *  Haber 21410 Ret. Ganancias y 21411 IIBB por las retenciones.
  *  Devuelve el id del asiento o el motivo por el que no se generó (nunca lanza por eso). */
 export async function asientoPago(
   ordenId: number,
   estado: "confirmado" | "borrador" = "confirmado"
 ): Promise<{ id: number | null; motivo?: string }> {
   const existente = await db.get(
-    `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='orden_pago'`,
+    `SELECT a.id FROM asientos a WHERE a.referencia_id=? AND a.referencia_tipo='orden_pago' AND ${sqlVigente()}`,
     [ordenId]
   );
   if (existente) return { id: Number(existente.id) };
 
   const orden = await db.get(
-    `SELECT fecha, numero, importe_bruto, total_retenciones, importe_neto FROM ordenes_pago WHERE id=?`,
+    `SELECT op.fecha, op.numero, op.importe_bruto, op.total_retenciones, op.importe_neto, op.es_anticipo,
+            op.medio_pago, op.caja_id, cj.moneda AS caja_moneda, cb.cuenta_contable_id AS cuenta_banco_op
+     FROM ordenes_pago op
+     LEFT JOIN fondo_fijo_cajas cj ON cj.id = op.caja_id
+     LEFT JOIN cuentas_bancarias cb ON cb.id = op.cuenta_bancaria_id
+     WHERE op.id=?`,
     [ordenId]
   );
   if (!orden) return { id: null, motivo: "La orden de pago no existe" };
 
-  const [cProveedores, cBanco, cRetenciones] = await Promise.all([
-    getCuentaId("cuenta_proveedores"),
-    getCuentaId("cuenta_banco_default"),
+  const efectivo = orden.medio_pago === "efectivo";
+  const [cDebe, cHaberPago, cRetGan, cRetIibb] = await Promise.all([
+    getCuentaId(Number(orden.es_anticipo) ? "cuenta_anticipo_proveedores" : "cuenta_proveedores"),
+    efectivo
+      ? cuentaFondoFijo(String(orden.caja_moneda || "ARS"))
+      : orden.cuenta_banco_op ? Promise.resolve(Number(orden.cuenta_banco_op)) : getCuentaId("cuenta_banco_default"),
     getCuentaId("cuenta_retenciones_pagar"),
+    getCuentaId("cuenta_ret_iibb"),
   ]);
-  if (!cProveedores || !cBanco || !cRetenciones) {
-    return { id: null, motivo: "Faltan cuentas en parámetros (proveedores, banco o retenciones a pagar)" };
+  if (!cDebe || !cHaberPago) {
+    return { id: null, motivo: `Falta la cuenta contable en parámetros (${!cDebe ? "proveedores/anticipos" : efectivo ? "fondo fijo" : "banco"})` };
   }
 
-  const bruto = Number(orden.importe_bruto);
-  const ret   = Number(orden.total_retenciones);
-  const neto  = Number(orden.importe_neto);
+  const bruto = +Number(orden.importe_bruto).toFixed(2);
+  const ret   = +Number(orden.total_retenciones).toFixed(2);
+  const neto  = +Number(orden.importe_neto).toFixed(2);
 
   const lineas: { cuenta_id: number; descripcion: string; debe: number; haber: number }[] = [
-    { cuenta_id: cProveedores, descripcion: "Cancelación proveedor", debe: bruto, haber: 0 },
-    { cuenta_id: cBanco,       descripcion: "Egreso banco",          debe: 0, haber: neto },
+    { cuenta_id: cDebe, descripcion: Number(orden.es_anticipo) ? "Anticipo a proveedor" : "Cancelación proveedor", debe: bruto, haber: 0 },
+    { cuenta_id: cHaberPago, descripcion: efectivo ? "Pago en efectivo (fondo fijo)" : "Egreso banco", debe: 0, haber: neto },
   ];
-  if (ret > 0) {
-    lineas.push({ cuenta_id: cRetenciones, descripcion: "Retenciones practicadas", debe: 0, haber: ret });
+  if (Math.abs(ret) > 0.005) {
+    const porTipo = await db.get(
+      `SELECT COALESCE(SUM(CASE WHEN tipo LIKE 'iibb%' THEN importe ELSE 0 END),0) AS iibb
+       FROM retenciones_aplicadas WHERE orden_pago_id=? AND COALESCE(anulada,0)=0`,
+      [ordenId]
+    );
+    const iibb = +Math.min(Number(porTipo?.iibb) || 0, ret).toFixed(2);
+    const ganancias = +(ret - iibb).toFixed(2);
+    if ((ganancias && !cRetGan) || (iibb && !cRetIibb)) return { id: null, motivo: "Falta la cuenta de retenciones en parámetros" };
+    if (ganancias) lineas.push({ cuenta_id: cRetGan!, descripcion: "Retención Ganancias a depositar", debe: 0, haber: ganancias });
+    if (iibb) lineas.push({ cuenta_id: cRetIibb!, descripcion: "Retención IIBB a pagar", debe: 0, haber: iibb });
   }
 
   const id = await insertarAsiento(

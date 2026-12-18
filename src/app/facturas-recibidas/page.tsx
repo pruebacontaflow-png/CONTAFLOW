@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
+import { VerAsiento } from "@/components/VerAsiento";
 import { Plus, Search, Edit2, Trash2, X, FileText, ExternalLink, ClipboardCheck } from "lucide-react";
 import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getColorVencimiento } from "@/lib/utils";
 
@@ -182,7 +183,8 @@ export default function FacturasRecibidasPage() {
 
   const handleDelete = async (id: number) => {
     if (!confirm('¿Eliminar esta factura?')) return;
-    await fetch(`/api/facturas-recibidas/${id}`, { method: 'DELETE' });
+    const res = await fetch(`/api/facturas-recibidas/${id}`, { method: 'DELETE' });
+    if (!res.ok) { const e = await res.json().catch(() => ({})); alert(e.error || 'No se pudo eliminar'); }
     fetchFacturas();
   };
 
@@ -368,6 +370,7 @@ export default function FacturasRecibidasPage() {
                                   <ClipboardCheck size={11} /> Revisar
                                 </button>
                               )}
+                              <VerAsiento tipo="factura_recibida" id={Number(f.id)} compacto />
                               <button onClick={() => openEdit(f)} style={iconBtn}><Edit2 size={13} /></button>
                               <button onClick={() => handleDelete(f.id)} style={{ ...iconBtn, color: '#993C1D' }}><Trash2 size={13} /></button>
                             </>

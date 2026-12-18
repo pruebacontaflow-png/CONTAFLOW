@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
 
   // Actualizar asiento_id en el recibo
   const asiento = await db.get(
-    `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='recibo_cobro'`,
+    `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='recibo_cobro' AND reversa_de IS NULL AND reversado_por IS NULL`,
     [reciboId]
   );
   if (asiento) {

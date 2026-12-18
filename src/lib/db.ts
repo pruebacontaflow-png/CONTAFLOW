@@ -891,6 +891,27 @@ async function initializeSchema() {
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('iibb_alicuota_caba','0.03','Alícuota IIBB CABA (fracción: 0.03 = 3%)')`);
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('iibb_alicuota_ba','','Alícuota IIBB Buenos Aires (fracción). Vacía hasta que la confirme la contadora')`);
 
+  // ── Etapa 8: ningún asiento se borra; se corrige con un asiento de reverso ──
+  await tryAlter(`ALTER TABLE asientos ADD COLUMN reversa_de INTEGER`);      // en el reverso: asiento que anula
+  await tryAlter(`ALTER TABLE asientos ADD COLUMN reversado_por INTEGER`);   // en el original: su reverso
+  await tryAlter(`ALTER TABLE asientos ADD COLUMN motivo_reverso TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE asientos ADD COLUMN creado_por TEXT DEFAULT ''`);
+  // OPs: medio de pago, caja y rastro de edición/anulación
+  await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN medio_pago TEXT DEFAULT 'transferencia'`);
+  await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN caja_id INTEGER`);
+  await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN editada_por TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN editada_en TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN motivo_edicion TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN anulada_por TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN anulada_en TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN motivo_anulacion TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE retenciones_aplicadas ADD COLUMN anulada INTEGER DEFAULT 0`);
+  // Cuentas usadas por los asientos de pago (todas existen en el plan de Tango). 11111 lleva "afecta conversión" (moneda extranjera)
+  await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_ars','11102','Cuenta contable de Fondo Fijo en pesos (pagos y rendiciones en efectivo)')`);
+  await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_usd','11111','Cuenta contable de Fondo Fijo en moneda extranjera')`);
+  await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_ret_iibb','21411','Cuenta de retenciones de IIBB a pagar')`);
+  await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_anticipo_proveedores','11412','Cuenta de anticipos a proveedores')`);
+
   await c.execute(`CREATE TABLE IF NOT EXISTS tarjetas_gastos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     tarjeta_id INTEGER NOT NULL,

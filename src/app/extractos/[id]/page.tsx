@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, Zap, CheckCircle2, XCircle, RefreshCw, Loader2, Tag, Link2 } from "lucide-react";
+import { VerAsiento } from "@/components/VerAsiento";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import Link from "next/link";
 
@@ -236,6 +237,7 @@ export default function ExtractoDetallePage() {
                           <Link2 size={9} /> {TIPO_REF_LABEL[l.referencia_tipo]} #{l.referencia_id}
                         </div>
                       )}
+                      {l.asiento_id && <div style={{ marginTop: "4px" }}><VerAsiento tipo="extracto_linea" id={Number(l.id)} compacto /></div>}
                     </div>
                   )}
                 </td>

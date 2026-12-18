@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
 import { ChevronDown, ChevronRight, FileText, Search, ExternalLink } from "lucide-react";
+import { VerAsiento } from "@/components/VerAsiento";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 // ── Categoría a partir de la descripción ─────────────────────────────────────
@@ -202,6 +203,7 @@ export default function RendicionesPage() {
                       <td style={{ textAlign: "right", fontWeight: 700 }}>{formatCurrency(total)}</td>
                       <td style={{ textAlign: "center" }}>
                         {g.op_rendicion_id ? (
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
                           <a
                             href={`/ordenes-pago`}
                             onClick={e => e.stopPropagation()}
@@ -209,6 +211,8 @@ export default function RendicionesPage() {
                           >
                             {g.op_numero} <ExternalLink size={10} />
                           </a>
+                          <VerAsiento tipo="rendicion" id={Number(g.op_rendicion_id)} compacto />
+                          </div>
                         ) : sinOpYAprobado && isAdmin ? (
                           <button
                             onClick={e => { e.stopPropagation(); generarOp(g); }}

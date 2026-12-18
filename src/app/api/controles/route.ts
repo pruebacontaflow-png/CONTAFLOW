@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { SQL_SALDO_CALCULADO } from "@/lib/fondo-fijo-saldo";
+import controlComprobantes from "@/lib/control-comprobantes.json";
 
 export interface ControlCuadre {
   id: string;
@@ -182,17 +183,17 @@ export async function GET() {
     const frSinA: any = await db.get(
       `SELECT COUNT(*) as n FROM facturas_recibidas fr
        WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
-         AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fr.id AND a.referencia_tipo='factura_recibida')`
+         AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fr.id AND a.referencia_tipo='factura_recibida' AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`
     );
     const feSinA: any = await db.get(
       `SELECT COUNT(*) as n FROM facturas_emitidas fe
        WHERE fe.estado NOT IN ('anulada')
-         AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fe.id AND a.referencia_tipo='factura_emitida')`
+         AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fe.id AND a.referencia_tipo='factura_emitida' AND a.tipo<>'cobro' AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`
     );
     const opSinA: any = await db.get(
       `SELECT COUNT(*) as n FROM ordenes_pago op
-       WHERE op.estado IN ('emitida','pagada')
-         AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=op.id AND a.referencia_tipo='orden_pago')`
+       WHERE op.estado = 'pagada'
+         AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=op.id AND a.referencia_tipo='orden_pago' AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`
     );
     const frN = Number(frSinA?.n || 0);
     const feN = Number(feSinA?.n || 0);
@@ -207,6 +208,28 @@ export async function GET() {
         : `Sin asiento: ${frN > 0 ? `${frN} FR` : ""} ${feN > 0 ? `${feN} FE` : ""} ${opN > 0 ? `${opN} OP` : ""}`.trim(),
     });
   } catch {}
+
+  // ── Regla de la reunión 18/12: comprobante ↔ asiento vigente (o reverso) ──
+  try {
+    const contar = async (lista: string[][]) => {
+      const partes: string[] = [];
+      for (const [nombre, sql] of lista) {
+        const r: any = await db.get(sql);
+        if (Number(r?.n)) partes.push(`${r.n} ${nombre}`);
+      }
+      return partes;
+    };
+    const sin = await contar(controlComprobantes.sinAsiento);
+    const huerfanos = await contar(controlComprobantes.sinComprobante);
+    const ok = sin.length === 0 && huerfanos.length === 0;
+    controles.push({
+      id: "comprobante_asiento",
+      titulo: "Todo comprobante tiene asiento y todo asiento tiene comprobante vigente (o es un reverso)",
+      estado: ok ? "verde" : "rojo",
+      detalle: ok ? "Comprobantes y asientos coinciden uno a uno"
+        : [sin.length ? `Comprobantes sin asiento: ${sin.join(", ")}` : "", huerfanos.length ? `Asientos vigentes sin comprobante vigente: ${huerfanos.join(", ")}` : ""].filter(Boolean).join(" · "),
+    });
+  } catch (e) { console.error("control comprobante_asiento", e); }
 
   // ── 8. Facturas pendientes de pago sin OP emitida ───────────────────────
   try {
@@ -264,7 +287,7 @@ export async function GET() {
       `SELECT COUNT(*) AS n FROM asientos a
        JOIN facturas_recibidas fr ON fr.id = a.referencia_id
        JOIN proveedores p ON p.id = fr.proveedor_id
-       WHERE a.referencia_tipo = 'factura_recibida' AND a.tipo = 'compra'
+       WHERE a.referencia_tipo = 'factura_recibida' AND a.tipo = 'compra' AND a.reversa_de IS NULL AND a.reversado_por IS NULL
          AND NOT EXISTS (SELECT 1 FROM asientos_lineas al WHERE al.asiento_id = a.id AND al.cuenta_id = p.cuenta_contable_id AND al.debe <> 0)`
     );
     if (Number(sinCuentaProv?.n) > 0) hallazgos.push(`${sinCuentaProv.n} asientos de compra sin línea en la cuenta del proveedor`);
@@ -291,7 +314,7 @@ export async function GET() {
       const sinA: any = await db.get(
         `SELECT COUNT(*) AS n, COALESCE(SUM(fr.importe_total),0) AS t FROM facturas_recibidas fr
          WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
-           AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id = fr.id AND a.referencia_tipo = 'factura_recibida' AND a.tipo = 'compra')`
+           AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id = fr.id AND a.referencia_tipo = 'factura_recibida' AND a.tipo = 'compra' AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`
       );
       detalle = `Saldo 21101 ${money(saldo)} vs pendiente de pago ${money(esperado)} (${pend?.n} facturas): diferencia ${money(diff)}. ` +
         `${sinA?.n} facturas sin asiento de compra (proveedor sin cuenta) por ${money(Number(sinA?.t || 0))}; diferencia restante al imputarlas: ${money(diff + Number(sinA?.t || 0))}`;
