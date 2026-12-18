@@ -90,10 +90,22 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   // Generar números de certificado para las retenciones de esta OP
   generarCertificados(Number(params.id)).catch(e => console.warn("generarCertificados:", e));
 
-  // Asiento automático
-  asientoPago(Number(params.id)).catch(e => console.warn("asientoPago:", e));
+  // Asiento automático en "borrador", igual que los pagos por lote y los históricos (la contadora lo confirma).
+  // Se espera el resultado para poder avisar si no se generó (antes el error se perdía en un catch silencioso).
+  let asiento: { id: number | null; motivo?: string } = { id: null, motivo: "No se pudo generar el asiento" };
+  try {
+    asiento = await asientoPago(Number(params.id), "borrador");
+  } catch (e) {
+    console.warn("asientoPago:", e);
+  }
 
-  return NextResponse.json({ ok: true, facturasActualizadas: items.length });
+  return NextResponse.json({
+    ok: true,
+    facturasActualizadas: items.length,
+    asiento_id: asiento.id,
+    asiento_estado: asiento.id ? "borrador" : null,
+    asiento_aviso: asiento.id ? undefined : asiento.motivo,
+  });
 }
 
 async function generarCertificados(ordenId: number) {
