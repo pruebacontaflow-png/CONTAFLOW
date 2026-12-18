@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { DocumentosAdjuntos } from "@/components/DocumentosAdjuntos";
+import { LegajoProveedor } from "@/components/LegajoProveedor";
 
 const CONDICIONES_IVA = [
   'Responsable Inscripto',
@@ -37,6 +38,7 @@ const emptyForm = {
   condicion_ganancias: '', exento_ganancias: false, exento_iibb: false,
   exclusion_ganancias_cert: '', exclusion_ganancias_pct: '' as string | number,
   exclusion_ganancias_desde: '', exclusion_ganancias_hasta: '',
+  banco: '', cbu: '', alias_cbu: '', direccion: '', nro_iibb: '', jurisdiccion_iibb: '',
 };
 
 export default function ProveedoresPage() {
@@ -72,7 +74,17 @@ export default function ProveedoresPage() {
 
   useEffect(() => { fetchProveedores(); }, [search, sinCuenta]);
 
+  const [solapa, setSolapa] = useState<'datos' | 'legajo'>('datos');
+  const [arca, setArca] = useState<{ texto: string; url?: string } | null>(null);
+
+  const consultarArca = async () => {
+    const r = await fetch(`/api/arca/padron?cuit=${encodeURIComponent(form.cuit)}`);
+    const d = await r.json().catch(() => ({}));
+    setArca({ texto: d.error || 'Sin respuesta', url: d.constancia });
+  };
+
   const openCreate = () => {
+    setArca(null);
     setForm(emptyForm);
     setEditId(null);
     setError('');
@@ -80,7 +92,10 @@ export default function ProveedoresPage() {
   };
 
   const openEdit = (p: any) => {
+    setArca(null);
     setForm({
+      banco: p.banco || '', cbu: p.cbu || '', alias_cbu: p.alias_cbu || '', direccion: p.direccion || '',
+      nro_iibb: p.nro_iibb || '', jurisdiccion_iibb: p.jurisdiccion_iibb || '',
       razon_social: p.razon_social, cuit: p.cuit, categoria: p.categoria,
       email: p.email, telefono: p.telefono, condicion_iva: p.condicion_iva,
       cuenta_contable_id: p.cuenta_contable_id || '',
@@ -123,6 +138,7 @@ export default function ProveedoresPage() {
   };
 
   const openDetail = async (p: any) => {
+    setSolapa('datos');
     setSelectedProveedor(p);
     const res = await fetch(`/api/proveedores/${p.id}`);
     const data = await res.json();
@@ -186,7 +202,7 @@ export default function ProveedoresPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Código</th>
+                  <th>Nº</th>
                   <th>Razón Social</th>
                   <th>CUIT</th>
                   <th>Servicio</th>
@@ -269,6 +285,7 @@ export default function ProveedoresPage() {
             </FormField>
             <FormField label="CUIT *">
               <input value={form.cuit} onChange={(e) => setForm(f => ({ ...f, cuit: e.target.value }))} placeholder="20-12345678-9" />
+              <button type="button" onClick={consultarArca} disabled={!form.cuit} style={{ marginTop: '6px', background: '#e8f0fa', color: '#185fa5', border: 'none', borderRadius: '6px', padding: '5px 10px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Consultar ARCA</button>
             </FormField>
             <FormField label="Categoría">
               <select value={form.categoria} onChange={(e) => setForm(f => ({ ...f, categoria: e.target.value }))}>
@@ -295,7 +312,18 @@ export default function ProveedoresPage() {
                 ))}
               </select>
             </FormField>
-            {editId && (<>
+            {arca && (
+              <div style={{ gridColumn: 'span 2', background: '#fef3e2', color: '#854F0B', borderRadius: '8px', padding: '10px 12px', fontSize: '12px' }}>
+                {arca.texto} {arca.url && <a href={arca.url} target="_blank" rel="noreferrer" style={{ color: '#185fa5', fontWeight: 600 }}>Abrir constancia de ARCA</a>}
+              </div>
+            )}
+            <FormField label="Banco"><input value={form.banco} onChange={(e) => setForm(f => ({ ...f, banco: e.target.value }))} /></FormField>
+            <FormField label="Alias"><input value={form.alias_cbu} onChange={(e) => setForm(f => ({ ...f, alias_cbu: e.target.value }))} /></FormField>
+            <FormField label="CBU (22 dígitos)" colSpan><input value={form.cbu} inputMode="numeric" onChange={(e) => setForm(f => ({ ...f, cbu: e.target.value.replace(/\s/g, '') }))} /></FormField>
+            <FormField label="Domicilio" colSpan><input value={form.direccion} onChange={(e) => setForm(f => ({ ...f, direccion: e.target.value }))} /></FormField>
+            <FormField label="Nº de Ingresos Brutos"><input value={form.nro_iibb} onChange={(e) => setForm(f => ({ ...f, nro_iibb: e.target.value }))} /></FormField>
+            <FormField label="Jurisdicción IIBB"><input value={form.jurisdiccion_iibb} onChange={(e) => setForm(f => ({ ...f, jurisdiccion_iibb: e.target.value }))} /></FormField>
+            {(<>
               <FormField label="Condición frente a Ganancias" colSpan>
                 <input value={form.condicion_ganancias} onChange={(e) => setForm(f => ({ ...f, condicion_ganancias: e.target.value }))} placeholder="Ej: Inscripto - Locaciones de obra y/o servicios (reg. 094)" />
               </FormField>
@@ -358,10 +386,18 @@ export default function ProveedoresPage() {
               <button onClick={() => setSelectedProveedor(null)} style={iconBtn}><X size={18} /></button>
             </div>
             <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
+              <div style={{ display: 'flex', borderBottom: '0.5px solid #e5e7eb', marginBottom: '18px' }}>
+                {([['datos', 'Datos'], ['legajo', 'Legajo']] as const).map(([k, l]) => (
+                  <button key={k} onClick={() => setSolapa(k)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px', padding: '8px 18px', fontWeight: solapa === k ? 700 : 500, color: solapa === k ? '#111827' : '#6b7280', borderBottom: solapa === k ? '2px solid #111827' : '2px solid transparent' }}>{l}</button>
+                ))}
+              </div>
+              {solapa === 'legajo' && <LegajoProveedor proveedorId={Number(selectedProveedor.id)} admin={isAdmin} />}
+              <div style={{ display: solapa === 'datos' ? 'block' : 'none' }}>
               {/* Datos del proveedor */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
+                {selectedProveedor.codigo_anterior && <InfoItem label="Código anterior" value={selectedProveedor.codigo_anterior} />}
                 {selectedProveedor.codigo_proveedor && (
-                  <InfoItem label="Código" value={selectedProveedor.codigo_proveedor} />
+                  <InfoItem label="Nº de proveedor" value={selectedProveedor.codigo_proveedor} />
                 )}
                 <InfoItem label="Categoría ARCA" value={selectedProveedor.categoria_arca || selectedProveedor.condicion_iva || '—'} />
                 {selectedProveedor.cuenta_contable_nombre && (
@@ -472,6 +508,7 @@ export default function ProveedoresPage() {
               />
 
               {/* Portal de proveedores desactivado — Bloque B */}
+              </div>
             </div>
           </div>
         </div>

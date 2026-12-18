@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { errorProveedor, guardarDatosProveedor } from "@/lib/proveedor-datos";
 
 export async function GET(req: NextRequest) {
   try {
   const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!session || (session.user as any).role === "proveedor") return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
     const search = searchParams.get('search') || '';
@@ -25,9 +26,9 @@ export async function GET(req: NextRequest) {
        LEFT JOIN facturas_recibidas fr ON fr.proveedor_id = p.id
        LEFT JOIN plan_cuentas pc ON pc.id = p.cuenta_contable_id
        LEFT JOIN proveedor_drive_carpetas pdc ON pdc.proveedor_id = p.id AND pdc.anio = ?
-       WHERE p.activo = 1 ${cuentaFilter} AND (p.razon_social LIKE ? OR p.cuit LIKE ? OR p.categoria LIKE ? OR p.codigo_proveedor LIKE ? OR p.servicio LIKE ?)
+       WHERE p.activo = 1 ${cuentaFilter} AND (p.razon_social LIKE ? OR p.cuit LIKE ? OR p.categoria LIKE ? OR p.codigo_proveedor LIKE ? OR p.servicio LIKE ? OR p.codigo_anterior LIKE ?)
        GROUP BY p.id ORDER BY p.razon_social ASC`,
-      [anio, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`]
+      [anio, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`]
     );
     return NextResponse.json(proveedores);
   } catch (error) {
@@ -39,18 +40,25 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
   const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!session || (session.user as any).role !== "admin") return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
-    const { razon_social, cuit, categoria, email, telefono, condicion_iva } = await req.json();
+    const body = await req.json();
+    const { razon_social, cuit } = body;
     if (!razon_social || !cuit) return NextResponse.json({ error: 'Razón social y CUIT son requeridos' }, { status: 400 });
+    const malo = errorProveedor(body);
+    if (malo) return NextResponse.json({ error: malo }, { status: 400 });
 
     const result = await db.run(
       `INSERT INTO proveedores (razon_social, cuit, categoria, email, telefono, condicion_iva) VALUES (?, ?, ?, ?, ?, ?)`,
-      [razon_social, cuit, categoria || '', email || '', telefono || '', condicion_iva || 'Responsable Inscripto']
+      [razon_social, cuit, body.categoria || '', body.email || '', body.telefono || '', body.condicion_iva || 'Responsable Inscripto']
     );
-    return NextResponse.json({ id: String(result.lastInsertRowid) }, { status: 201 });
+    const id = Number(result.lastInsertRowid);
+    await guardarDatosProveedor(id, body);
+    const p: any = await db.get(`SELECT codigo_proveedor FROM proveedores WHERE id=?`, [id]);
+    return NextResponse.json({ id: String(id), numero: p.codigo_proveedor }, { status: 201 });
   } catch (error: any) {
     if (error.message?.includes('UNIQUE')) return NextResponse.json({ error: 'El CUIT ya existe' }, { status: 409 });
+    console.error(error);
     return NextResponse.json({ error: 'Error interno' }, { status: 500 });
   }
 }

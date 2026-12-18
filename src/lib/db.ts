@@ -1,4 +1,5 @@
 import { createClient, type Client } from "@libsql/client";
+import { migrarNumeracion } from "./numeracion";
 import path from "path";
 
 let client: Client | null = null;
@@ -909,6 +910,11 @@ async function initializeSchema() {
   // Notas internas: crédito aplicado a la factura y cuenta elegida
   await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN credito_interno REAL DEFAULT 0`);
   await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN nota_cuenta_id INTEGER`);
+  await c.execute(`CREATE TABLE IF NOT EXISTS proveedor_documentos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, proveedor_id INTEGER NOT NULL, tipo TEXT NOT NULL, descripcion TEXT DEFAULT '',
+    fecha TEXT NOT NULL, vencimiento TEXT DEFAULT '', archivo TEXT NOT NULL, nombre_archivo TEXT NOT NULL,
+    subido_por TEXT DEFAULT '', anulado INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))`);
+  await migrarNumeracion(c);
   // Cuentas usadas por los asientos de pago (todas existen en el plan de Tango). 11111 lleva "afecta conversión" (moneda extranjera)
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_ars','11102','Cuenta contable de Fondo Fijo en pesos (pagos y rendiciones en efectivo)')`);
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_usd','11111','Cuenta contable de Fondo Fijo en moneda extranjera')`);

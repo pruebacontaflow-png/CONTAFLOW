@@ -78,18 +78,19 @@ export default function ClientesPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Razón Social</th><th>CUIT</th><th>Categoría</th><th>Condición IVA</th>
+                <th>Nº</th><th>Razón Social</th><th>CUIT</th><th>Categoría</th><th>Condición IVA</th>
                 <th style={{ textAlign: 'right' }}>Por cobrar</th><th></th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: '#9ca3af' }}>Cargando...</td></tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#9ca3af' }}>Cargando...</td></tr>
               ) : clientes.length === 0 ? (
-                <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: '#9ca3af' }}>Sin clientes</td></tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#9ca3af' }}>Sin clientes</td></tr>
               ) : clientes.map(c => (
                 <tr key={c.id} style={{ background: c.deuda_total > 0 ? '#fdf1ee' : '#eef8f4' }}>
-                  <td style={{ borderLeft: `4px solid ${c.deuda_total > 0 ? '#993C1D' : '#0F6E56'}` }}>
+                  <td style={{ borderLeft: `4px solid ${c.deuda_total > 0 ? '#993C1D' : '#0F6E56'}`, fontFamily: 'monospace', fontSize: '11px', color: '#6b7280' }}>{c.codigo_cliente}</td>
+                  <td>
                     <button onClick={() => openDetail(c)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: c.deuda_total > 0 ? '#993C1D' : '#0F6E56', fontWeight: '600', fontSize: '13px', fontFamily: 'inherit', padding: 0 }}>
                       {c.razon_social}
                     </button>
