@@ -7,10 +7,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const body = await req.json();
-  const { descripcion, importe, categoria, comprobante_path, sin_comprobante, factura_id, proveedor_id } = body;
+  const { fecha, descripcion, importe, categoria, comprobante_path, sin_comprobante, factura_id, proveedor_id } = body;
+  if (!descripcion || !importe) return NextResponse.json({ error: "descripcion e importe son obligatorios" }, { status: 400 });
   await db.run(
-    `UPDATE tarjetas_gastos SET descripcion=?, importe=?, categoria=?, comprobante_path=?, sin_comprobante=?, factura_id=?, proveedor_id=? WHERE id=?`,
-    [descripcion, Number(importe), categoria || "", comprobante_path || "", sin_comprobante ? 1 : 0, factura_id || null, proveedor_id || null, params.id]
+    `UPDATE tarjetas_gastos SET fecha=COALESCE(?, fecha), mes=COALESCE(?, mes), descripcion=?, importe=?, categoria=?, comprobante_path=?, sin_comprobante=?, factura_id=?, proveedor_id=? WHERE id=?`,
+    [fecha || null, fecha ? String(fecha).slice(0, 7) : null, descripcion, Number(importe), categoria || "", comprobante_path || "", sin_comprobante ? 1 : 0, factura_id || null, proveedor_id || null, params.id]
   );
   return NextResponse.json({ ok: true });
 }

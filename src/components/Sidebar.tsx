@@ -31,7 +31,6 @@ const NAV_GROUPS = [
       { href: "/tarjetas", label: "Tarjetas corporativas", icon: CreditCard },
       { href: "/cheques", label: "Tratamiento cheques", icon: FileSignature },
       { href: "/chequeras", label: "Chequeras", icon: BookMarked },
-      { href: "/tarjeta-corporativa", label: "Tarjeta corporativa", icon: CreditCard },
       { href: "/viaticos", label: "Rendiciones", icon: Package },
       { href: "/fondo-fijo", label: "Fondo Fijo", icon: Landmark },
       { href: "/impuestos-servicios", label: "Impuestos (DDJJ, SICORE, IIBB)", icon: Receipt },

@@ -4,7 +4,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Plus, X, Check, Loader2, CreditCard, AlertTriangle, Link2 } from "lucide-react";
+import { Plus, X, Check, Loader2, CreditCard, AlertTriangle, Link2, Edit2 } from "lucide-react";
 
 const CATEGORIAS = ["Viáticos", "Combustible", "Tecnología", "Materiales", "Servicios", "Honorarios", "Otros"];
 
@@ -28,6 +28,8 @@ export default function TarjetasPage() {
   // Modales
   const [modalTarjeta, setModalTarjeta] = useState(false);
   const [modalGasto, setModalGasto] = useState(false);
+  const [editTarjetaId, setEditTarjetaId] = useState<number | null>(null);
+  const [editGastoId, setEditGastoId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -88,21 +90,59 @@ export default function TarjetasPage() {
   const handleCrearTarjeta = async () => {
     if (!ftTitular) { setError("Titular es obligatorio"); return; }
     setSaving(true); setError("");
-    const res = await fetch("/api/tarjetas", {
-      method: "POST",
+    const res = await fetch(editTarjetaId ? `/api/tarjetas/${editTarjetaId}` : "/api/tarjetas", {
+      method: editTarjetaId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ titular: ftTitular, numero_ultimos4: ftNumero, banco_emisor: ftBanco, limite_mensual: Number(ftLimite) || 0, notas: ftNotas }),
+      body: JSON.stringify({ titular: ftTitular, numero_ultimos4: ftNumero, banco_emisor: ftBanco, limite_mensual: Number(ftLimite) || 0, notas: ftNotas, activa: 1 }),
     });
-    if (res.ok) { setModalTarjeta(false); fetchTarjetas(); setFtTitular(""); setFtNumero(""); setFtBanco(""); setFtLimite(""); setFtNotas(""); }
+    if (res.ok) {
+      setModalTarjeta(false); setFtTitular(""); setFtNumero(""); setFtBanco(""); setFtLimite(""); setFtNotas("");
+      await fetchTarjetas();
+      if (editTarjetaId && selTarjeta?.id === editTarjetaId) {
+        setSelTarjeta({ ...selTarjeta, titular: ftTitular, numero_ultimos4: ftNumero, banco_emisor: ftBanco, limite_mensual: Number(ftLimite) || 0, notas: ftNotas });
+      }
+      setEditTarjetaId(null);
+    }
     else { const d = await res.json(); setError(d.error || "Error"); }
     setSaving(false);
+  };
+
+  const abrirNuevaTarjeta = () => {
+    setEditTarjetaId(null); setFtTitular(""); setFtNumero(""); setFtBanco(""); setFtLimite(""); setFtNotas("");
+    setModalTarjeta(true); setError("");
+  };
+
+  const abrirEditarTarjeta = (t: any) => {
+    setEditTarjetaId(t.id); setFtTitular(t.titular || ""); setFtNumero(t.numero_ultimos4 || ""); setFtBanco(t.banco_emisor || "");
+    setFtLimite(t.limite_mensual ? String(t.limite_mensual) : ""); setFtNotas(t.notas || "");
+    setModalTarjeta(true); setError("");
+  };
+
+  const handleDesactivarTarjeta = async (t: any) => {
+    if (!confirm(`¿Desactivar la tarjeta de ${t.titular}? Deja de aparecer en la lista; sus gastos se conservan.`)) return;
+    await fetch(`/api/tarjetas/${t.id}`, { method: "DELETE" });
+    setSelTarjeta(null); setGastos([]);
+    fetchTarjetas();
+  };
+
+  const abrirNuevoGasto = () => {
+    setEditGastoId(null); setFgFecha(new Date().toISOString().slice(0, 10)); setFgDesc(""); setFgImporte(""); setFgCat("Otros");
+    setFgSinComp(false); setFgCompPath(""); setFgFacturaId(""); setFgProvId("");
+    setModalGasto(true); setError("");
+  };
+
+  const abrirEditarGasto = (g: any) => {
+    setEditGastoId(g.id); setFgFecha(g.fecha); setFgDesc(g.descripcion || ""); setFgImporte(String(g.importe ?? ""));
+    setFgCat(g.categoria || "Otros"); setFgSinComp(!!g.sin_comprobante); setFgCompPath(g.comprobante_path || "");
+    setFgFacturaId(g.factura_id ? String(g.factura_id) : ""); setFgProvId(g.proveedor_id ? String(g.proveedor_id) : "");
+    setModalGasto(true); setError("");
   };
 
   const handleCrearGasto = async () => {
     if (!fgFecha || !fgDesc || !fgImporte) { setError("Fecha, descripción e importe son obligatorios"); return; }
     setSaving(true); setError("");
-    const res = await fetch("/api/tarjetas/gastos", {
-      method: "POST",
+    const res = await fetch(editGastoId ? `/api/tarjetas/gastos/${editGastoId}` : "/api/tarjetas/gastos", {
+      method: editGastoId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         tarjeta_id: selTarjeta.id, fecha: fgFecha, descripcion: fgDesc,
@@ -114,7 +154,7 @@ export default function TarjetasPage() {
       }),
     });
     if (res.ok) {
-      setModalGasto(false);
+      setModalGasto(false); setEditGastoId(null);
       setFgFecha(new Date().toISOString().slice(0, 10)); setFgDesc(""); setFgImporte(""); setFgCat("Otros");
       setFgSinComp(false); setFgCompPath(""); setFgFacturaId(""); setFgProvId("");
       fetchGastos(selTarjeta.id, mes);
@@ -146,7 +186,7 @@ export default function TarjetasPage() {
           </p>
         </div>
         {isAdmin && (
-          <button onClick={() => { setModalTarjeta(true); setError(""); }} style={primaryBtnSt}>
+          <button onClick={abrirNuevaTarjeta} style={primaryBtnSt}>
             <Plus size={15} /> Nueva tarjeta
           </button>
         )}
@@ -221,9 +261,15 @@ export default function TarjetasPage() {
                 </div>
                 <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                   <input type="month" value={mes} onChange={e => setMes(e.target.value)} style={{ fontSize: "13px", padding: "5px 8px", borderRadius: "6px", border: "0.5px solid rgba(0,0,0,0.15)" }} />
-                  <button onClick={() => { setModalGasto(true); setError(""); }} style={primaryBtnSt}>
+                  <button onClick={abrirNuevoGasto} style={primaryBtnSt}>
                     <Plus size={14} /> Cargar gasto
                   </button>
+                  {isAdmin && (
+                    <>
+                      <button onClick={() => abrirEditarTarjeta(selTarjeta)} style={{ ...iconBtnSt, width: "auto", padding: "6px 10px", fontSize: "12px", display: "flex", alignItems: "center", gap: "4px" }}><Edit2 size={12} /> Editar tarjeta</button>
+                      <button onClick={() => handleDesactivarTarjeta(selTarjeta)} style={{ ...iconBtnSt, width: "auto", padding: "6px 10px", fontSize: "12px", color: "#993C1D" }}>Desactivar</button>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -298,7 +344,10 @@ export default function TarjetasPage() {
                         </td>
                         <td style={{ textAlign: "right", fontFamily: "monospace", fontWeight: "600" }}>{fmtMoneda(Number(g.importe))}</td>
                         {isAdmin && (
-                          <td>
+                          <td style={{ whiteSpace: "nowrap" }}>
+                            <button onClick={() => abrirEditarGasto(g)} title="Editar gasto" style={{ background: "none", border: "none", cursor: "pointer", color: "#185fa5", padding: "2px 4px" }}>
+                              <Edit2 size={12} />
+                            </button>
                             <button onClick={() => handleDeleteGasto(g.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", padding: "2px 4px" }}>
                               <X size={12} />
                             </button>
@@ -320,7 +369,7 @@ export default function TarjetasPage() {
           <div onClick={() => setModalTarjeta(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
           <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "28px", width: "420px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <div style={{ fontSize: "16px", fontWeight: "700" }}>Nueva tarjeta corporativa</div>
+              <div style={{ fontSize: "16px", fontWeight: "700" }}>{editTarjetaId ? "Editar tarjeta corporativa" : "Nueva tarjeta corporativa"}</div>
               <button onClick={() => setModalTarjeta(false)} style={iconBtnSt}><X size={18} /></button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -351,7 +400,7 @@ export default function TarjetasPage() {
             <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end", marginTop: "20px" }}>
               <button onClick={() => setModalTarjeta(false)} style={cancelBtnSt}>Cancelar</button>
               <button onClick={handleCrearTarjeta} disabled={saving} style={primaryBtnSt}>
-                {saving ? <Loader2 size={14} /> : <Check size={14} />} Crear tarjeta
+                {saving ? <Loader2 size={14} /> : <Check size={14} />} {editTarjetaId ? "Guardar cambios" : "Crear tarjeta"}
               </button>
             </div>
           </div>
@@ -364,7 +413,7 @@ export default function TarjetasPage() {
           <div onClick={() => setModalGasto(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
           <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "28px", width: "480px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <div style={{ fontSize: "16px", fontWeight: "700" }}>Cargar gasto — {selTarjeta.titular}</div>
+              <div style={{ fontSize: "16px", fontWeight: "700" }}>{editGastoId ? "Editar gasto" : "Cargar gasto"} — {selTarjeta.titular}</div>
               <button onClick={() => setModalGasto(false)} style={iconBtnSt}><X size={18} /></button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
