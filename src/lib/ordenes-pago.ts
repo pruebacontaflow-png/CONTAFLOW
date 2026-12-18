@@ -28,7 +28,7 @@ const SQL_IMPORTE_ITEM = "CASE WHEN i.importe=0 THEN f.importe_total ELSE i.impo
 /** Recalcula el estado de cada factura según lo que cancelan las OPs pagadas. */
 export async function actualizarEstadoFacturas(facturaIds: number[]): Promise<void> {
   for (const id of Array.from(new Set(facturaIds.filter(Boolean)))) {
-    const f: any = await db.get(`SELECT importe_total, estado, tipo_comprobante FROM facturas_recibidas WHERE id=?`, [id]);
+    const f: any = await db.get(`SELECT importe_total, credito_interno, estado, tipo_comprobante FROM facturas_recibidas WHERE id=?`, [id]);
     if (!f) continue;
     const esNC = String(f.tipo_comprobante).startsWith("Nota de Cr");
     const ops = await db.all(
@@ -38,7 +38,7 @@ export async function actualizarEstadoFacturas(facturaIds: number[]): Promise<vo
     const pagado = ops.reduce((s: number, o: any) => s + Number(o.importe), 0);
     const total = Number(f.importe_total);
     const ultima: any = ops[ops.length - 1];
-    if (ultima && Math.abs(pagado) >= Math.abs(total) - 0.01) {
+    if (ultima && Math.abs(pagado) >= Math.abs(total) - Number(f.credito_interno || 0) - 0.01) {
       await db.run(
         `UPDATE facturas_recibidas SET estado=?, fecha_pago=?, numero_op=?, comprobante_pago_path=COALESCE(NULLIF(?,''),comprobante_pago_path) WHERE id=?`,
         [esNC ? "nc_aplicada" : "pagada", ultima.fecha, ultima.numero, ultima.comprobante_path || "", id]);
@@ -198,13 +198,13 @@ export async function editarOP(ordenId: number, e: EdicionOP, usuario: string): 
   if (!sinFacturas && items.length === 0) return { ok: false, error: "La orden tiene que cancelar al menos una factura. Para dejarla sin efecto, anulala.", status: 400 };
 
   for (const it of items) {
-    const f: any = await db.get(`SELECT proveedor_id, importe_total, numero, estado FROM facturas_recibidas WHERE id=?`, [it.factura_id]);
+    const f: any = await db.get(`SELECT proveedor_id, importe_total, credito_interno, numero, estado FROM facturas_recibidas WHERE id=?`, [it.factura_id]);
     if (!f || Number(f.proveedor_id) !== Number(op.proveedor_id)) return { ok: false, error: "Hay una factura que no es de este proveedor", status: 400 };
     const otros: any = await db.get(
       `SELECT COALESCE(SUM(${SQL_IMPORTE_ITEM}),0) AS p FROM ordenes_pago_items i JOIN ordenes_pago o ON o.id=i.orden_pago_id JOIN facturas_recibidas f ON f.id=i.factura_id
        WHERE i.factura_id=? AND o.id<>? AND o.estado IN ('emitida','pagada')`, [it.factura_id, ordenId]);
     const antes = itemsAntes.find((x: any) => Number(x.factura_id) === it.factura_id);
-    const maximo = Math.abs(Number(f.importe_total)) - Math.abs(Number(otros.p));
+    const maximo = Math.abs(Number(f.importe_total)) - Number(f.credito_interno || 0) - Math.abs(Number(otros.p));
     // Los importes históricos pueden superar el total de la factura: solo se valida lo que cambia
     if ((!antes || Math.abs(Number(antes.importe) - it.importe) > 0.01) && Math.abs(it.importe) > maximo + 0.01) {
       return { ok: false, error: `La factura ${f.numero} admite hasta ${maximo.toLocaleString("es-AR", { minimumFractionDigits: 2 })}`, status: 400 };

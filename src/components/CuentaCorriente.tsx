@@ -131,6 +131,7 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
                 {f.abierta
                   ? f.saldo < 0 ? "Nota de crédito a favor" : f.dias > 0 ? `Vencida ${f.dias} días` : "Pendiente"
                   : f.estado === "nc_aplicada" ? "Aplicada" : `${t.cancelado}${f.fecha_cancelacion ? ` ${formatDate(f.fecha_cancelacion)}` : ""}`}
+                {f.credito > 0 && <div style={{ color: "#854F0B" }}>Crédito interno {formatCurrency(f.credito)}</div>}
                 {f.abierta && f.nota && !["No Pagado", "pendiente_pago", "cobro_pendiente"].includes(f.nota) && <div style={{ color: "#854F0B" }}>{f.nota}</div>}
               </td>
               <td>{acciones(f)}</td>

@@ -38,6 +38,7 @@ export async function editarFactura(tipo: TipoFactura, id: number, body: any, us
   const cfg = CFG[tipo];
   const actual: any = await db.get(`SELECT * FROM ${cfg.tabla} WHERE id=?`, [id]);
   if (!actual) return { ok: false, error: "No encontrado", status: 404 };
+  if (actual.es_interna) return { ok: false, error: "Las notas internas no se editan: anulala y cargá otra", status: 409 };
 
   const nuevo: any = {};
   for (const c of [cfg.tercero, "tipo_comprobante", "numero", "fecha_emision", "fecha_vencimiento", "importe_neto", "tipo_iva", "importe_iva", "importe_total", "concepto", "estado"]) {
@@ -81,6 +82,7 @@ export async function eliminarFactura(tipo: TipoFactura, id: number, usuario: st
   const cfg = CFG[tipo];
   const actual: any = await db.get(`SELECT * FROM ${cfg.tabla} WHERE id=?`, [id]);
   if (!actual) return { ok: false, error: "No encontrado", status: 404 };
+  if (actual.es_interna && actual.estado !== "pendiente_revision") return { ok: false, error: "La nota interna ya se aprobó: anulala en lugar de borrarla", status: 409 };
 
   const pagos = await cancelaciones(tipo, id);
   if (pagos) return { ok: false, error: pagos, status: 409 };

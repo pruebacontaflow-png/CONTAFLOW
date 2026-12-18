@@ -71,10 +71,10 @@ export async function GET(req: NextRequest) {
     const PEND_FR = `tipo_comprobante NOT LIKE 'Nota de Cr%' AND COALESCE(estado_pago,'') NOT IN ('NO PAGAR') AND fecha_emision <= '${hoy}' AND id NOT IN (SELECT nc_imputa_id FROM facturas_recibidas WHERE nc_imputa_id IS NOT NULL) AND (fecha_pago IS NULL OR fecha_pago = '' OR fecha_pago > '${hoy}')`;
     const agingCxP = await db.get(
       `SELECT
-        COALESCE(SUM(CASE WHEN ${VTO_FR} > ? THEN importe_total ELSE 0 END), 0) as por_vencer,
-        COALESCE(SUM(CASE WHEN julianday(?) - julianday(${VTO_FR}) BETWEEN 0 AND 29 THEN importe_total ELSE 0 END), 0) as venc_0_30,
-        COALESCE(SUM(CASE WHEN julianday(?) - julianday(${VTO_FR}) BETWEEN 30 AND 59 THEN importe_total ELSE 0 END), 0) as venc_31_60,
-        COALESCE(SUM(CASE WHEN julianday(?) - julianday(${VTO_FR}) >= 60 THEN importe_total ELSE 0 END), 0) as venc_mas_60,
+        COALESCE(SUM(CASE WHEN ${VTO_FR} > ? THEN importe_total - COALESCE(credito_interno,0) ELSE 0 END), 0) as por_vencer,
+        COALESCE(SUM(CASE WHEN julianday(?) - julianday(${VTO_FR}) BETWEEN 0 AND 29 THEN importe_total - COALESCE(credito_interno,0) ELSE 0 END), 0) as venc_0_30,
+        COALESCE(SUM(CASE WHEN julianday(?) - julianday(${VTO_FR}) BETWEEN 30 AND 59 THEN importe_total - COALESCE(credito_interno,0) ELSE 0 END), 0) as venc_31_60,
+        COALESCE(SUM(CASE WHEN julianday(?) - julianday(${VTO_FR}) >= 60 THEN importe_total - COALESCE(credito_interno,0) ELSE 0 END), 0) as venc_mas_60,
         COUNT(CASE WHEN ${VTO_FR} > ? THEN 1 END) as cnt_por_vencer,
         COUNT(CASE WHEN julianday(?) - julianday(${VTO_FR}) BETWEEN 0 AND 29 THEN 1 END) as cnt_0_30,
         COUNT(CASE WHEN julianday(?) - julianday(${VTO_FR}) BETWEEN 30 AND 59 THEN 1 END) as cnt_31_60,
@@ -149,7 +149,7 @@ export async function GET(req: NextRequest) {
     const vProvItems = await db.all(
       `SELECT fr.fecha_vencimiento as fecha,
               p.razon_social as descripcion,
-              fr.importe_total as importe,
+              fr.importe_total - COALESCE(fr.credito_interno,0) as importe,
               fr.numero
        FROM facturas_recibidas fr
        JOIN proveedores p ON p.id = fr.proveedor_id

@@ -75,7 +75,7 @@ export function EditarOP({ ordenId, onClose, onSaved }: { ordenId: number; onClo
         const r = await fetch(`/api/facturas-recibidas?proveedor_id=${o.proveedor_id}&estado=pendiente_pago`);
         if (r.ok) pendientes = (await r.json())
           .filter((f: any) => !propias.some((p: any) => p.factura_id === Number(f.id)))
-          .map((f: any) => ({ factura_id: Number(f.id), etiqueta: `${f.tipo_comprobante} ${f.numero}`, fecha: f.fecha_emision, total: Number(f.importe_total), sel: false, importe: String(f.importe_total) }));
+          .map((f: any) => ({ factura_id: Number(f.id), etiqueta: `${f.tipo_comprobante} ${f.numero}`, fecha: f.fecha_emision, total: Number(f.importe_total), sel: false, importe: String(Number(f.importe_total) - Number(f.credito_interno || 0)) }));
       }
       setFacturas([...propias, ...pendientes]);
     })().catch(() => setError("No se pudo cargar la orden"));

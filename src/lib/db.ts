@@ -906,6 +906,9 @@ async function initializeSchema() {
   await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN anulada_en TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE ordenes_pago ADD COLUMN motivo_anulacion TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE retenciones_aplicadas ADD COLUMN anulada INTEGER DEFAULT 0`);
+  // Notas internas: crédito aplicado a la factura y cuenta elegida
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN credito_interno REAL DEFAULT 0`);
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN nota_cuenta_id INTEGER`);
   // Cuentas usadas por los asientos de pago (todas existen en el plan de Tango). 11111 lleva "afecta conversión" (moneda extranjera)
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_ars','11102','Cuenta contable de Fondo Fijo en pesos (pagos y rendiciones en efectivo)')`);
   await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_fondo_fijo_usd','11111','Cuenta contable de Fondo Fijo en moneda extranjera')`);

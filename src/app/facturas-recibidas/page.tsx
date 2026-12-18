@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
+import { NotaInterna } from '@/components/NotaInterna';
 import { VerAsiento } from "@/components/VerAsiento";
 import { Plus, Search, Edit2, Trash2, X, FileText, ExternalLink, ClipboardCheck } from "lucide-react";
 import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getColorVencimiento } from "@/lib/utils";
@@ -49,10 +50,6 @@ export default function FacturasRecibidasPage() {
   const [revisionAcion, setRevisionAccion] = useState<'aprobar'|'observar'>('aprobar');
   const [revisionComentario, setRevisionComentario] = useState('');
   const [revisionSaving, setRevisionSaving] = useState(false);
-  const [showNdiForm, setShowNdiForm] = useState(false);
-  const [ndiForm, setNdiForm] = useState({ fecha_emision: '', fecha_vencimiento: '', importe: '', motivo_interna: '', numero: '' });
-  const [ndiSaving, setNdiSaving] = useState(false);
-  const [ndiError, setNdiError] = useState('');
   // Facturas del proveedor a las que se puede imputar una nota de crédito (sin pagar ni anular)
   const [imputables, setImputables] = useState<any[]>([]);
 
@@ -103,6 +100,10 @@ export default function FacturasRecibidasPage() {
     const iva = calcularIVA(n, tipoIva);
     return { importe_iva: iva.toFixed(2), importe_total: (n + iva).toFixed(2) };
   };
+
+  const [nota, setNota] = useState<'ndi' | 'nci' | null>(null);
+  const [anularNota, setAnularNota] = useState<any>(null);
+  const [motivoAnula, setMotivoAnula] = useState('');
 
   const handleNetoChange = (val: string) => {
     const { importe_iva, importe_total } = recalcular(val, form.tipo_iva);
@@ -188,23 +189,18 @@ export default function FacturasRecibidasPage() {
     fetchFacturas();
   };
 
-  const handleSaveNdi = async () => {
-    setNdiSaving(true);
-    setNdiError('');
-    const res = await fetch('/api/ndi', {
+  const accionNota = async (id: number, accion: 'aprobar' | 'anular', motivo?: string) => {
+    const res = await fetch('/api/notas-internas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...ndiForm, importe: parseFloat(ndiForm.importe) || 0 }),
+      body: JSON.stringify({ accion, id, motivo }),
     });
-    if (res.ok) {
-      setShowNdiForm(false);
-      setNdiForm({ fecha_emision: '', fecha_vencimiento: '', importe: '', motivo_interna: '', numero: '' });
-      fetchFacturas();
-    } else {
-      const j = await res.json();
-      setNdiError(j.error || 'Error al guardar');
-    }
-    setNdiSaving(false);
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) alert(j.error || 'No se pudo completar');
+    else if (j.aviso) alert(j.aviso);
+    setAnularNota(null);
+    setMotivoAnula('');
+    fetchFacturas();
   };
 
   const totales = facturas.reduce((acc, f) => ({
@@ -223,8 +219,11 @@ export default function FacturasRecibidasPage() {
         <div style={{ fontSize: '16px', fontWeight: '600', color: '#1a1a2e' }}>Facturas Recibidas</div>
         {isAdmin && (
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button onClick={() => { setNdiForm({ fecha_emision: '', fecha_vencimiento: '', importe: '', motivo_interna: '', numero: '' }); setNdiError(''); setShowNdiForm(true); }} style={{ ...primaryBtn, background: '#854F0B' }}>
+            <button onClick={() => setNota('ndi')} style={{ ...primaryBtn, background: '#854F0B' }}>
               <Plus size={15} /> NDI
+            </button>
+            <button onClick={() => setNota('nci')} style={{ ...primaryBtn, background: '#0F6E56' }}>
+              <Plus size={15} /> NCI
             </button>
             <button onClick={openCreate} style={primaryBtn}>
               <Plus size={15} /> Nueva factura
@@ -311,6 +310,7 @@ export default function FacturasRecibidasPage() {
                       <td>
                         <span style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: '600' }}>
                           {f.tipo_comprobante}-{f.numero}
+                          {Number(f.credito_interno) > 0 && <div style={{ fontSize: '10px', color: '#854F0B' }}>Crédito interno {formatCurrency(f.credito_interno)}</div>}
                         </span>
                       </td>
                       <td>
@@ -362,7 +362,13 @@ export default function FacturasRecibidasPage() {
                           )}
                           {isAdmin && (
                             <>
-                              {f.estado === 'pendiente_revision' && (
+                              {f.es_interna && f.estado === 'pendiente_revision' ? (
+                                <button onClick={() => accionNota(Number(f.id), 'aprobar')} style={{ ...chip, background: '#e6f4f0', color: '#0F6E56' }}>Aprobar</button>
+                              ) : null}
+                              {f.es_interna && f.estado !== 'anulada' && f.estado !== 'pendiente_revision' ? (
+                                <button onClick={() => { setMotivoAnula(''); setAnularNota(f); }} style={{ ...chip, background: '#f9ece7', color: '#993C1D' }}>Anular</button>
+                              ) : null}
+                              {!f.es_interna && f.estado === 'pendiente_revision' && (
                                 <button
                                   onClick={() => { setRevisionModal(f); setRevisionAccion('aprobar'); setRevisionComentario(''); }}
                                   style={{ display: 'flex', alignItems: 'center', gap: '4px', background: '#e8f0fa', color: '#185fa5', border: '0.5px solid #c3d9f4', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
@@ -371,8 +377,8 @@ export default function FacturasRecibidasPage() {
                                 </button>
                               )}
                               <VerAsiento tipo="factura_recibida" id={Number(f.id)} compacto />
-                              <button onClick={() => openEdit(f)} style={iconBtn}><Edit2 size={13} /></button>
-                              <button onClick={() => handleDelete(f.id)} style={{ ...iconBtn, color: '#993C1D' }}><Trash2 size={13} /></button>
+                              {!f.es_interna && <button onClick={() => openEdit(f)} style={iconBtn}><Edit2 size={13} /></button>}
+                              {(!f.es_interna || f.estado === 'pendiente_revision') && <button onClick={() => handleDelete(f.id)} style={{ ...iconBtn, color: '#993C1D' }}><Trash2 size={13} /></button>}
                             </>
                           )}
                         </div>
@@ -476,46 +482,20 @@ export default function FacturasRecibidasPage() {
         </div>
       )}
 
-      {/* Modal Nota de Débito Interna */}
-      {showNdiForm && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 400, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div onClick={() => setShowNdiForm(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)' }} />
-          <div style={{ position: 'relative', background: 'white', borderRadius: '12px', padding: '28px', width: '480px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div style={{ fontSize: '16px', fontWeight: '700' }}>Nueva Nota de Débito Interna</div>
-              <button onClick={() => setShowNdiForm(false)} style={iconBtn}><X size={18} /></button>
-            </div>
-            <div style={{ background: '#fef3e2', border: '0.5px solid #f9d9a8', borderRadius: '8px', padding: '10px 14px', marginBottom: '18px', fontSize: '12px', color: '#854F0B' }}>
-              Una NDI es un ajuste interno. Se registra como factura interna para controlar la obligación de pago.
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div style={{ gridColumn: 'span 2' }}>
-                <label style={labelStyle}>Motivo *</label>
-                <input value={ndiForm.motivo_interna} onChange={e => setNdiForm(f => ({ ...f, motivo_interna: e.target.value }))} placeholder="Descripción del débito interno..." />
-              </div>
-              <div>
-                <label style={labelStyle}>Fecha emisión *</label>
-                <input type="date" value={ndiForm.fecha_emision} onChange={e => setNdiForm(f => ({ ...f, fecha_emision: e.target.value }))} />
-              </div>
-              <div>
-                <label style={labelStyle}>Fecha vencimiento *</label>
-                <input type="date" value={ndiForm.fecha_vencimiento} onChange={e => setNdiForm(f => ({ ...f, fecha_vencimiento: e.target.value }))} />
-              </div>
-              <div>
-                <label style={labelStyle}>Importe *</label>
-                <input type="number" value={ndiForm.importe} onChange={e => setNdiForm(f => ({ ...f, importe: e.target.value }))} placeholder="0.00" step="0.01" />
-              </div>
-              <div>
-                <label style={labelStyle}>Número (opcional)</label>
-                <input value={ndiForm.numero} onChange={e => setNdiForm(f => ({ ...f, numero: e.target.value }))} placeholder="NDI-001..." />
-              </div>
-            </div>
-            {ndiError && <div style={{ color: '#993C1D', fontSize: '13px', marginTop: '12px', background: '#f9ece7', padding: '10px', borderRadius: '8px' }}>{ndiError}</div>}
-            <div style={{ display: 'flex', gap: '10px', marginTop: '20px', justifyContent: 'flex-end' }}>
-              <button onClick={() => setShowNdiForm(false)} style={cancelBtn}>Cancelar</button>
-              <button onClick={handleSaveNdi} disabled={ndiSaving || !ndiForm.motivo_interna || !ndiForm.fecha_emision || !ndiForm.fecha_vencimiento || !ndiForm.importe} style={{ ...primaryBtn, background: '#854F0B' }}>
-                {ndiSaving ? 'Guardando...' : 'Guardar NDI'}
-              </button>
+      {nota && (
+        <NotaInterna clase={nota} proveedores={proveedores.filter((p: any) => p.cuit !== '00000000000')}
+          onClose={() => setNota(null)} onSaved={() => { setNota(null); fetchFacturas(); }} />
+      )}
+
+      {anularNota && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)' }}>
+          <div style={{ background: 'white', borderRadius: '12px', padding: '24px', width: '440px' }}>
+            <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '12px' }}>Anular {anularNota.numero}</div>
+            <label style={labelStyle}>Motivo de la anulación *</label>
+            <input value={motivoAnula} onChange={e => setMotivoAnula(e.target.value)} autoFocus />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '18px' }}>
+              <button onClick={() => setAnularNota(null)} style={cancelBtn}>Cancelar</button>
+              <button onClick={() => accionNota(anularNota.id, 'anular', motivoAnula)} disabled={!motivoAnula.trim()} style={{ ...primaryBtn, background: '#993C1D', opacity: motivoAnula.trim() ? 1 : 0.5 }}>Anular nota</button>
             </div>
           </div>
         </div>
@@ -577,3 +557,5 @@ const labelStyle: React.CSSProperties = { display: 'block', fontSize: '12px', fo
 const iconBtn: React.CSSProperties = { background: '#f7f8fa', border: '0.5px solid rgba(0,0,0,0.10)', borderRadius: '7px', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#6b7280' };
 const primaryBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '7px', background: '#185fa5', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit' };
 const cancelBtn: React.CSSProperties = { background: 'white', color: '#374151', border: '0.5px solid rgba(0,0,0,0.15)', borderRadius: '8px', padding: '9px 20px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit' };
+
+const chip: React.CSSProperties = { border: 'none', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' };

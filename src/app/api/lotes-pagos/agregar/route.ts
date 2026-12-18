@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
   if (f.estado_pago === "NO PAGAR") return NextResponse.json({ error: "La factura está marcada como NO PAGAR" }, { status: 400 });
   if (String(f.tipo_comprobante).startsWith("Nota de Cr")) return NextResponse.json({ error: "Las notas de crédito se aplican al armar el lote" }, { status: 400 });
   if ((f.moneda || "ARS") !== "ARS") return NextResponse.json({ error: "Los lotes son en pesos: esta factura está en otra moneda" }, { status: 400 });
-  const saldo = Math.round((Number(f.importe_total) - Number(f.pagado)) * 100) / 100;
+  const saldo = Math.round((Number(f.importe_total) - Number(f.credito_interno || 0) - Number(f.pagado)) * 100) / 100;
   if (saldo <= 0) return NextResponse.json({ error: "La factura no tiene saldo pendiente" }, { status: 400 });
   const ya: any = await db.get(
     `SELECT l.nombre FROM lotes_pago_items li JOIN lotes_pago l ON l.id=li.lote_id

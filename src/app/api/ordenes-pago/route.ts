@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
 
   if (!es_anticipo && factura_ids?.length > 0) {
     const facturas = await db.all(
-      `SELECT id, importe_total FROM facturas_recibidas WHERE id IN (${factura_ids.map(() => "?").join(",")})`,
+      `SELECT id, importe_total - COALESCE(credito_interno,0) AS importe_total FROM facturas_recibidas WHERE id IN (${factura_ids.map(() => "?").join(",")})`,
       factura_ids
     );
     for (const fac of facturas) {

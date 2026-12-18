@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     const fiscales = await db.all(queryFiscal);
 
     const facturasRecibidas = await db.all(
-      `SELECT fr.id, p.razon_social as descripcion, fr.fecha_vencimiento, fr.importe_total as importe, fr.estado, 'factura_recibida' as tipo, fr.numero, fr.tipo_comprobante
+      `SELECT fr.id, p.razon_social as descripcion, fr.fecha_vencimiento, fr.importe_total - COALESCE(fr.credito_interno,0) as importe, fr.estado, 'factura_recibida' as tipo, fr.numero, fr.tipo_comprobante
        FROM facturas_recibidas fr JOIN proveedores p ON p.id = fr.proveedor_id
        WHERE fr.estado = 'pendiente_pago' ORDER BY fr.fecha_vencimiento ASC`
     );

@@ -21,7 +21,7 @@ export async function calcularLibroIva(tipo: TipoLibro, periodo: string) {
        FROM facturas_recibidas fr
        LEFT JOIN proveedores p ON p.id = fr.proveedor_id
        WHERE COALESCE(NULLIF(fr.periodo_contable,''), strftime('%Y-%m', fr.fecha_emision)) = ?
-         AND fr.estado NOT IN ('rechazada','anulada','pendiente_revision','requiere_revision')
+         AND fr.estado NOT IN ('rechazada','anulada','pendiente_revision','requiere_revision') AND COALESCE(fr.es_interna,0)=0
        ORDER BY fr.fecha_emision, fr.numero`,
       [periodo]
     );

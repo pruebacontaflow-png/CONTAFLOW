@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
        fr.numero,
        fr.fecha_emision,
        fr.fecha_vencimiento,
-       fr.importe_total,
+       fr.importe_total - COALESCE(fr.credito_interno,0) AS importe_total,
        fr.importe_neto,
        fr.concepto,
        fr.moneda,

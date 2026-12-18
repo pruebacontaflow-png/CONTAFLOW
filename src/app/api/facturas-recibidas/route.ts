@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Asiento automático si se carga directo en pendiente_pago
-    if (estadoFinal === "pendiente_pago" && !esNC) {
+    if (estadoFinal === "pendiente_pago" || estadoFinal === "nc_aplicada") {
       asientoCompra(facturaId).catch(e => console.warn("asientoCompra:", e));
     }
 

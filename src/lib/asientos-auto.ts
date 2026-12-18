@@ -124,7 +124,7 @@ export async function regenerarAsientosProveedor(proveedorId: number): Promise<{
   const prov = await db.get(`SELECT cuenta_contable_id FROM proveedores WHERE id=?`, [proveedorId]);
   const cuenta = prov?.cuenta_contable_id ? Number(prov.cuenta_contable_id) : null;
   const frs = await db.all(
-    `SELECT fr.id FROM facturas_recibidas fr WHERE fr.proveedor_id = ? AND fr.estado NOT IN ('anulada','anulada_nc','rechazada','pendiente_revision','requiere_revision')`,
+    `SELECT fr.id FROM facturas_recibidas fr WHERE fr.proveedor_id = ? AND fr.estado NOT IN ('anulada','anulada_nc','rechazada','pendiente_revision','requiere_revision') AND COALESCE(fr.es_interna,0)=0`,
     [proveedorId]
   );
   let generados = 0, errores = 0;
@@ -339,4 +339,24 @@ export async function asientoRendicion(opId: number): Promise<{ id: number | nul
       { cuenta_id: cProv, descripcion: "Rendición a pagar", debe: 0, haber: total },
     ], "borrador");
   return id ? { id } : { id: null, motivo: "No se generó: período cerrado" };
+}
+
+/** Asiento de una nota interna aprobada. Débito: Debe cuenta / Haber proveedores. Crédito: Debe proveedores / Haber cuenta. */
+export async function asientoNotaInterna(id: number): Promise<{ id: number | null; motivo?: string }> {
+  const existente = await db.get(
+    `SELECT a.id FROM asientos a WHERE a.referencia_id=? AND a.referencia_tipo='factura_recibida' AND ${sqlVigente()}`, [id]);
+  if (existente) return { id: Number(existente.id) };
+  const n = await db.get(`SELECT fecha_emision, numero, tipo_comprobante, importe_total, motivo_interna, nota_cuenta_id FROM facturas_recibidas WHERE id=?`, [id]);
+  const cProv = await getCuentaId("cuenta_proveedores");
+  if (!n || !cProv || !n.nota_cuenta_id) return { id: null, motivo: "No se generó el asiento: falta la cuenta de la nota o la de proveedores" };
+  const importe = Math.abs(Number(n.importe_total));
+  const credito = Number(n.importe_total) < 0;
+  const cuenta = Number(n.nota_cuenta_id);
+  const asiento = await insertarAsiento(
+    String(n.fecha_emision), `${n.tipo_comprobante} ${n.numero}: ${n.motivo_interna}`, "nota_interna", id, "factura_recibida",
+    [
+      { cuenta_id: credito ? cProv : cuenta, descripcion: credito ? "Crédito a favor" : "Débito interno", debe: importe, haber: 0 },
+      { cuenta_id: credito ? cuenta : cProv, descripcion: credito ? "Ajuste interno" : "Proveedor", debe: 0, haber: importe },
+    ]);
+  return asiento ? { id: asiento } : { id: null, motivo: "No se generó el asiento: período cerrado" };
 }

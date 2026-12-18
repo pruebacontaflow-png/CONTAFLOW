@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
             fr.cuit_emisor, fr.estado, p.razon_social AS proveedor
      FROM facturas_recibidas fr
      LEFT JOIN proveedores p ON p.id = fr.proveedor_id
-     WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
+     WHERE COALESCE(fr.es_interna,0)=0 AND fr.estado NOT IN ('anulada','anulada_nc','rechazada')
        AND fr.cae != '' AND fr.cae IS NOT NULL ${whereFR}
      ORDER BY fr.fecha_emision DESC`,
     pArgs
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
             fr.cuit_emisor, fr.estado, p.razon_social AS proveedor
      FROM facturas_recibidas fr
      LEFT JOIN proveedores p ON p.id = fr.proveedor_id
-     WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
+     WHERE COALESCE(fr.es_interna,0)=0 AND fr.estado NOT IN ('anulada','anulada_nc','rechazada')
        AND (fr.cae = '' OR fr.cae IS NULL) ${whereFR}
      ORDER BY fr.fecha_emision DESC`,
     pArgs
@@ -92,7 +92,7 @@ export async function GET(req: NextRequest) {
        AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fe.id AND a.referencia_tipo='factura_emitida' AND a.tipo<>'cobro' AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`, pArgs);
   const frSinAsiento: any = await db.get(
     `SELECT COUNT(*) n, COALESCE(SUM(fr.importe_total),0) t FROM facturas_recibidas fr
-     WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada') ${whereFR}
+     WHERE COALESCE(fr.es_interna,0)=0 AND fr.estado NOT IN ('anulada','anulada_nc','rechazada') ${whereFR}
        AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fr.id AND a.referencia_tipo='factura_recibida' AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`, pArgs);
 
   const resumen = {

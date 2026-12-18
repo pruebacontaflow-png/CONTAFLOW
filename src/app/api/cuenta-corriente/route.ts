@@ -29,12 +29,13 @@ export async function GET(req: NextRequest) {
          FROM facturas_emitidas f JOIN clientes c ON c.id = f.cliente_id
          WHERE f.estado NOT IN ('anulada','rechazada') ORDER BY f.fecha_emision, f.id`
       : `SELECT f.id, f.proveedor_id AS entidad_id, p.razon_social, p.cuit, f.tipo_comprobante, f.punto_venta, f.numero, f.fecha_emision,
-                f.fecha_vencimiento, f.importe_total, f.moneda, f.estado, COALESCE(f.estado_pago,'') AS nota, f.pdf_path,
+                f.fecha_vencimiento, f.importe_total, f.moneda, f.estado, COALESCE(f.estado_pago,'') AS nota, f.pdf_path, f.credito_interno,
                 f.fecha_pago AS fecha_cancelacion,
                 (SELECT l.nombre FROM lotes_pago_items li JOIN lotes_pago l ON l.id = li.lote_id
                   WHERE li.factura_id = f.id AND l.estado IN ('borrador','pendiente','aprobado') LIMIT 1) AS lote
          FROM facturas_recibidas f JOIN proveedores p ON p.id = f.proveedor_id
-         WHERE f.estado NOT IN ('anulada','anulada_nc','rechazada') ORDER BY f.fecha_emision, f.id`
+         WHERE f.estado NOT IN ('anulada','anulada_nc','rechazada') AND NOT (COALESCE(f.es_interna,0)=1 AND f.estado='pendiente_revision')
+         ORDER BY f.fecha_emision, f.id`
   );
 
   // Ítem en 0 = el comprobante se canceló completo (así vienen las OP históricas)
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest) {
     const cancela = porFactura.get(Number(f.id)) || [];
     const pagado = redondear(cancela.reduce((s, c) => s + Math.abs(c.importe), 0));
     const cerrada = ["pagada", "cobrada", "nc_aplicada"].includes(f.estado);
-    const saldo = cerrada ? 0 : redondear(Math.sign(total || 1) * Math.max(Math.abs(total) - pagado, 0));
+    const saldo = cerrada ? 0 : redondear(Math.sign(total || 1) * Math.max(Math.abs(total) - Number(f.credito_interno || 0) - pagado, 0));
     const vto = f.fecha_vencimiento || f.fecha_emision;
     const dias = vto ? Math.round((Date.parse(hoy) - Date.parse(vto)) / 86400000) : 0;
     const moneda = f.moneda || "ARS";
@@ -83,7 +84,7 @@ export async function GET(req: NextRequest) {
     e.facturas.push({
       id: Number(f.id), tipo_comprobante: f.tipo_comprobante, punto_venta: f.punto_venta, numero: f.numero,
       fecha_emision: f.fecha_emision, fecha_vencimiento: f.fecha_vencimiento, total, moneda, saldo, dias,
-      pagado: cerrada ? Math.abs(total) : pagado, abierta: saldo !== 0, estado: f.estado, nota: f.nota,
+      pagado: cerrada ? Math.abs(total) - Number(f.credito_interno || 0) : pagado, credito: Number(f.credito_interno || 0), abierta: saldo !== 0, estado: f.estado, nota: f.nota,
       fecha_cancelacion: f.fecha_cancelacion, cancelaciones: cancela, lote: f.lote, pdf: urlPdf(f.pdf_path),
     });
   }
