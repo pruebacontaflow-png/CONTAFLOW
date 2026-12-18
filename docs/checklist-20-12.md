@@ -23,15 +23,15 @@ Levantar la app (`npm run dev`), loguearse como admin (y como contador para las 
 | 9 | Facturas anuladas por NC y estado "rechazada" | ⬜ Sin probar en pantalla | /facturas-recibidas → nueva NC con "Imputa a factura" → la original queda "Anulada (NC)". |
 | 10 | Maestro de proveedores con columnas y exclusiones | ⚠️ Parcial | Probado: se ven las columnas Código·Razón Social·CUIT·Servicio·CBU·Estado. Sin probar: drawer con condición Ganancias y certificado de exclusión. |
 | 10b | Proveedores: filtro "Sin cuenta contable" y asignar cuenta regenera el asiento | ✅ Probado en pantalla 11/12 | /proveedores → botón "Sin cuenta contable (58)" → editar proveedor → "Cuenta contable (gastos)" → Guardar: se generó el asiento de compra (Debe cuenta del proveedor / Haber 21101). Al volver a "Sin asignar" el asiento se borra. Se revirtió el dato de prueba. |
-| 11 | Libro Diario, IVA Ventas/Compras, Mayores y Sumas y saldos | ⬜ Sin probar en pantalla | /asientos → Libro Diario, Libro Mayor, Sumas y Saldos (Excel). /libro-iva. |
-| 12 | Reporte ARCA contra contabilidad y exportable a Excel | ⬜ Sin probar en pantalla | /conciliacion → "Reporte CAE (Excel)" → 5 hojas. |
-| 13 | Calendario de impuestos y liquidación borrador | ⬜ Sin probar en pantalla | /vencimientos (lista y calendario). /impuestos-servicios (DDJJ y liquidaciones). |
-| 14 | Recibos de cobro | ⬜ Sin probar en pantalla | /recibos → Nuevo recibo → cliente → facturas pendientes → Emitir → asiento y factura "cobrada". |
+| 11 | Libro Diario, IVA Ventas/Compras, Mayores y Sumas y saldos | ✅ Probado en pantalla 17/12 (datos 2025 y 2026) | Ver "Prueba 17/12". Se abrieron los Excel (los libros no tienen PDF) y se cruzaron contra la base. 3 fallas corregidas. |
+| 12 | Reporte ARCA contra contabilidad y exportable a Excel | ✅ Probado 17/12 | Excel de 5 hojas abierto y cruzado; conciliación probada con un TXT armado a propósito (85 conciliadas, 1 con diferencia, 2 solo ARCA, 3 solo sistema). 4 fallas corregidas. Las 2026 no tienen CAE (se cargaron de la planilla). |
+| 13 | Calendario de impuestos y liquidación borrador | ⚠️ Parcial 17/12 | **Probado:** /vencimientos (lista, calendario, alta y marcar pagado). **No existe:** la liquidación borrador (IVA, SICORE, IIBB) y el calendario oficial ARCA/AGIP no está cargado (`vencimientos_fiscales` vacía). Ver "Prueba 17/12". |
+| 14 | Recibos de cobro | ✅ Probado en pantalla 17/12 | Nuevo recibo → 2 facturas → emitir: asiento Debe banco / Haber clientes, facturas "cobradas", PDF abierto a la vista. 4 fallas corregidas (el PDF no existía). |
 | 15 | Permisos de lotes por usuario y usuario contadora | ✅ Probado en pantalla 11/12 | Ver detalle abajo. Se corrigieron tres fallas: el contador estaba bloqueado por rol y no se le podían asignar permisos, la sesión no llevaba los permisos y los botones solo miraban si era admin. |
-| 16 | Tarjeta corporativa | ⬜ Sin probar en pantalla | /tarjetas → tarjetas con barra de uso; nueva tarjeta; registrar gasto; match con factura. |
+| 16 | Tarjeta corporativa | ✅ Probado en pantalla 17/12 (/tarjetas) | Crear tarjeta (**daba error 500**), gasto con match de factura, gasto sin comprobante, barra de uso al 100% con alerta. Hay dos pantallas duplicadas (ver "Prueba 17/12"). |
 | 17 | Asientos: todos los movimientos tienen asiento, debe = haber | ⚠️ Parcial | `node scripts/run-controles.mjs`: 1.279 asientos balanceados (verde). **No todos los movimientos tienen asiento:** 355 facturas recibidas (proveedores sin cuenta contable) quedan pendientes de imputar. No se revisó en pantalla /asientos. |
 | 18 | Backup diario con script probado | ⬜ Sin probar en esta revisión | `scripts/backup-contaflow.ps1`; ver docs/backup-diario.md. El 11/12 se hicieron backups manuales (`backups/contaflow-2026-12-09_16-32.db`, `backups/contaflow-pre-test-lotes-2026-12-11-23-20.db`). Pendiente: configurar en la PC de producción. |
-| 19 | Controles de cuadre | 🔴 12 rojos de 16 | Ver tabla de rojos más abajo (cada uno con su explicación). |
+| 19 | Controles de cuadre | 🔴 12 rojos de 16 (18/12) | 4 ✅ / 12 🔴. Banco = extracto pasó a ✅. Ver "Controles de cuadre al 18/12". |
 | 20 | Todo subido a GitHub | ✅ Verificado | `git push` a `master` al día (último commit al cierre: ver "Commits"). |
 
 ---
@@ -140,11 +140,11 @@ Backups previos a cada tanda en `backups/` (gitignored). Todos los datos de prue
 | 8 | Fondo fijo por moneda | ✅ | ARS $561.250 y USD 19 en pantalla. |
 | 9 | NC imputa factura / rechazada | ✅ | Corregido: no se podía cargar una NC ni imputarla desde la pantalla; ahora sí (original "Anulada (NC)"). Estado Rechazada probado. |
 | 10 | Drawer del proveedor con exclusión | ✅ | Corregido: no había forma de cargar condición de Ganancias ni certificado, y el cálculo de retención lo ignoraba. Ahora se carga, se muestra y se aplica (OP manual y lote). |
-| 11 | Libros | ⬜ Sin probar | No llegó a probarse en este sprint. |
-| 12 | Reporte ARCA | ⬜ Sin probar | Idem. |
-| 13 | Vencimientos / impuestos | ⬜ Sin probar | Idem. |
-| 14 | Recibos de cobro | ⬜ Sin probar | Idem. |
-| 16 | Tarjeta corporativa | ⬜ Sin probar | Idem. |
+| 11 | Libros | ✅ (17/12) | Ver "Prueba 17/12". |
+| 12 | Reporte ARCA | ✅ (17/12) | Ver "Prueba 17/12". |
+| 13 | Vencimientos / impuestos | ⚠️ (17/12) | Calendario probado; falta la liquidación borrador. |
+| 14 | Recibos de cobro | ✅ (17/12) | Ver "Prueba 17/12". |
+| 16 | Tarjeta corporativa | ✅ (17/12) | Ver "Prueba 17/12". |
 
 **Otros puntos del sprint**
 - Reglas de conciliación cargadas (comisiones 42701, impuesto 42731, SIRCREB 11424 contra 11154) y probadas.
@@ -153,4 +153,49 @@ Backups previos a cada tanda en `backups/` (gitignored). Todos los datos de prue
 - Pestañas del lote: Vigentes / Aprobados / Ejecutados / Rechazados.
 - Extracto #2: el saldo inicial real es **$38.879.592,13** (el 38.879.292,13 era el saldo después del primer movimiento de $300, mal tipeado). Reimportar el mismo período avisa y deja reemplazar. El extracto #2 sigue en la base con el valor erróneo hasta que lo reimportes.
 
-**Observaciones abiertas**: la importación no actualiza `saldo_actual` del banco; el pago manual de OP genera asiento "confirmado" (lote e históricos, "borrador"); las reglas no cubren IVA ni percepción IIBB de comisiones; NC id 51 tiene neto 0 (se usa el total); `NEXTAUTH_URL` sigue apuntando a un túnel viejo.
+**Observaciones abiertas** (la importación que no actualizaba `saldo_actual` y el pago manual de OP "confirmado" se corrigieron el 17/12): las reglas no cubren IVA ni percepción IIBB de comisiones; NC id 51 tiene neto 0 (se usa el total); `NEXTAUTH_URL` sigue apuntando a un túnel viejo.
+
+
+---
+
+## Prueba 17/12/2026 — ítems 11, 12, 13, 14 y 16, con datos reales 2025 y 2026
+
+Backup previo: `backups/contaflow-pre-test-items-11-16-2026-12-17-16-39.db`. Usuario de prueba y datos de prueba borrados; la base se verificó idéntica al backup (y después se recalculó el saldo del banco, ver más abajo). Un commit por punto.
+
+**11 — Libros (commit `0374f31`).** Se descargaron y abrieron los Excel autenticados y se cruzaron con la base.
+- Libro Diario 2026-03: 227 líneas, Debe $299.471.062,05 / Haber $299.471.062,02 (la base da lo mismo). Diario 2025: 3.304 líneas, Debe $2.740.782.719,67 / Haber …,56 (igual a la base). Mayor 2026: una hoja por cuenta con saldo corrido. Sumas y saldos 2026 (15 filas) y 2025 (17 filas) cuadran con el diario.
+- Fallas corregidas: (1) el Libro IVA Compras incluía facturas anuladas (abril 2025: $7,94 M contra $1,07 M reales) y las emitidas anuladas con sus NC desfasaban agosto/septiembre; (2) el detalle de IVA de las 11 NC se había importado con signo positivo (sumaba $8,38 M de IVA de más): ahora las NC restan; (3) el Libro Diario no distinguía borradores y el 100% de 2026 está en borrador: columna "Estado".
+- Resultado: IVA Compras del libro = IVA de las facturas válidas mes a mes (2025 y 2026); IVA Ventas del libro = mayor 21401 mes a mes. IVA Compras contra el mayor 11401 difiere porque los proveedores sin cuenta no tienen asiento (esperado).
+- Limitaciones: Sumas y saldos es del año **sin saldos iniciales**; los libros solo salen en Excel (no hay PDF); 29 asientos históricos de 2025 tienen el mes corrido por el viejo bug de fechas (ya corregido para lo nuevo); el plan de cuentas tiene nombres con espacio roto ("Comercializació n", 42303, 42610, 42616).
+
+**12 — Reporte ARCA (commit `9effd65`).**
+- El Excel de 5 hojas coincide con la base (246 emitidas: 134 con CAE / 112 sin; 1.581 recibidas: 789 / 792). Las 112 emitidas y las ~790 recibidas de 2026 salen "sin CAE" porque se cargaron de la planilla de CxP/CxC, no de ARCA.
+- Fallas corregidas: (1) el filtro de período se armaba concatenando texto en el SQL (`periodo=… OR 1=1` devolvía todo): ahora se valida y es parámetro; (2) el resumen no tenía importes ni la contraparte contable: se agregó importe total y comprobantes sin asiento; (3) la conciliación comparaba contra toda la base: con un TXT de marzo listaba 1.524 "solo en sistema" en lugar de 3; ahora se limita al rango de fechas del archivo y excluye anuladas; (4) la clave no incluía el tipo de comprobante (una NC podía pisar a la factura del mismo número) y no avisaba cuando el importe difería: ahora lo marca.
+- Prueba con un TXT armado desde marzo 2026 (3 facturas quitadas, 1 con importe +$5.000, 2 inventadas): 85 conciliadas (1 con diferencia), 2 solo ARCA, 3 solo sistema; en ventas 7 conciliadas y 1 solo sistema. **No se probó con un TXT real de ARCA** (no hay en `datos/`).
+
+**13 — Vencimientos (parcial).**
+- Probado: la lista (43 vencidos, 4 a 7 días, 8 a 30 días = 55 facturas pendientes; total $73.833.567,64 = suma de la base, con las NC restando), el calendario de diciembre (los puntos coinciden con la base por día), alta de un vencimiento fiscal y marcarlo pagado.
+- Falla corregida: con "Incluir pagados" los pagados sumaban al total y a los contadores.
+- **Falta (no se inventó):** la **liquidación borrador** de IVA/SICORE/IIBB pedida en la etapa 6/7 no existe en la app (solo hay DDJJ cargadas a mano en /impuestos-servicios) y el **calendario oficial** ARCA/AGIP no está cargado (`vencimientos_fiscales` está vacía; hace falta el archivo oficial para importarlo). Quedan como próximo paso.
+
+**14 — Recibos de cobro (commit "Recibos de cobro (ítem 14)").**
+- Probado en pantalla: cliente → 2 facturas pendientes → emitir. Asiento Debe banco (cuenta de la cuenta bancaria elegida) / Haber 52 clientes, balanceado; facturas a "cobrada"; el recibo queda vinculado a su asiento.
+- Fallas corregidas: (1) **no había PDF del recibo**: nuevo `/api/recibos-cobro/[id]/pdf` con botón en la lista (abierto a la vista); (2) el selector de cuenta bancaria pedía una ruta inexistente y quedaba vacío; (3) la API no validaba (número repetido, facturas de otro cliente o ya cobradas, importe distinto de lo imputado): ahora devuelve 409/400; (4) **borrar un recibo dejaba el asiento huérfano y las facturas "cobradas"**: ahora las vuelve a pendiente y borra el asiento.
+- El asiento del recibo se genera "confirmado" (no se tocó; los de cobro históricos están en borrador): decidir si debe ser borrador.
+
+**16 — Tarjeta corporativa (commit "Tarjetas (ítem 16)").**
+- Probado en /tarjetas: nueva tarjeta con límite $1.000.000, gasto con match a una factura pendiente ($926.800: 93% de uso), gasto sin comprobante ($200.000: barra al 100% con la alerta "1 sin comprobante").
+- Fallas corregidas: (1) **crear una tarjeta daba error 500** (la API usaba columnas que no existen: otra migración había creado la tabla con otros nombres); (2) la pantalla no tenía menú lateral; (3) existen dos pantallas para lo mismo ("Tarjetas corporativas" y "Tarjeta corporativa", con tablas de gastos distintas): se sincronizaron las columnas compartidas, pero **conviene dejar una sola** (decisión pendiente).
+- El match con una factura solo la vincula: no la pasa a pagada ni genera asiento.
+
+**Extras pedidos.**
+- *Importar extractos actualiza el saldo del banco* (commit "Extractos…"): `saldo_actual` = saldo final del extracto más reciente por `fecha_hasta`; al borrar un extracto vuelve al anterior; queda en `movimientos_bancarios`. Probado importando y borrando un extracto de prueba. Se aplicó una vez a los extractos existentes: $23.418.251,19 → **$33.709.270,66**.
+- *Pago manual de OP genera el asiento en borrador* (commit "Pago manual de OP…"): probado con una OP de prueba (asiento `borrador`, tipo automatico_pago) y la API avisa si no se generó.
+
+## Controles de cuadre al 18/12/2026 (después de las pruebas)
+
+`node scripts/run-controles.mjs`: **4 ✅ / 12 🔴** (antes de esta tanda, 3 ✅ / 13 🔴).
+- ✅ **Saldo banco = extracto: $33.709.270,66** (antes dif. $10.291.019,47): se resolvió con el cambio del saldo. Sigue faltando cargar los extractos de enero a junio 2026 (el saldo inicial del extracto #2 no coincide con el cierre 2025).
+- 🔴 Sin cambios respecto de la carga 2026: 5 OPs sin conciliar; 835 pagadas sin OP; 200 diferencias ARCA; 4 cajas de fondo fijo sin saldo inicial; 102 FR sin asiento ($69.251.525,68, proveedores sin cuenta); cuentas por defecto (41100: 246 líneas; 42209: 446); saldo 21101 $1.049.048.505,37 contra $73.833.567,64 pendiente; saldo 11301 dif. $46.400,06.
+- 🔴 **40 facturas vencidas** pendientes (eran 39: una venció el 17/12).
+- ✅ 2.524 asientos balanceados; estados de emitidas válidos; sin retenciones en 2026-12.

@@ -298,6 +298,12 @@
 ## Sprint 20/12 (actualización 15/12/2026)
 Ver `docs/checklist-20-12.md` (sección "Actualización 15/12/2026"). Hecho: lotes con NC y asiento de pago, pestañas del lote, saldo inicial de fondo fijo, reglas de conciliación, reimportación de extractos sin duplicar, OPE de rendiciones, NC imputada desde pantalla, exclusión de Ganancias del proveedor. Pendiente de probar en pantalla: libros (11), reporte ARCA (12), vencimientos (13), recibos (14), tarjeta (16).
 
+## Pruebas 17/12/2026 (ítems 11–16) y controles de cuadre al 18/12
+
+Detalle completo en `docs/checklist-20-12.md` ("Prueba 17/12/2026"). Resumen: libros (11), reporte ARCA (12), recibos de cobro (14) y tarjeta corporativa (16) probados en pantalla con datos 2025 y 2026 y corregidos; vencimientos (13) probado en lo que existe, **falta la liquidación borrador** y cargar el calendario oficial. Además: importar o borrar un extracto actualiza `saldo_actual` del banco, y el pago manual de OP genera el asiento en borrador.
+
+Controles de cuadre (`node scripts/run-controles.mjs`, 18/12): **4 ✅ / 12 🔴**, antes 3 ✅ / 13 🔴. Pasó a ✅ "Saldo banco = extracto" ($33.709.270,66). Los 12 rojos restantes son los de la carga 2026 (ver checklist): OPs sin conciliar (5), pagadas sin OP (835), diferencias ARCA (200), cajas de fondo fijo (4), FR sin asiento (102), vencidas (40), cuentas por defecto 41100/42209, saldo 21101 y diferencia de 11301 ($46.400,06).
+
 ## Carga 2026 (16/12/2026)
 
 Backup previo: `backups/contaflow-pre-carga-2026-2026-12-16-17-49.db`. Listas completas de lo no cargado y de lo que hay que revisar: `docs/decisiones-pendientes.md`, puntos 10 a 13.
