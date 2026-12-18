@@ -21,7 +21,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   if (!orden) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
   const items = await db.all(
-    `SELECT opi.*, fr.tipo_comprobante, fr.numero, fr.fecha_emision, fr.importe_total, fr.concepto
+    `SELECT opi.id, opi.orden_pago_id, opi.factura_id,
+            CASE WHEN opi.importe=0 THEN fr.importe_total ELSE opi.importe END AS importe, fr.tipo_comprobante, fr.numero, fr.fecha_emision, fr.importe_total, fr.concepto
      FROM ordenes_pago_items opi
      JOIN facturas_recibidas fr ON fr.id = opi.factura_id
      WHERE opi.orden_pago_id = ?`,
