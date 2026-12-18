@@ -1,6 +1,6 @@
 # Checklist de aceptación — ContaFlow al 20/12/2026
 
-> Actualizado el 11/12/2026. Criterio: **✅ solo si se probó en pantalla** (navegador, con usuario real de la app). Lo que antes estaba marcado "Hecho" sin esa prueba pasa a **⬜ Sin probar en pantalla**: puede funcionar, pero no está verificado.
+> Actualizado el 18/12/2026 (la tabla principal incluye los ítems 1 a 10 probados el 15/12 y los 11 a 16 probados el 17 y 18/12). Criterio: **✅ solo si se probó en pantalla** (navegador, con usuario real de la app). Lo que antes estaba marcado "Hecho" sin esa prueba pasa a **⬜ Sin probar en pantalla**: puede funcionar, pero no está verificado.
 
 ---
 
@@ -12,23 +12,23 @@ Levantar la app (`npm run dev`), loguearse como admin (y como contador para las 
 
 | # | Ítem | Estado | Cómo probarlo / qué se probó |
 |---|------|--------|------------------------------|
-| 1 | Todo lo del dashboard lleva a su origen | ⬜ Sin probar en pantalla | Clic en cada tarjeta del dashboard: Ventas→/facturas-emitidas, Ingresos/Egresos banco→/extractos, Cobros 7d→facturas con filtro, Saldo total→/bancos. Solo se verificó que el dashboard carga. |
-| 2 | Bancos: tarjeta por banco, datos de la cuenta con PDF, extracto filtrable por mes | ⬜ Sin probar en pantalla | /bancos → tarjetas por banco → entrar a una → CBU/alias/cuenta. En el extracto elegir un mes. |
-| 3 | Conciliar una línea genera su asiento | ⬜ Sin probar en pantalla | Extracto → marcar línea como conciliada → /asientos del mes → asiento tipo "conciliacion_bancaria". Requiere `cuenta_contable_id` en la cuenta bancaria y en la línea. |
+| 1 | Todo lo del dashboard lleva a su origen | ✅ Probado en pantalla 15/12 | Los links filtran de verdad (vencidas, vencen en 7 días, agregar vencidos al lote). Las cifras del dashboard coinciden con la suma de las líneas de extracto. |
+| 2 | Bancos: tarjeta por banco, datos de la cuenta con PDF, extracto filtrable por mes | ✅ Probado en pantalla 15/12 | Tarjeta por banco, datos de la cuenta y extracto por mes. Se corrigió "Actualizado: Invalid Date". Edición de saldo con historial probada. |
+| 3 | Conciliar una línea genera su asiento | ✅ Probado en pantalla 15/12 | Comisión, impuesto a los débitos y SIRCREB generan asiento (Debe contrapartida / Haber 11154) en borrador; desconciliar lo borra. Reglas de conciliación cargadas. |
 | 4 | Lote: armar → enviar a aprobar → aprobar (sacando factura) → ejecutar → ver OPs → legajo → archivo banco | ✅ Probado en pantalla 11/12 | Ver detalle abajo ("Prueba del circuito de lotes"). Legajo PDF y archivo banco se descargaron y validaron por contenido (PDF válido de 16 KB; CSV con neto, retención y Nº de OP); **no se abrieron visualmente**. |
-| 5 | Las NC no aparecen como pago y una línea por proveedor | ⬜ Sin probar en pantalla | Crear un lote → NC como "NC a favor", una línea por proveedor. En la prueba del 11/12 se armó un lote sin NC. |
-| 6 | OP manual con retención régimen 94 y PDF con datos impositivos | ⬜ Sin probar en pantalla | /ordenes-pago → Nueva OP → proveedor con CBU y condición Ganancias → retención → PDF. (La retención de Ganancias sí se calculó y guardó al ejecutar un lote: ver ítem 4.) |
-| 7 | Rendición en efectivo → OPE → egreso en fondo fijo | ⬜ Sin probar en pantalla | /rendiciones → nueva rendición en efectivo → aprobar → /fondo-fijo muestra el egreso. |
-| 8 | Fondo fijo por moneda con saldos correctos | ⬜ Sin probar en pantalla | /fondo-fijo → ARS $561.250 (Time Out $136.250 + Control Mari $425.000) y USD 19. **Ojo:** el control de cuadre marca diferencias en las 4 cajas (ver más abajo). |
-| 9 | Facturas anuladas por NC y estado "rechazada" | ⬜ Sin probar en pantalla | /facturas-recibidas → nueva NC con "Imputa a factura" → la original queda "Anulada (NC)". |
-| 10 | Maestro de proveedores con columnas y exclusiones | ⚠️ Parcial | Probado: se ven las columnas Código·Razón Social·CUIT·Servicio·CBU·Estado. Sin probar: drawer con condición Ganancias y certificado de exclusión. |
+| 5 | Las NC no aparecen como pago y una línea por proveedor | ✅ Probado en pantalla 15/12 | Las NC a favor restan del pago del proveedor; una línea por proveedor con desplegable; validaciones y "Sacar". |
+| 6 | OP manual con retención régimen 94 y PDF con datos impositivos | ✅ Probado en pantalla 15/12 | OP manual con retención régimen 94 y PDF abierto a la vista. Se corrigió que el nombre largo del proveedor pisaba el CUIT. Hay proveedores sin CBU ni condición de Ganancias cargados (dato del proveedor, no se inventó). |
+| 7 | Rendición en efectivo → OPE → egreso en fondo fijo | ✅ Probado en pantalla 15/12 | Se corrigió el error 500 al generar la OPE (nunca había funcionado). Aparece como egreso "Rendición efectivo". **No descuenta de ninguna caja** (decisión abierta, ver decisiones-pendientes). |
+| 8 | Fondo fijo por moneda con saldos correctos | ✅ Probado en pantalla 15/12 | ARS $561.250 y USD 19 en pantalla. **Ojo:** el control de cuadre marca diferencias en las 4 cajas (ver más abajo). |
+| 9 | Facturas anuladas por NC y estado "rechazada" | ✅ Probado en pantalla 15/12 | Se corrigió que no se podía cargar ni imputar una NC desde la pantalla; ahora la original queda "Anulada (NC)". Estado "rechazada" probado. |
+| 10 | Maestro de proveedores con columnas y exclusiones | ✅ Probado en pantalla 15/12 | Columnas Código·Razón Social·CUIT·Servicio·CBU·Estado. Se corrigió el drawer: no había forma de cargar condición de Ganancias ni certificado de exclusión y el cálculo de retención lo ignoraba; ahora se carga, se muestra y se aplica (OP manual y lote). |
 | 10b | Proveedores: filtro "Sin cuenta contable" y asignar cuenta regenera el asiento | ✅ Probado en pantalla 11/12 | /proveedores → botón "Sin cuenta contable (58)" → editar proveedor → "Cuenta contable (gastos)" → Guardar: se generó el asiento de compra (Debe cuenta del proveedor / Haber 21101). Al volver a "Sin asignar" el asiento se borra. Se revirtió el dato de prueba. |
 | 11 | Libro Diario, IVA Ventas/Compras, Mayores y Sumas y saldos | ✅ Probado en pantalla 17/12 (datos 2025 y 2026) | Ver "Prueba 17/12". Se abrieron los Excel (los libros no tienen PDF) y se cruzaron contra la base. 3 fallas corregidas. |
 | 12 | Reporte ARCA contra contabilidad y exportable a Excel | ✅ Probado 17/12 | Excel de 5 hojas abierto y cruzado; conciliación probada con un TXT armado a propósito (85 conciliadas, 1 con diferencia, 2 solo ARCA, 3 solo sistema). 4 fallas corregidas. Las 2026 no tienen CAE (se cargaron de la planilla). |
-| 13 | Calendario de impuestos y liquidación borrador | ⚠️ Parcial 17/12 | **Probado:** /vencimientos (lista, calendario, alta y marcar pagado). **No existe:** la liquidación borrador (IVA, SICORE, IIBB) y el calendario oficial ARCA/AGIP no está cargado (`vencimientos_fiscales` vacía). Ver "Prueba 17/12". |
+| 13 | Calendario de impuestos y liquidación borrador | ⚠️ Parcial 18/12 (liquidación implementada) | **Probado en pantalla:** /vencimientos (17/12) y la pestaña **"Liquidación borrador"** de /impuestos-servicios (18/12): IVA, SICORE e IIBB CM con paso a paso, detalle y comparación contra las DDJJ 2025. **Falta:** calendario oficial ARCA/AGIP (`vencimientos_fiscales` vacía, no se inventaron fechas), retenciones de IVA/IIBB sufridas (no hay dónde cargarlas), alícuota de Buenos Aires (la confirma la contadora) y asignar la jurisdicción de las ventas. Ver "Liquidación borrador 18/12". |
 | 14 | Recibos de cobro | ✅ Probado en pantalla 17/12 | Nuevo recibo → 2 facturas → emitir: asiento Debe banco / Haber clientes, facturas "cobradas", PDF abierto a la vista. 4 fallas corregidas (el PDF no existía). |
 | 15 | Permisos de lotes por usuario y usuario contadora | ✅ Probado en pantalla 11/12 | Ver detalle abajo. Se corrigieron tres fallas: el contador estaba bloqueado por rol y no se le podían asignar permisos, la sesión no llevaba los permisos y los botones solo miraban si era admin. |
-| 16 | Tarjeta corporativa | ✅ Probado en pantalla 17/12 (/tarjetas) | Crear tarjeta (**daba error 500**), gasto con match de factura, gasto sin comprobante, barra de uso al 100% con alerta. Hay dos pantallas duplicadas (ver "Prueba 17/12"). |
+| 16 | Tarjeta corporativa | ✅ Probado en pantalla 17/12 y 18/12 (/tarjetas) | Crear tarjeta (**daba error 500**), gasto con match de factura, gasto sin comprobante, barra de uso con alerta. **18/12:** las dos pantallas se unificaron en /tarjetas (editar y desactivar tarjeta, editar gasto; /tarjeta-corporativa redirige; menú sin duplicado). |
 | 17 | Asientos: todos los movimientos tienen asiento, debe = haber | ⚠️ Parcial | `node scripts/run-controles.mjs`: 1.279 asientos balanceados (verde). **No todos los movimientos tienen asiento:** 355 facturas recibidas (proveedores sin cuenta contable) quedan pendientes de imputar. No se revisó en pantalla /asientos. |
 | 18 | Backup diario con script probado | ⬜ Sin probar en esta revisión | `scripts/backup-contaflow.ps1`; ver docs/backup-diario.md. El 11/12 se hicieron backups manuales (`backups/contaflow-2026-12-09_16-32.db`, `backups/contaflow-pre-test-lotes-2026-12-11-23-20.db`). Pendiente: configurar en la PC de producción. |
 | 19 | Controles de cuadre | 🔴 12 rojos de 16 (18/12) | 4 ✅ / 12 🔴. Banco = extracto pasó a ✅. Ver "Controles de cuadre al 18/12". |
@@ -199,3 +199,26 @@ Backup previo: `backups/contaflow-pre-test-items-11-16-2026-12-17-16-39.db`. Usu
 - 🔴 Sin cambios respecto de la carga 2026: 5 OPs sin conciliar; 835 pagadas sin OP; 200 diferencias ARCA; 4 cajas de fondo fijo sin saldo inicial; 102 FR sin asiento ($69.251.525,68, proveedores sin cuenta); cuentas por defecto (41100: 246 líneas; 42209: 446); saldo 21101 $1.049.048.505,37 contra $73.833.567,64 pendiente; saldo 11301 dif. $46.400,06.
 - 🔴 **40 facturas vencidas** pendientes (eran 39: una venció el 17/12).
 - ✅ 2.524 asientos balanceados; estados de emitidas válidos; sin retenciones en 2026-12.
+
+---
+
+## Liquidación borrador de impuestos y tarjeta única — 18/12/2026 (ítems 13 y 16)
+
+Backup previo: `backups/contaflow-pre-liquidacion-impuestos-2026-12-18-01-07.db`. Commits: `8299f8c` (liquidación) y `1396b80` (tarjetas).
+
+**Qué hace la pestaña "Liquidación borrador"** (/impuestos-servicios, todo en estado *borrador*; guardar una copia no la presenta ni genera asientos). Usa `periodo_contable` de las facturas (mes de la fecha de la OP para las retenciones) y muestra el paso a paso y el detalle de cada número:
+- **IVA mensual:** débito fiscal (Libro IVA Ventas) − crédito fiscal (Libro IVA Compras) − percepciones − retenciones sufridas − saldo a favor del mes anterior (tomado de la DDJJ del período previo). Las NC restan. Detalle por alícuota y por comprobante.
+- **SICORE:** retenciones de Ganancias de las OPs, 1ª quincena (1–15) y 2ª (16–fin), total del mes y detalle por OP.
+- **IIBB Convenio Multilateral por asignación directa:** ventas netas por jurisdicción (campo nuevo `jurisdiccion` en facturas emitidas, se asigna en pantalla), CABA 3% y **Buenos Aires editable y vacía** (no se calcula hasta que la contadora la confirme). Créditos: percepciones de compra + SIRCREB + percepción IIBB bancaria de las DDJJ cargadas, como saldo informativo (no tienen jurisdicción en el sistema).
+- **Comparativo contra DDJJ** mes por mes (calculado vs. DDJJ cargada) y comparación del período elegido. Convención: positivo = a pagar, negativo = a favor.
+
+**Cómo se probó:** servidor reiniciado (migración), usuario de prueba admin creado y borrado, pantalla abierta en 2025-05. Se verificaron los números contra consultas SQL independientes: débito $3.110.039,13 (6 comprobantes), crédito $1.484.471,95 (51), SICORE $372.289,04 (3 retenciones), IIBB base $20.109.710,14 → CABA $603.291,30. Se asignó la jurisdicción en bloque desde la pantalla, se probó una alícuota inválida (rechazada con mensaje) y la alícuota de BA vacía, y se guardó un borrador de IVA (quedó en estado borrador). Todo se borró después.
+
+**Comparación contra las DDJJ 2025 cargadas (resultado, sin forzar que cuadre):**
+- **IVA:** coincide exacto en 2025-05 (saldo a favor −$5.814.836,72). Difiere en el resto: 03 +$183.062, 04 +$553.463, 06 +$528.810, 11 +$435.540; y mucho en 02 (+$9,2 M), 08 (+$6,4 M) y 10 (+$11,5 M). No hay DDJJ de 07 y 09. Las diferencias grandes son esperables donde la DDJJ trae ajustes, retenciones/percepciones sufridas o saldos que el sistema no tiene; hay que revisarlas con la contadora.
+- **SICORE:** diferencias de −$150 mil a +$222 mil por mes (la DDJJ puede incluir retenciones de otros regímenes o fechas de acreditación distintas); 2025-11 difiere solo $2.498.
+- **IIBB:** el cálculo queda marcado "incompleto" (BA sin alícuota, ventas sin jurisdicción asignada, no hay retenciones/percepciones sufridas por jurisdicción), así que la diferencia no es concluyente.
+
+**Limitaciones / datos que faltan (no se inventaron):** calendario oficial ARCA/AGIP y fechas de vencimiento; retenciones de IVA e IIBB sufridas (se toman 0 con advertencia); alícuota de Buenos Aires; jurisdicción de cada venta (hoy ninguna asignada: se asigna en la pantalla); IIBB sufrido por jurisdicción; la tabla `retenciones_aplicadas` solo tiene retenciones de Ganancias.
+
+**Tarjeta corporativa (ítem 16):** se eliminó la pantalla duplicada. Queda /tarjetas, con editar/desactivar tarjeta y editar gasto (se corrigió también que editar un gasto no actualizaba la fecha). Se probó en pantalla: crear, editar límite, cargar gasto, editar gasto, desactivar; luego se borraron. /tarjeta-corporativa redirige a /tarjetas; se quitaron del código las APIs duplicadas (`gastos_tarjeta` tenía 0 filas, nada que migrar).

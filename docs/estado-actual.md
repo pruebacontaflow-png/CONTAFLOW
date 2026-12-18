@@ -300,9 +300,17 @@ Ver `docs/checklist-20-12.md` (sección "Actualización 15/12/2026"). Hecho: lot
 
 ## Pruebas 17/12/2026 (ítems 11–16) y controles de cuadre al 18/12
 
-Detalle completo en `docs/checklist-20-12.md` ("Prueba 17/12/2026"). Resumen: libros (11), reporte ARCA (12), recibos de cobro (14) y tarjeta corporativa (16) probados en pantalla con datos 2025 y 2026 y corregidos; vencimientos (13) probado en lo que existe, **falta la liquidación borrador** y cargar el calendario oficial. Además: importar o borrar un extracto actualiza `saldo_actual` del banco, y el pago manual de OP genera el asiento en borrador.
+Detalle completo en `docs/checklist-20-12.md` ("Prueba 17/12/2026"). Resumen: libros (11), reporte ARCA (12), recibos de cobro (14) y tarjeta corporativa (16) probados en pantalla con datos 2025 y 2026 y corregidos; vencimientos (13) probado en lo que existe; la liquidación borrador se implementó el 18/12 (ver abajo) y **falta cargar el calendario oficial**. Además: importar o borrar un extracto actualiza `saldo_actual` del banco, y el pago manual de OP genera el asiento en borrador.
 
 Controles de cuadre (`node scripts/run-controles.mjs`, 18/12): **4 ✅ / 12 🔴**, antes 3 ✅ / 13 🔴. Pasó a ✅ "Saldo banco = extracto" ($33.709.270,66). Los 12 rojos restantes son los de la carga 2026 (ver checklist): OPs sin conciliar (5), pagadas sin OP (835), diferencias ARCA (200), cajas de fondo fijo (4), FR sin asiento (102), vencidas (40), cuentas por defecto 41100/42209, saldo 21101 y diferencia de 11301 ($46.400,06).
+
+## Liquidación borrador de impuestos y tarjeta única (18/12/2026)
+
+- Pestaña "Liquidación borrador" en /impuestos-servicios (`src/components/LiquidacionImpuestos.tsx`; lógica en `src/lib/liquidacion-impuestos.ts`; APIs `/api/liquidacion-impuestos`, `.../config`, `.../jurisdiccion`). IVA mensual, SICORE por quincena y mes, IIBB Convenio Multilateral por asignación directa (CABA 3% en `parametros.iibb_alicuota_caba`; Buenos Aires `iibb_alicuota_ba` vacía hasta que la confirme la contadora). Todo en borrador, por `periodo_contable`, con detalle y comparación contra las DDJJ.
+- El Libro IVA se calcula en `src/lib/libro-iva.ts` (compartido por la ruta y la liquidación).
+- Tablas/campos nuevos: `liquidaciones_impuestos` (copias guardadas, estado borrador) y `facturas_emitidas.jurisdiccion` ('CABA' | 'BA' | '').
+- Tarjetas: una sola pantalla, /tarjetas; /tarjeta-corporativa redirige; APIs `/api/gastos-tarjeta` y `/api/tarjetas-corporativas` eliminadas.
+- Falta: calendario oficial ARCA/AGIP, retenciones de IVA/IIBB sufridas, alícuota de Buenos Aires, jurisdicción de las ventas.
 
 ## Carga 2026 (16/12/2026)
 
