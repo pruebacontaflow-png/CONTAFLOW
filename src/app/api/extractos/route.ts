@@ -5,7 +5,7 @@ import db from "@/lib/db";
 import * as XLSX from "xlsx";
 import crypto from "crypto";
 import { parseExtracto, normalizeAmount, type LineaExtracto } from "@/lib/extracto-parser";
-import { borrarExtracto, resumenExtracto } from "@/lib/extractos-borrar";
+import { borrarExtracto, resumenExtracto, actualizarSaldoBanco } from "@/lib/extractos-borrar";
 
 // ──────────────────────────────────────────────────────────────────
 // Helpers
@@ -172,11 +172,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // El saldo de la cuenta pasa a ser el del extracto más reciente
+  const saldoBanco = await actualizarSaldoBanco(Number(cuentaId));
+
   // Control: el saldo final calculado tiene que coincidir con el del extracto
   const saldoCalc = Math.round((saldoIni - totalDeb + totalCred) * 100) / 100;
   const diferencia = Math.round((saldoFin - saldoCalc) * 100) / 100;
 
   return NextResponse.json({ id: extractoId, lineas: lineas.length, hojas, desde: fechaDesde, hasta: fechaHasta,
     saldo_inicial: saldoIni, saldo_final: saldoFin, diferencia_saldo: diferencia,
+    saldo_banco_actualizado: saldoBanco ? saldoBanco.saldo : null,
     reemplazados: existentes.map((e: any) => Number(e.id)) }, { status: 201 });
 }
