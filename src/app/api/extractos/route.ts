@@ -164,10 +164,10 @@ export async function POST(req: NextRequest) {
 
     await db.run(
       `INSERT INTO extractos_lineas (extracto_id,fecha,descripcion,referencia,debito,credito,saldo,categoria,cuenta_contable_id,
-         nro_comprobante,codigo_banco,comentario,linea_negocio,cuenta_tango,tiene_dos_cuentas,origen)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         nro_comprobante,codigo_banco,comentario,comentario_ro,linea_negocio,cuenta_tango,tiene_dos_cuentas,origen)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [extractoId, l.fecha, l.descripcion, l.referencia, l.debito, l.credito, l.saldo, categoria, cuentaContableId,
-       l.referencia, l.codigo_banco, l.comentario, l.linea_negocio, l.cuenta_tango,
+       l.referencia, l.codigo_banco, l.comentario, l.comentario_ro, l.linea_negocio, l.cuenta_tango,
        /\d{5}\D+\d{5}/.test(l.cuenta_tango) ? 1 : 0, "importacion"]
     );
   }

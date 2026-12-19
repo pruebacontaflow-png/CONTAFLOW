@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 export type LineaExtracto = {
   fecha: string; descripcion: string; referencia: string;
   debito: number; credito: number; saldo: number;
-  codigo_banco: string; comentario: string; linea_negocio: string; cuenta_tango: string;
+  codigo_banco: string; comentario: string; comentario_ro: string; linea_negocio: string; cuenta_tango: string;
   hoja: string;
 };
 
@@ -65,6 +65,7 @@ function parseHoja(ws: XLSX.WorkSheet, hoja: string): LineaExtracto[] {
   const iImp   = col(headers, ["importe", "monto"]);
   const iCod   = col(headers, ["cod.", "cod", "codigo"], true);
   const iDet   = col(headers, ["detalle", "comentario", "observacion"]);
+  const iRo    = col(headers, ["comentario ro"]);
   const iEmp   = col(headers, ["empresa", "linea de negocio", "proyecto"]);
   const iCta   = col(headers, ["cta. tango", "cta tango", "cuenta tango", "cuenta contable"]);
   const v = (r: any[], i: number) => (i >= 0 ? r[i] : "");
@@ -83,7 +84,7 @@ function parseHoja(ws: XLSX.WorkSheet, hoja: string): LineaExtracto[] {
     out.push({
       fecha, descripcion: String(v(r, iDesc) ?? "").trim(), referencia: String(v(r, iRef) ?? "").trim(),
       debito, credito, saldo: iSaldo >= 0 ? normalizeAmount(v(r, iSaldo)) : 0,
-      codigo_banco: String(v(r, iCod) ?? "").trim(), comentario: String(v(r, iDet) ?? "").trim(),
+      codigo_banco: String(v(r, iCod) ?? "").trim(), comentario: String(v(r, iDet) ?? "").trim(), comentario_ro: String(v(r, iRo) ?? "").trim(),
       linea_negocio: String(v(r, iEmp) ?? "").trim(), cuenta_tango: String(v(r, iCta) ?? "").trim(),
       hoja,
     });
