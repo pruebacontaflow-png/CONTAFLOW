@@ -288,3 +288,33 @@ Cargadas 112 de 138 filas de la solapa CxC.
 ---
 
 *Próxima revisión: reunión con contadora.*
+
+---
+
+## 14. Etapa 8 — reunión 18/12 (18/12/2026)
+
+### Para Ro
+1. **Clave de la API de Claude:** la de `.env.local` no es válida. Crear una en console.anthropic.com (la API se factura aparte del plan de Claude), reemplazarla y reiniciar.
+2. **Modelo del asistente:** quedó `claude-haiku-4-5` (variable `ASISTENTE_MODELO`). Hay modelos más nuevos: Haiku 5.5, más barato, y Opus 5.5, más capaz.
+3. **Qué puede cambiar el asistente:** vencimientos, datos de contacto, gestiones y presupuesto. No toca CBU/alias ni nada con asientos. ¿Se amplía? Hoy solo un admin confirma.
+4. **Privacidad:** los resultados de las consultas se envían a la API de Anthropic y el dictado usa el reconocimiento de voz del navegador (Chrome y Edge envían el audio a su proveedor).
+5. **Certificado de ARCA** para consultar el padrón (`padron-arca.md`).
+6. **Integraciones:** las cuatro preguntas al final de `integraciones.md`.
+
+### Para la contadora
+1. **Fondo fijo:** confirmar que el efectivo en pesos va a 11102 y en dólares a 11111.
+2. **OP históricas:** 61 tienen un neto distinto del crédito al banco en su asiento (neto −$31.845.472,31), 2 un débito distinto del bruto ($0,01), 1 una retención que no coincide y 2 un total de retenciones distinto de sus renglones. No se modificaron.
+3. **OP sin detalle:** 13 no tienen facturas (casi todas «Pitocco Maricel - SIN FC»).
+4. **Pagadas sin OP:** 835 se toman como pagadas. Y confirmar si las pendientes están realmente impagas.
+5. **Pago parcial:** GEO MEDIA ($37.735.800, «Pagado Parcial») muestra el total como saldo.
+6. **Estado de los asientos:** los de compra, venta, cobro y manuales cargados en la app nacen «confirmado»; los pagos y los históricos, «borrador». ¿Se unifica?
+7. **Tipo de cambio:** se usa la cotización «billetes», venta. ¿O «divisas»?
+8. **Rendiciones:** el gasto va a 42209; definir la cuenta.
+
+### A tener en cuenta
+- El reverso lleva la fecha del original si el período está abierto; si está cerrado, la de hoy.
+- El número de proveedor y de cliente se asignó por orden de alta.
+- Ninguna pantalla pide el tipo de cambio al cargar: se aplica en la ingesta.
+- Faltan en el maestro los clientes de 3 acuerdos: Ambrosía, Lo de Jesús y Lobo Café.
+- Los archivos del legajo (`datos/legajos`) no entran en el backup de la base: copiarlos aparte.
+- En el PDF de la OP, los títulos de sección se superponen con la primera línea.

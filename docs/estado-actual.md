@@ -417,3 +417,18 @@ Salida completa de `node scripts/run-controles.mjs` después de la carga:
 Las pantallas no se revisaron con los datos nuevos (la sesión de la app había vencido). Los totales y controles se verificaron contra la base.
 
 Quedan 29 asientos históricos de 2025 (fecha día 1) imputados al mes anterior por el error de fechas ya corregido; no se modificaron.
+
+---
+
+## Etapa 8 — reunión 18/12 (18/12/2026)
+
+Detalle por punto, cómo probar y controles de cuadre: `checklist-20-12.md`, sección «Etapa 8». Decisiones abiertas: `decisiones-pendientes.md`, punto 14.
+
+- **Asientos:** nunca se borran; se reversan (`src/lib/asientos-reverso.ts`). Vigente = sin `reversa_de` ni `reversado_por`.
+- **OP:** editar, anular, buscador y pago en efectivo desde una caja (`src/lib/ordenes-pago.ts`). Permiso `editar_anular_op`.
+- **Cuentas corrientes:** proveedores y clientes con el mismo cálculo (`src/lib/cuenta-corriente.ts`).
+- **Nuevo:** NC interna, legajo de proveedores, numeración correlativa, tipo de cambio Banco Nación, /pyl, /presupuesto, menú reorganizado.
+- **Asistente:** consulta y propone cambios que confirma un admin (`src/lib/asistente/`, tabla `asistente_cambios`). Requiere una `ANTHROPIC_API_KEY` válida.
+- **Integraciones:** investigadas, no implementadas (`integraciones.md`).
+
+Controles de cuadre: **3 ✅ / 14 🔴**, igual que antes de la etapa. La próxima prioridad es la clave de la API y las cuentas contables que faltan.

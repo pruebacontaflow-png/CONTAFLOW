@@ -222,3 +222,60 @@ Backup previo: `backups/contaflow-pre-liquidacion-impuestos-2026-12-18-01-07.db`
 **Limitaciones / datos que faltan (no se inventaron):** calendario oficial ARCA/AGIP y fechas de vencimiento; retenciones de IVA e IIBB sufridas (se toman 0 con advertencia); alícuota de Buenos Aires; jurisdicción de cada venta (hoy ninguna asignada: se asigna en la pantalla); IIBB sufrido por jurisdicción; la tabla `retenciones_aplicadas` solo tiene retenciones de Ganancias.
 
 **Tarjeta corporativa (ítem 16):** se eliminó la pantalla duplicada. Queda /tarjetas, con editar/desactivar tarjeta y editar gasto (se corrigió también que editar un gasto no actualizaba la fecha). Se probó en pantalla: crear, editar límite, cargar gasto, editar gasto, desactivar; luego se borraron. /tarjeta-corporativa redirige a /tarjetas; se quitaron del código las APIs duplicadas (`gastos_tarjeta` tenía 0 filas, nada que migrar).
+
+---
+
+## Etapa 8 (reunión 18/12)
+
+✅ probado en pantalla · ⚠️ parcial · ⬜ pendiente. Probado el 18/12 con datos reales; los datos de prueba se borraron. Pedido completo: `docs/prompt_contaflow_etapa8.md`.
+
+| Bloque | Pedido (punto de la reunión) | Estado | Cómo probarlo / qué falta |
+|---|---|---|---|
+| General | Todo comprobante con asiento, reverso al modificar o anular, botón «Ver asiento» (4, 5, 12) | ⚠️ | Editar una factura sin pagos y abrir «Ver asiento»: original reversado y asiento nuevo. Desconciliar una línea: queda el reverso. Falta: 102 facturas de proveedores sin cuenta contable y 1 conciliación vieja siguen sin asiento. |
+| 1 | Asiento de la OP como en Tango (4) | ✅ | Pagar una OP con retención: 21101 contra banco o fondo fijo y 21410/21411. Las OP históricas tienen asiento, con diferencias a revisar (decisiones, punto 14). |
+| 1 | Editar y anular OP (5) | ✅ | /ordenes-pago → Editar o Anular (pide motivo). Admin o permiso «editar/anular OP». El PDF anulado sale sellado. |
+| 1 | Buscador de OP (6) | ✅ | /ordenes-pago: número, proveedor, CUIT, fechas, estado, factura cancelada. |
+| 1 | Efectivo → fondo fijo (13) | ✅ | Pagar en efectivo eligiendo la caja: baja su saldo. Confirmar las cuentas 11102/11111. |
+| 2 | Listado de acreedores (7) | ✅ | /cuentas-corrientes: el saldo es facturas − NC − OP; las OP no figuran como deuda. |
+| 2 | Rojo con «+ Lote», verde con «Ver OP» (8) | ✅ | Abrir un proveedor y usar los botones por factura. |
+| 2 | PDF y asiento en el detalle (9) | ✅ | Ojo (o «Sin PDF») y «Ver asiento» en cada factura. |
+| 3 | Nota de crédito interna (2) | ✅ | Cargar una NC interna parcial sobre una factura pendiente, aprobar, mirar saldo y asiento, anular. |
+| 4 | Créditos y cobranzas como la cuenta de proveedores (15) | ✅ | /creditos-cobranzas: rojo/verde, aging, PDF, asiento y gestiones. |
+| 4 | Maestro de clientes en rojo o verde (16) | ✅ | /clientes. |
+| 4 | Recibos (18) | ✅ | /recibos: columnas pedidas, «Ver asiento», «Eliminar» reversa. |
+| 4 | Acuerdos comerciales (20) | ✅ | Ficha del cliente y dashboard comercial → ver acuerdo. Hay 3 acuerdos sin cliente en el maestro. |
+| 5 | Número correlativo (14) | ✅ | /proveedores y /clientes; el código viejo queda guardado. |
+| 5 | Alta de proveedor (17) | ⚠️ | Alta con banco, CBU y alias probada. «Consultar ARCA» espera el certificado (`padron-arca.md`). |
+| 5 | Legajo del proveedor (21) | ✅ | Solapa «Legajo»: subir un documento con tipo, fecha y vencimiento. Todavía no hay documentos reales (ni el de Maricel). |
+| 6 | Tipo de cambio (13) | ✅ | /tipo-cambio: traer Banco Nación, editar, promedio. Se guarda fuente y usuario. |
+| 7 | Menú: Inventario, Tesorería, Facturación (22, 23) | ✅ | Recorrer el menú. |
+| 7 | P&L y Presupuesto (25) | ✅ | /pyl y /presupuesto. Incluyen asientos en borrador. |
+| 8 | Error 40x del asistente (1) | ⚠️ | Ahora muestra un mensaje claro. **La clave `ANTHROPIC_API_KEY` no es válida: hay que reemplazarla.** |
+| 8 | Asistente que consulta y modifica (27) | ⚠️ | Probado con un simulador de la API y voz simulada. Falta probar con el modelo real y un micrófono. |
+| 9 | WhatsApp, Meet, ARCA, bancos, Google (3, 24, 26) | ✅ | Solo documentación, como se pidió: `integraciones.md`. Precios a confirmar en las páginas oficiales. |
+
+**Corregido de paso**
+- Aprobar una venta desde /bandeja la dejaba con estado de compra y sin asiento, y podía modificar la compra con el mismo id.
+- La importación de facturas por planilla no generaba asiento.
+- Un asiento manual fechado el día 1 caía en el mes anterior (también el control de período cerrado y la numeración de OP).
+
+### Controles de cuadre después de la Etapa 8: 3 ✅ / 14 🔴
+
+Antes de la etapa daban lo mismo.
+
+| Control | Resultado | Explicación |
+|---|---|---|
+| Saldo banco = extracto | ✅ $33.709.270,66 | |
+| Retenciones del mes (SICORE) | ✅ | No hay retenciones en 2026-12. |
+| Asientos balanceados | ✅ 2.526 | |
+| OPs sin conciliar | 🔴 6 ($770.000) | Faltan extractos donde cruzarlas. |
+| Facturas pagadas sin OP | 🔴 835 | Se cargaron como pagadas desde la planilla y el histórico. |
+| Diferencias ARCA | 🔴 200 | Del cruce histórico, sin resolver. |
+| Fondo fijo (4 cajas) | 🔴 $20.560, US$ 25, US$ 20.300, $500.000 | No tienen saldo inicial cargado. |
+| Facturas sin asiento | 🔴 102 | Proveedores sin cuenta contable. |
+| Facturas vencidas pendientes | 🔴 39 | Vencidas en el sistema; confirmar si ya se pagaron. |
+| Estado desconocido en emitidas | 🔴 1 | La 00000338 quedó en «vencida», que no es un estado de factura emitida. Se cuenta como pendiente. |
+| Cuentas por defecto | 🔴 41100: 246 líneas; 42209: 446 | Falta el criterio de imputación de ventas y gastos. |
+| Saldo 21101 | 🔴 $1.048.988.505,37 contra $73.773.567,64 pendiente | Sobre todo, facturas pagadas sin OP: 792 tienen asiento de compra ($1.079.038.397,82; 732 son de 2026) y nada lo cancela. Además hay diferencias de la carga histórica. |
+| Saldo 11301 | 🔴 diferencia $46.400,06 | Diferencia histórica a revisar. |
+| Comprobante ↔ asiento (nuevo) | 🔴 | Las 102 facturas de arriba y 1 conciliación (línea «Suscripción Periódico Acción»: editarla y guardar genera el asiento). Ningún asiento sin comprobante. |
