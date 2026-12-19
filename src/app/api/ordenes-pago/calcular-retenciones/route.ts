@@ -14,6 +14,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { factorRetencion } from "@/lib/retenciones-exclusion";
+import { SQL_MISMO_REGIMEN } from "@/lib/lotes-pagos-util";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -78,12 +79,12 @@ export async function GET(req: NextRequest) {
         `SELECT COALESCE(SUM(ra.base_calculo), 0) as acumulado
          FROM retenciones_aplicadas ra
          JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
-         WHERE ra.config_id = ?
+         WHERE ${SQL_MISMO_REGIMEN}
            AND op.proveedor_id = ?
            AND op.id <> ?
            AND op.estado IN ('emitida','pagada')
            AND strftime('%Y-%m', op.fecha) = ?`,
-        [rc.id, proveedorId, excluirOp, periodoFiltro]
+        [rc.id, rc.codigo_regimen, proveedorId, excluirOp, periodoFiltro]
       );
       const acumuladoMes = Number(row?.acumulado) || 0;
       const baseAcumulada = acumuladoMes + baseTotal;

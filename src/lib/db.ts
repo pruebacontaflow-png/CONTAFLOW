@@ -795,6 +795,8 @@ async function initializeSchema() {
   // Punto 2 (etapa 7) — lote de pagos: campos nuevos
   await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN pendiente_conciliar INTEGER DEFAULT 0`);
   await tryAlter(`ALTER TABLE lotes_pago_items ADD COLUMN proveedor_id INTEGER`);
+  // Ítem que paga un saldo sobre el que ya se retuvo (p. ej. devolución de una retención de más)
+  await tryAlter(`ALTER TABLE lotes_pago_items ADD COLUMN sin_retencion INTEGER DEFAULT 0`);
   await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN aprobado_por TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN aprobado_en TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN enviado_a_aprobar_por TEXT DEFAULT ''`);

@@ -4,7 +4,8 @@ import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { asientoPago } from "@/lib/asientos-auto";
 import { factorRetencion } from "@/lib/retenciones-exclusion";
-import { esNC, validarNetosPorProveedor } from "@/lib/lotes-pagos-util";
+import { esNC, validarNetosPorProveedor, SQL_MISMO_REGIMEN } from "@/lib/lotes-pagos-util";
+import { actualizarEstadoFacturas } from "@/lib/ordenes-pago";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -115,7 +116,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
       // Generar OPs: una por proveedor
       const items: any[] = await db.all(
-        `SELECT lpi.*, fr.proveedor_id AS fr_proveedor_id, fr.importe_neto AS fr_importe_neto, fr.tipo_comprobante AS fr_tipo
+        `SELECT lpi.*, fr.proveedor_id AS fr_proveedor_id, fr.importe_neto AS fr_importe_neto, fr.importe_total AS fr_importe_total, fr.tipo_comprobante AS fr_tipo
          FROM lotes_pago_items lpi
          LEFT JOIN facturas_recibidas fr ON fr.id = lpi.factura_id
          WHERE lpi.lote_id = ? AND lpi.op_id IS NULL`,
@@ -146,7 +147,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
       for (const grupo of Array.from(grupos.values())) {
         const totalBruto = grupo.items.reduce((s: number, i: any) => s + (Number(i.importe) || 0), 0);
-        const totalNetoFacturas = grupo.items.reduce((s: number, i: any) => s + (Number(i.fr_importe_neto) || Number(i.importe) || 0), 0);
+        // Base: neto en proporción a lo que se paga de cada factura (un saldo parcial no vuelve a tributar por el total)
+        const totalNetoFacturas = grupo.items.filter((i: any) => !i.sin_retencion).reduce((s: number, i: any) => {
+          const total = Number(i.fr_importe_total), neto = Number(i.fr_importe_neto), pago = Number(i.importe) || 0;
+          return s + (neto && total ? neto * pago / total : pago);
+        }, 0);
 
         // Calcular próximo número OP
         const prefix = `OP ${year}-`;
@@ -171,10 +176,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
               `SELECT COALESCE(SUM(ra.base_calculo), 0) AS acum
                FROM retenciones_aplicadas ra
                JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
-               WHERE ra.config_id = ? AND op.proveedor_id = ?
+               WHERE ${SQL_MISMO_REGIMEN} AND op.proveedor_id = ?
                  AND substr(op.fecha, 1, 7) = ?
                  AND op.estado IN ('emitida','pagada')`,
-              [cfg.id, grupo.proveedorId, mes]
+              [cfg.id, cfg.codigo_regimen, grupo.proveedorId, mes]
             );
             acumuladoMes = Number(acRow?.acum) || 0;
           }
@@ -190,10 +195,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
                 `SELECT COALESCE(SUM(ra.importe), 0) AS ya
                  FROM retenciones_aplicadas ra
                  JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
-                 WHERE ra.config_id = ? AND op.proveedor_id = ?
+                 WHERE ${SQL_MISMO_REGIMEN} AND op.proveedor_id = ?
                    AND substr(op.fecha, 1, 7) = ?
                    AND op.estado IN ('emitida','pagada')`,
-                [cfg.id, grupo.proveedorId, fechaPago.slice(0, 7)]
+                [cfg.id, cfg.codigo_regimen, grupo.proveedorId, fechaPago.slice(0, 7)]
               );
               importe = Math.max(0, importe - (Number(yaRetenidoRow?.ya) || 0));
             }
@@ -274,6 +279,9 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
             }
           }
         }
+
+        // Si algún ítem no alcanza a cubrir la factura, vuelve a quedar pendiente
+        await actualizarEstadoFacturas(grupo.items.filter((i: any) => i.factura_id && !esNC(i.fr_tipo)).map((i: any) => Number(i.factura_id)));
 
         // Asiento de pago, igual que las OP históricas: Debe proveedores / Haber banco (y retenciones a pagar). Queda en borrador.
         const asiento = await asientoPago(opId, "borrador");

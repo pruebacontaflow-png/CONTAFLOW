@@ -2,6 +2,9 @@ import db from "@/lib/db";
 
 export const esNC = (tipo: any) => /^(nota de cr|nc)/i.test(String(tipo || "").trim());
 
+/** Retenciones del mismo régimen. Las cargadas desde certificados no tienen config_id: se reconocen por el código. */
+export const SQL_MISMO_REGIMEN = "(ra.config_id = ? OR (ra.config_id IS NULL AND CAST(ra.codigo_regimen AS INTEGER) = CAST(? AS INTEGER)))";
+
 export type ItemLote = { factura_id: number | null; importe: number };
 
 /**
