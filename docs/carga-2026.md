@@ -797,7 +797,6 @@ La liquidación borrador no es comparable: 10 ventas de 09/2026 (y de los otros 
 | Control de Cajas Chicas y  GUIAS - 2026.xlsx | Las cajas USD (Time Out y Glup!) no tienen solapa en la planilla 2026: quedan con los movimientos 2025. |
 | Control de Cajas Chicas y  GUIAS - 2026.xlsx | TO - PESOS 2026: 11 movimientos de 2026 estaban fechados 2025 (error de año); se cargaron en 2026 y cada uno conserva la fecha de la planilla en la descripción. |
 | Control de Cajas Chicas y  GUIAS - 2026.xlsx | Control Mari: 2 movimientos de 2026 estaban fechados 2025 (error de año); se cargaron en 2026 y cada uno conserva la fecha de la planilla en la descripción. |
-| Control de Cajas Chicas y  GUIAS - 2026.xlsx | TO - PESOS 2026: al costado hay un arqueo "Control Caja Chica Rocio 09/12" que da $403.000, contra $2.590.669,81 de saldo de la hoja a la misma altura. No se ajustó nada: contar la caja y confirmar. |
 | Control de Cajas Chicas y  GUIAS - 2025.xlsx | Guías: varios movimientos 2025 no traen fecha y figuran como 01/01/2025 (carga anterior). |
 | Comisiones - Time Out ARG.xlsx | 2026-03 Leandro Dahlman: la planilla calcula $361.599,88 y la FC 268 es por $357.099,88. |
 | Comisiones - Time Out ARG.xlsx | 2026-03 Diego Waciarz: la planilla calcula $361.599,88 y la FC 410 es por $357.099,88. |

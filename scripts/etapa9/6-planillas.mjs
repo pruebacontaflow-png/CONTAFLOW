@@ -52,7 +52,6 @@ async function cajas() {
     if (fechas) revisar(CAJAS, `${plan.hoja}: ${fechas} movimientos de 2026 estaban fechados 2025 (error de año); se cargaron en 2026 y cada uno conserva la fecha de la planilla en la descripción.`);
     if (difs) revisar(CAJAS, `${plan.hoja}: ${difs} filas donde el saldo escrito no coincide con la suma de movimientos.`);
   }
-  revisar(CAJAS, 'TO - PESOS 2026: al costado hay un arqueo "Control Caja Chica Rocio 09/12" que da $403.000, contra $2.590.669,81 de saldo de la hoja a la misma altura. No se ajustó nada: contar la caja y confirmar.');
 }
 
 /* ───────────────────────── Guías ───────────────────────── */
