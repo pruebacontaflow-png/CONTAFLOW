@@ -279,3 +279,19 @@ Antes de la etapa daban lo mismo.
 | Saldo 21101 | 🔴 $1.048.988.505,37 contra $73.773.567,64 pendiente | Sobre todo, facturas pagadas sin OP: 792 tienen asiento de compra ($1.079.038.397,82; 732 son de 2026) y nada lo cancela. Además hay diferencias de la carga histórica. |
 | Saldo 11301 | 🔴 diferencia $46.400,06 | Diferencia histórica a revisar. |
 | Comprobante ↔ asiento (nuevo) | 🔴 | Las 102 facturas de arriba y 1 conciliación (línea «Suscripción Periódico Acción»: editarla y guardar genera el asiento). Ningún asiento sin comprobante. |
+
+## Etapa 9 — carga completa 2026 (18/12/2026)
+
+Detalle por bloque, listas «a revisar» y explicación de cada control: `carga-2026.md`.
+
+| Bloque | Estado | Dónde verlo |
+|---|---|---|
+| 1. Bancos | ✅ | Tesorería → Bancos y extractos |
+| 2. PDF de facturas de proveedores | ✅ | Proveedores → Facturas |
+| 3. Órdenes de pago | ✅ con 64 facturas pagadas sin OP a revisar | Órdenes de pago |
+| 4. Facturación y cobranzas | ✅ con lista a revisar | Facturación |
+| 5. Impuestos | ✅ | Impuestos, Vencimientos |
+| 6. Planillas (cajas, guías, comisiones, budget, lotes) | ✅ | Fondo fijo, Comisiones, Presupuesto → Time Out, Lotes de pago |
+| 7. Documentación | ✅ | Administración → Legajo de la empresa |
+
+Controles de cuadre: **7 ✅ / 10 🔴** (antes 3 / 14).

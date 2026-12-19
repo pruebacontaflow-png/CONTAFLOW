@@ -889,3 +889,41 @@ Pantalla nueva **Administración → Legajo de la empresa** (tabla `empresa_docu
 
 - `05. Legal y Societario/Constancia de CUIT - IC.pdf`: la vigencia impresa terminó el 06/05/2026. Falta bajar una actual.
 - `05. Legal y Societario/A404PDF.pdf`: vale 90 días hábiles desde el 18/05/2026; ya está vencido. No se cargó fecha de vencimiento porque el certificado no la imprime.
+
+## Controles de cuadre al terminar la carga
+
+`node scripts/run-controles.mjs`: **7 ✅ / 10 🔴** (antes de la etapa, 3 / 14). En verde: banco = extracto ($53.563.637,60), las 4 cajas, 3.584 asientos balanceados y estados de facturas emitidas.
+
+| Rojo | Por qué | Qué falta |
+|---|---|---|
+| 60 OPs pagadas sin conciliar | 54 de la planilla 2026: 36 son de diciembre (el extracto llega al 30/11) y 18 de meses anteriores no tienen línea de banco que cruce. 5 son de Tango 2025 y 1 es manual (OP 2026-0001, 18/12). | Importar el extracto de diciembre y cruzar a mano las 18. |
+| 92 facturas pagadas sin OP | 64 de 2026 ($98.759.240,38, listadas en el bloque 3) y 28 de 2025 ($5.302.056,00). | El comprobante de pago de cada una. |
+| 200 diferencias con ARCA | Todas del período 2025: 98 en ARCA y no en compras, 65 números mal cargados, 24 en ARCA y no en ventas, 10 importes distintos, 3 en compras y no en ARCA. | Resolverlas en la pantalla de diferencias. |
+| 7 retenciones de diciembre sin DDJJ SICORE | El período está en curso; la DDJJ todavía no se presentó. | Nada hasta presentarla. |
+| 102 facturas recibidas sin asiento (aparece en dos controles) | Los 102 comprobantes son de proveedores sin cuenta contable. Principales: HITCOWORK, Fritzler, Cassinelli, Wow Creative. | La contadora define la cuenta de cada proveedor. |
+| 35 facturas vencidas pendientes de pago | 24 vencieron en 2025 ($18.059.801,27) y 11 en 2026 ($3.999.670,44). | Confirmar si ya se pagaron. |
+| Cuentas por defecto | 246 líneas de ventas en 41100 y 446 de gastos en 42209: falta la cuenta de cada cliente o proveedor. | Criterio de imputación. |
+| Saldo 21101 | Ver el detalle de abajo. | |
+| Saldo 11301: diferencia $46.400,06 | Factura B 00000152 de Asunto Impreso: figura cobrada, sin crédito ni asiento de cobro ($46.400,00). Los $0,06 son redondeo. | El comprobante de ese cobro. |
+
+### Proveedores (21101): de dónde sale la diferencia de −$72.542.738,77
+
+El mayor da $738.842,87 y las facturas pendientes suman $73.281.581,64.
+
+| Causa | Efecto |
+|---|---|
+| Facturas sin asiento de compra (proveedor sin cuenta): sus pagos restan del mayor sin que la factura haya sumado | −$71.034.747,62 |
+| Facturas pagadas sin OP: la compra está asentada y el pago no | +$97.542.167,38 |
+| Notas de crédito aplicadas | −$29.697.263,97 |
+| Pagos 2025 de facturas que no están cargadas (2024 y anteriores) | −$18.028.321,87 |
+| **14 facturas 2025 con dos o tres OPs, cada una por el total** | −$24.839.217,33 |
+| GEO MEDIA 00002590, pagada en parte (el control compara contra el total, no contra el saldo) | −$26.623.732,23 |
+| Otras 4 facturas con saldo | +$138.376,72 |
+
+### A revisar: pagos en cuotas registrados por el total (carga 2025)
+
+En 14 facturas de 2025 hay dos o tres OPs y cada una se asentó por el total. En varias, las líneas del banco muestran importes parciales (Ferreyra: $50.000 + $300.000 = $350.000; Casamiquela: $200.000 + $1.500.000 = $1.700.000). En otras no alcanzan el total o no tienen débito, así que puede haber OPs cruzadas con la factura equivocada. **No se corrigió**: implica revertir OPs históricas.
+
+### A revisar: cargados a mano el 18/12, antes de esta carga
+
+OP 2026-0001 (Aisen Leila, $60.000) y recibo RC-2026-001 (Asunto Impreso, $69.600, factura B 00000159, que además quedó con cobro «No cobrado»). No se tocaron: confirmar si son reales o de prueba.

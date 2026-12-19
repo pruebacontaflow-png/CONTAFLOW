@@ -432,3 +432,9 @@ Detalle por punto, cómo probar y controles de cuadre: `checklist-20-12.md`, sec
 - **Integraciones:** investigadas, no implementadas (`integraciones.md`).
 
 Controles de cuadre: **3 ✅ / 14 🔴**, igual que antes de la etapa. La próxima prioridad es la clave de la API y las cuentas contables que faltan.
+
+## Carga completa 2026 — etapa 9 (18/12/2026)
+
+Cargados los 7 bloques (ver `carga-2026.md`). Nuevo: tablas `presupuesto_linea` y `empresa_documentos`; vista «Time Out (budget)» en /presupuesto; /legajo-empresa.
+
+Controles de cuadre: **7 ✅ / 10 🔴**. Lo que más pesa: 102 facturas de proveedores sin cuenta contable, 92 facturas pagadas sin OP, 200 diferencias ARCA de 2025 y 14 facturas 2025 con OPs en cuotas asentadas por el total.
