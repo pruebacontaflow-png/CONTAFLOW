@@ -28,7 +28,7 @@ async function cancelaciones(tipo: TipoFactura, id: number): Promise<string | nu
     return r.length ? `Tiene pagos (${r.map((x: any) => x.numero).join(", ")}). Anulá primero la orden de pago.` : null;
   }
   const r: any = await db.all(
-    `SELECT DISTINCT rc.numero FROM recibos_cobro_items i JOIN recibos_cobro rc ON rc.id=i.recibo_id WHERE i.factura_id=?`, [id]);
+    `SELECT DISTINCT rc.numero FROM recibos_cobro_items i JOIN recibos_cobro rc ON rc.id=i.recibo_id WHERE i.factura_id=? AND COALESCE(rc.anulado,0)=0`, [id]);
   return r.length ? `Tiene recibos de cobro (${r.map((x: any) => x.numero).join(", ")}). Eliminá primero el recibo.` : null;
 }
 

@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     FROM recibos_cobro rc
     JOIN clientes c ON c.id = rc.cliente_id
     LEFT JOIN recibos_cobro_items ri ON ri.recibo_id = rc.id
-    WHERE (c.razon_social LIKE ? OR rc.numero LIKE ? OR rc.concepto LIKE ?)
+    WHERE COALESCE(rc.anulado,0)=0 AND (c.razon_social LIKE ? OR rc.numero LIKE ? OR rc.concepto LIKE ?)
   `;
   const args: any[] = [`%${search}%`, `%${search}%`, `%${search}%`];
   if (clienteId) { sql += ` AND rc.cliente_id = ?`; args.push(Number(clienteId)); }

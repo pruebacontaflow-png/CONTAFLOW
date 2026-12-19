@@ -27,7 +27,7 @@ export async function cuentaCorriente(esCliente: boolean): Promise<any[]> {
   const cancelaciones: any[] = await db.all(
     esCliente
       ? `SELECT i.factura_id, r.id, r.numero, CASE WHEN i.importe=0 THEN f.importe_total ELSE i.importe END AS importe
-         FROM recibos_cobro_items i JOIN recibos_cobro r ON r.id = i.recibo_id JOIN facturas_emitidas f ON f.id = i.factura_id`
+         FROM recibos_cobro_items i JOIN recibos_cobro r ON r.id = i.recibo_id JOIN facturas_emitidas f ON f.id = i.factura_id WHERE COALESCE(r.anulado,0)=0`
       : `SELECT i.factura_id, o.id, o.numero, CASE WHEN i.importe=0 THEN f.importe_total ELSE i.importe END AS importe
          FROM ordenes_pago_items i JOIN ordenes_pago o ON o.id = i.orden_pago_id AND o.estado='pagada'
          JOIN facturas_recibidas f ON f.id = i.factura_id`

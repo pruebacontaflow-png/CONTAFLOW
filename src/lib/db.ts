@@ -935,6 +935,8 @@ async function initializeSchema() {
     id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL, descripcion TEXT DEFAULT '',
     fecha TEXT NOT NULL, vencimiento TEXT DEFAULT '', archivo TEXT NOT NULL, nombre_archivo TEXT NOT NULL,
     subido_por TEXT DEFAULT '', anulado INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))`);
+  // Los recibos se anulan (con reverso de su asiento), no se borran
+  await tryAlter(`ALTER TABLE recibos_cobro ADD COLUMN anulado INTEGER DEFAULT 0`);
   await migrarNumeracion(c);
   await c.execute(`CREATE TABLE IF NOT EXISTS presupuesto_cuentas (
     id INTEGER PRIMARY KEY AUTOINCREMENT, cuenta_id INTEGER NOT NULL, anio INTEGER NOT NULL, mes INTEGER NOT NULL,

@@ -37,12 +37,13 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   const bloqueo = await puedeReversar("recibo_cobro", id);
   if (bloqueo) return NextResponse.json({ error: bloqueo }, { status: 409 });
   // Deshacer lo que hizo el recibo: las facturas vuelven a pendiente de cobro y su asiento se reversa
+  const recibo: any = await db.get(`SELECT anulado FROM recibos_cobro WHERE id=?`, [id]);
+  if (!recibo || recibo.anulado) return NextResponse.json({ error: "El recibo no existe o ya está anulado" }, { status: 404 });
   const items = await db.all(`SELECT factura_id FROM recibos_cobro_items WHERE recibo_id=?`, [id]);
   for (const it of items) {
     await db.run(`UPDATE facturas_emitidas SET estado='cobro_pendiente' WHERE id=? AND estado='cobrada'`, [Number(it.factura_id)]);
   }
-  await reversarAsientosDe("recibo_cobro", id, { motivo: "Recibo eliminado", usuario: (session.user as any).username || session.user?.name || "" });
-  await db.run(`DELETE FROM recibos_cobro_items WHERE recibo_id=?`, [Number(params.id)]);
-  await db.run(`DELETE FROM recibos_cobro WHERE id=?`, [Number(params.id)]);
+  await reversarAsientosDe("recibo_cobro", id, { motivo: "Recibo anulado", usuario: (session.user as any).username || session.user?.name || "" });
+  await db.run(`UPDATE recibos_cobro SET anulado=1 WHERE id=?`, [id]);
   return NextResponse.json({ ok: true });
 }
