@@ -10,7 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
-import { asientoCompra } from "@/lib/asientos-auto";
+import { asientoCompra, asientoVenta } from "@/lib/asientos-auto";
 
 export async function PUT(
   req: NextRequest,
@@ -23,14 +23,14 @@ export async function PUT(
 
   const id = params.id;
   const body = await req.json();
-  const { accion, nuevo_estado = "pendiente_pago", motivo, form } = body;
+  const { accion, tipo, motivo, form } = body;
 
-  // Detectar tabla
-  const enCompras = await db.get(
-    `SELECT id FROM facturas_recibidas WHERE id = ? AND estado IN ('pendiente_revision','requiere_revision')`,
-    [id]
-  );
-  const tabla = enCompras ? "facturas_recibidas" : "facturas_emitidas";
+  // Los ids se repiten entre compras y ventas: la pantalla dice de cuál es
+  if (tipo !== "compra" && tipo !== "venta") return NextResponse.json({ error: "Falta indicar si es compra o venta" }, { status: 400 });
+  const tabla = tipo === "venta" ? "facturas_emitidas" : "facturas_recibidas";
+  const enRevision = await db.get(`SELECT id FROM ${tabla} WHERE id = ? AND estado IN ('pendiente_revision','requiere_revision')`, [id]);
+  if (!enRevision) return NextResponse.json({ error: "El comprobante ya no está en revisión" }, { status: 409 });
+  const nuevo_estado = tipo === "venta" ? "cobro_pendiente" : "pendiente_pago";
 
   if (accion === "aprobar") {
     const updates: string[] = [`estado = ?`];
@@ -81,10 +81,8 @@ export async function PUT(
     args.push(id);
     await db.run(`UPDATE ${tabla} SET ${updates.join(", ")} WHERE id = ?`, args);
 
-    // Asiento automático solo para facturas de compra que pasan a pendiente_pago
-    if (tabla === "facturas_recibidas" && nuevo_estado === "pendiente_pago") {
-      asientoCompra(Number(id)).catch(e => console.warn("asientoCompra:", e));
-    }
+    // Todo comprobante aprobado genera su asiento
+    await (tipo === "venta" ? asientoVenta(Number(id)) : asientoCompra(Number(id))).catch(e => console.warn("asiento:", e));
 
     return NextResponse.json({ ok: true, nuevo_estado });
   }

@@ -152,7 +152,7 @@ export default function BandejaPage() {
   const handleAprobar = async (ids: number[], nuevoEstado = "pendiente_pago", formData?: EditForm) => {
     setSaving(true);
     for (const id of ids) {
-      const body: any = { accion: "aprobar", nuevo_estado: nuevoEstado };
+      const body: any = { accion: "aprobar", nuevo_estado: nuevoEstado, tipo: tab === "compras" ? "compra" : "venta" };
       if (formData) Object.assign(body, { form: formData });
       await fetch(`/api/bandeja/${id}`, {
         method: "PUT",
@@ -171,7 +171,7 @@ export default function BandejaPage() {
     await fetch(`/api/bandeja/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accion: "rechazar", motivo }),
+      body: JSON.stringify({ accion: "rechazar", motivo, tipo: tab === "compras" ? "compra" : "venta" }),
     });
     setSaving(false);
     setRechazandoId(null);

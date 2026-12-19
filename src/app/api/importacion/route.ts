@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { asientoCompra } from "@/lib/asientos-auto";
 
 export async function POST(req: NextRequest) {
   try {
@@ -50,10 +51,14 @@ export async function POST(req: NextRequest) {
           const tasas: Record<string, number> = { '21%': 0.21, '10.5%': 0.105, 'exento': 0, 'no_gravado': 0 };
           const tasa = tasas[f.tipo_iva || '21%'] || 0.21;
           const iva = neto * tasa;
-          await db.run(
+          const alta = await db.run(
             `INSERT INTO facturas_recibidas (proveedor_id, tipo_comprobante, numero, fecha_emision, fecha_vencimiento, importe_neto, tipo_iva, importe_iva, importe_total, concepto, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [proveedor.id, f.tipo_comprobante||'A', f.numero, f.fecha_emision, f.fecha_vencimiento, neto, f.tipo_iva||'21%', iva, neto+iva, f.concepto||'', f.estado||'pendiente_pago']
           );
+          // Todo comprobante genera su asiento (si está en revisión, al aprobarlo)
+          if (!["pendiente_revision", "requiere_revision", "anulada", "rechazada"].includes(f.estado || "")) {
+            await asientoCompra(Number(alta.lastInsertRowid)).catch(e => console.warn("asientoCompra:", e));
+          }
           resultados.importados++;
         } catch (e: any) { resultados.observaciones.push({ fila, motivo: 'Error al insertar: ' + e.message, datos: f }); }
       }
