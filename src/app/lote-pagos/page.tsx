@@ -204,7 +204,7 @@ export default function LotePagosPage() {
   };
 
   const isPrioritario = (l: any) =>
-    l.prioritario === 1 || (l.dias_max_vencida != null && Number(l.dias_max_vencida) > 60);
+    l.estado !== "ejecutado" && (l.prioritario === 1 || (l.dias_max_vencida != null && Number(l.dias_max_vencida) > 60));
 
   return (
     <AppLayout>

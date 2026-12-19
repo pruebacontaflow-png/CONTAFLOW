@@ -934,6 +934,12 @@ async function initializeSchema() {
     id INTEGER PRIMARY KEY AUTOINCREMENT, cuenta_id INTEGER NOT NULL, anio INTEGER NOT NULL, mes INTEGER NOT NULL,
     importe REAL NOT NULL DEFAULT 0, modificado_por TEXT DEFAULT '', modificado_en TEXT DEFAULT (datetime('now','localtime')),
     UNIQUE(cuenta_id, anio, mes))`);
+  // Presupuesto de una línea de negocio por rubro de gestión (budget comercial y editorial), aparte del de cuentas contables
+  await c.execute(`CREATE TABLE IF NOT EXISTS presupuesto_linea (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, linea_negocio TEXT NOT NULL, anio INTEGER NOT NULL, mes INTEGER NOT NULL,
+    tipo TEXT NOT NULL, grupo TEXT NOT NULL, rubro TEXT NOT NULL, presupuesto REAL NOT NULL DEFAULT 0,
+    real_planilla REAL NOT NULL DEFAULT 0, orden INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(linea_negocio, anio, mes, tipo, grupo, rubro))`);
   // Cambios pedidos al asistente: quedan en borrador hasta que un usuario los confirma
   await c.execute(`CREATE TABLE IF NOT EXISTS asistente_cambios (
     id INTEGER PRIMARY KEY AUTOINCREMENT, creado_en TEXT DEFAULT (datetime('now','localtime')), usuario TEXT NOT NULL,

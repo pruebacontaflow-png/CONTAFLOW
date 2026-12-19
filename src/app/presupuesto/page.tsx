@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AppLayout } from "@/components/AppLayout";
 import { formatCurrency } from "@/lib/utils";
+import { VistaLinea } from "./VistaLinea";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const suma = (a: number[]) => a.reduce((s, n) => s + n, 0);
@@ -18,6 +19,7 @@ export default function PresupuestoPage() {
   const [plan, setPlan] = useState<any[]>([]);
   const [agregadas, setAgregadas] = useState<number[]>([]);
   const [error, setError] = useState("");
+  const [vista, setVista] = useState<"cuentas" | "linea">("cuentas");
 
   const cargar = () => fetch(`/api/resultados?anio=${anio}`).then(r => (r.ok ? r.json() : null)).then(setDatos);
   useEffect(() => { setDatos(null); setAgregadas([]); cargar(); }, [anio]);
@@ -88,6 +90,10 @@ export default function PresupuestoPage() {
       <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: 600 }}>Presupuesto vs real</div>
         <div style={{ display: "flex", gap: "8px" }}>
+          <select value={vista} onChange={e => setVista(e.target.value as "cuentas" | "linea")} style={{ width: "200px" }}>
+            <option value="cuentas">Por cuenta contable</option>
+            <option value="linea">Time Out (budget)</option>
+          </select>
           <select value={mes} onChange={e => setMes(Number(e.target.value))} style={{ width: "160px" }}>
             <option value={0}>Año completo</option>
             {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
@@ -99,7 +105,7 @@ export default function PresupuestoPage() {
       </div>
 
       <div style={{ padding: "24px 28px", overflow: "auto" }}>
-        {!datos ? <div style={{ color: "#6b7280" }}>Cargando...</div> : (
+        {vista === "linea" ? <VistaLinea anio={anio} mes={mes} /> : !datos ? <div style={{ color: "#6b7280" }}>Cargando...</div> : (
           <>
             <div style={{ fontSize: "12px", color: "#6b7280", marginBottom: "12px" }}>
               {mes ? "El presupuesto se guarda al salir de cada casilla." : "Para cargar o corregir el presupuesto elegí un mes."} El real sale de los asientos.

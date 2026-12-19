@@ -11,6 +11,8 @@ const ESTADOS: Record<string, { label: string; cls: string }> = {
   aprobada:  { label: "Aprobada",  cls: "badge-blue" },
   pagada:    { label: "Pagada",    cls: "badge-green" },
   "sin factura": { label: "Sin factura", cls: "badge-red" },
+  "sin comisión": { label: "Sin comisión", cls: "badge-gray" },
+  "facturada en 2026": { label: "Facturada en 2026", cls: "badge-blue" },
 };
 
 const emptyForm = { acuerdo_id: "", empleado: "", periodo: "", base_calculo: "", porcentaje: "", importe: "", estado: "pendiente", fecha_pago: "", notas: "" };

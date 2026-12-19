@@ -778,3 +778,91 @@ La liquidación borrador no es comparable: 10 ventas de 09/2026 (y de los otros 
 | IVA - Moratoria | Septiembre 2026 | 2027-10-16 | $343.888,09 | Pendiente |
 | IVA - Moratoria | Septiembre 2026 | 2027-11-16 | $343.888,09 | Pendiente |
 | IVA - Moratoria | Septiembre 2026 | 2027-12-16 | $343.888,09 | Pendiente |
+
+## Bloque 6 — Planillas de gestión
+
+| Planilla | Cargado | Salteado | Control contra el origen |
+|---|---|---|---|
+| Cajas chicas | 4 saldos iniciales y 105 movimientos 2026 | Solapa "Control Moto" (detalle de viajes, no mueve saldo) | Time Out Pesos $2.590.669,81 y Control Mari $136.288,00, iguales a la planilla; las 4 cajas cuadran |
+| Guías | 4 egresos 2026 y el ingreso inicial de 461 | — | Stock final 0, igual a la planilla (reemplaza el egreso único de 709) |
+| Comisiones | 18 filas 2026 ($5.059.514,96: $4.485.828,23 facturado y $564.686,73 sin factura) y las 2 de 12/2025 enganchadas a su factura | Diciembre 2026 (sin calcular) | Cruzan con las facturas de los comerciales salvo marzo |
+| Budget Time Out | 53 rubros (Presupuesto → "Time Out (budget)") | Solapa "Hoja 1" (copia de enero) | Ingresos $228.820.000,00 presupuestados / $218.895.228,53 reales; egresos $40.570.000,00 / $32.357.214,80. Los totales de la planilla cierran con sus renglones |
+| Lote de pagos | 59 lotes ejecutados, 752 renglones, $1.040.123.982,90 | Solapa 29.12.2026 (futura), Hoja 14, Hoja 26, Tabla dinámica | 623 renglones unidos a su OP y 651 a su factura |
+
+### A revisar
+| Archivo | Motivo |
+|---|---|
+| Control de Cajas Chicas y  GUIAS - 2026.xlsx | Glup! Streaming USD: la planilla 2025 trae el saldo inicial USD 20.300 sin fecha; se cargó sin fecha. |
+| Control de Cajas Chicas y  GUIAS - 2026.xlsx | Control Mari: el saldo a favor de $500.000 está fechado 04/12/2025 pero el primer egreso que descuenta es del 02/12/2025; se fechó el saldo inicial el 02/12/2025. |
+| Control de Cajas Chicas y  GUIAS - 2026.xlsx | Las cajas USD (Time Out y Glup!) no tienen solapa en la planilla 2026: quedan con los movimientos 2025. |
+| Control de Cajas Chicas y  GUIAS - 2026.xlsx | TO - PESOS 2026: 11 movimientos de 2026 estaban fechados 2025 (error de año); se cargaron en 2026 y cada uno conserva la fecha de la planilla en la descripción. |
+| Control de Cajas Chicas y  GUIAS - 2026.xlsx | Control Mari: 2 movimientos de 2026 estaban fechados 2025 (error de año); se cargaron en 2026 y cada uno conserva la fecha de la planilla en la descripción. |
+| Control de Cajas Chicas y  GUIAS - 2026.xlsx | TO - PESOS 2026: al costado hay un arqueo "Control Caja Chica Rocio 09/12" que da $403.000, contra $2.590.669,81 de saldo de la hoja a la misma altura. No se ajustó nada: contar la caja y confirmar. |
+| Control de Cajas Chicas y  GUIAS - 2025.xlsx | Guías: varios movimientos 2025 no traen fecha y figuran como 01/01/2025 (carga anterior). |
+| Comisiones - Time Out ARG.xlsx | 2026-03 Leandro Dahlman: la planilla calcula $361.599,88 y la FC 268 es por $357.099,88. |
+| Comisiones - Time Out ARG.xlsx | 2026-03 Diego Waciarz: la planilla calcula $361.599,88 y la FC 410 es por $357.099,88. |
+| Comisiones - Time Out ARG.xlsx | Desde junio 2026 solo factura comisiones Dahlman (Waciarz no tiene facturas posteriores a la 428): confirmar que no se le debe nada a Waciarz por junio en adelante. |
+| Budget Time Out 2026 - Comercial & Editorial.xlsx | Los ingresos proyectados de este budget no son los mismos que los de "Comisiones - Time Out ARG" (ya cargados en Comercial), p. ej. febrero 17.820.000 contra 15.320.000: confirmar cuál manda. |
+| Lote de Pagos - 2026.xlsx | Solapa "Hoja 14": no es un lote fechado; no se cargó. |
+| Lote de Pagos - 2026.xlsx | Solapa "Hoja 26": no es un lote fechado; no se cargó. |
+| Lote de Pagos - 2026.xlsx | Solapa "Tabla dinámica 1": no es un lote fechado; no se cargó. |
+| Lote de Pagos - 2026.xlsx | Solapa "05.02.2026": el TOTAL PAGOS dice $29.887.640,11 y los renglones suman $30.687.892,11; se cargaron todos los renglones. |
+| Lote de Pagos - 2026.xlsx | Solapa "12.02.2026": el TOTAL PAGOS dice $2.027.923,69 y los renglones suman $3.528.908,69; se cargaron todos los renglones. |
+| Lote de Pagos - 2026.xlsx | Solapa "31.03.2026": el TOTAL PAGOS dice $25.205.552,48 y los renglones suman $25.355.552,48; se cargaron todos los renglones. |
+| Lote de Pagos - 2026.xlsx | Solapa "10.04.2026": 8 renglones debajo de TOTAL PAGOS (compensaciones / cuentas auxiliares) no se cargaron. |
+| Lote de Pagos - 2026.xlsx | Solapa "11.05.2026": el TOTAL PAGOS dice $29.805.702,79 y los renglones suman $29.842.628,8; se cargaron todos los renglones. |
+| Lote de Pagos - 2026.xlsx | Solapa "23.06.2026": 1 renglones debajo de TOTAL PAGOS (compensaciones / cuentas auxiliares) no se cargaron. |
+| Lote de Pagos - 2026.xlsx | Solapa "13.07.2026": el TOTAL PAGOS dice $13.020.298,04 y los renglones suman $14.170.298,04; se cargaron todos los renglones. |
+| Lote de Pagos - 2026.xlsx | Solapa "27.07.2026": el TOTAL PAGOS dice $6.164.104,43 y los renglones suman $7.273.809,43; se cargaron todos los renglones. |
+| Lote de Pagos - 2026.xlsx | Solapa "13.08.2026": el TOTAL PAGOS dice $9.523.685,35 y los renglones suman $9.819.241,25; se cargaron todos los renglones. |
+| Lote de Pagos - 2026.xlsx | Solapa "15.09.2026": el TOTAL PAGOS dice $7.271.000 y los renglones suman $10.750.316,93; se cargaron todos los renglones. |
+| Lote de Pagos - 2026.xlsx | Solapa "13.10.2026": el TOTAL PAGOS dice $4.276.222,88 y los renglones suman $4.872.222,88; se cargaron todos los renglones. |
+| Lote de Pagos - 2026.xlsx | Ya existía un lote "Lote 04.12.2026" armado a mano (queda como estaba); el de la planilla entró como "Lote 04.12.2026 (planilla)". |
+| Lote de Pagos - 2026.xlsx | Solapa "29.12.2026": fecha futura (5 renglones); no es un lote ejecutado y no se cargó. Armarlo desde la app cuando corresponda. |
+| Lote 81 "Lote 04.12.2026" (borrador armado en la app) | 4 de sus 31 facturas ya figuran pagadas: revisarlo antes de enviarlo a aprobar. |
+
+### Renglones de lotes sin OP asociada (129)
+Impuestos, seguros, sueldos en efectivo y pagos sin comprobante cargado. Están en el lote, sin vínculo a una OP.
+
+| Lote | Renglones |
+|---|---|
+| 05.01.2026 | FERRARO JOSE EZEQUIEL ($1.627.700,00); MARIANA PETRAGLIA ($800.000,00); LIBERO CONTENIDOS SOCIEDAD ANONIMA ($3.536.556,12) |
+| 13.01.2026 | BASILICO NATALIA ($1.927.250,00); DIEGO WACIARZ ($463.921,00); KURAVSKY DARIO JAVIER ($968.000,00); ZADOROZNE NICOLAS ANDRES ($300.000,00); ALAN GOLDZIER ($400.000,00); SEGUROS AP ($47.000,00); SEGUROS PC ($133.000,00) |
+| 20.01.2026 | VEP 1575175625 ($2.631,44) |
+| 03.02.2026 | Nro. VEP: 1569695886 ($2.234.635,94); Nro. VEP: 1581068516 ($572.657,28); Nro. VEP: 1574458342 ($840.119,15); MARIANA PETRAGLIA ($400.000,00); Debito automatico ($836.859,41); LA MERIDIONAL SEGUROS ($26.731,87) |
+| 05.02.2026 | KONSZTADT MAXIMILIANO ($260.000,00); KURAVSKY DARIO JAVIER ($461.490,00) |
+| 19.02.2026 | Nro. VEP: 1588112859 ($247.589,32) |
+| 03.03.2026 | MARIANA PETRAGLIA ($400.000,00); PITOCCO MARICEL CINTYA ($1.350.000,00); PITOCCO MARICEL CINTYA ($750.000,00); PITOCCO MARICEL CINTYA ($627.923,69); HITCOWORK SA ($4.467.320,00); ERA CONSULTORES LEGALES ($573.954,68); LA MERIDIONAL SEGUROS ($56.345,00); BASILICO NATALIA ($500.000,00); KURAVSKY DARIO JAVIER ($461.490,00) |
+| 09.03.2026 | LA MERIDIONAL SEGUROS ($293.711,19); LIBERO CONTENIDOS SOCIEDAD ANONIMA ($931.213,13); LIBERO CONTENIDOS SOCIEDAD ANONIMA ($792.780,51) |
+| 10.03.2026 | TECSER ($257.786,02); IIBB ($3.759.406,11); SICORE ($25.619,69); CARGAS SOCIALES MARICEL ($1.464.094,43); LA MERIDIONAL SEGUROS ($17.517,65) |
+| 13.03.2026 | Mena Duarte ($400.000,00) |
+| 31.03.2026 | LA MERIDIONAL SEGUROS ($56.345,00) |
+| 10.04.2026 | PILO YAMILA NATALIA ($5.621.852,07); GEO MEDIA S.A ($4.568.006,93); GEO MEDIA S.A ($24.586.773,87); SICORE ($101.178,18) |
+| 16.04.2026 | KURAVSKY DARIO JAVIER ($1.768.290,00) |
+| 23.04.2026 | ERA CONSULTORES LEGALES ($573.953,55); ERA CONSULTORES LEGALES ($2.326.664,08) |
+| 30.04.2026 | MARIANA ($3.592.872,91); MARIANA ($1.035.879,23); BASILICO NATALIA ($250.000,00); GEO MEDIA S.A ($12.785.123,97); LA MERIDIONAL SEGUROS ($108.118,90); LA MERIDIONAL SEGUROS ($56.344,14) |
+| 11.05.2026 | PELLEGRINO ANDREA (Guido Corsini) ($50.000,00); GEO MEDIA S.A ($3.933.884,30); MERCANTIL ANDINA ($36.926,01) |
+| 29.05.2026 | PITOCCO MARICEL CINTYA ($3.650.000,00) |
+| 09.06.2026 | SICORE ($912.015,30) |
+| 12.06.2026 | ESPACIO TECH SRL (AREA 3) ($883.872,00) |
+| 23.06.2026 | MUNNE PABLO ($350.000,00); MUNNE PABLO ($400.000,00); MUNNE PABLO ($300.000,00); PSENNE SAMANTA PERLA ($950.000,00) |
+| 13.07.2026 | PILO YAMILA NATALIA ($6.442.527,97); RICHARTE JAVIER ($150.000,00); RICHARTE JAVIER ($420.000,00) |
+| 16.07.2026 | PELLEGRINO ANDREA (Guido Corsini) ($60.000,00); PELLEGRINO ANDREA (Guido Corsini) ($60.000,00); Mariana Petraglia ($400.000,00); Mariana Petraglia ($35.000,00) |
+| 27.07.2026 | SICORE ($334.891,41); ANT GANANCIAS ($982.349,02) |
+| 31.07.2026 | KURAVSKY DARIO JAVIER ($1.000.810,00) |
+| 06.08.2026 | GEOMEDIA ($6.727.914,28) |
+| 13.08.2026 | Ant. Ganancias 2025 ($970.780,51); IVA + Bs Pers Acc 2023 + DJJ ($836.859,41); IVA 02.2026 ($713,93); Sicore ($305.298,13); CORSINI GUIDO ($100.000,00); CORSINI GUIDO ($50.000,00); CORSINI GUIDO ($50.000,00) |
+| 03.09.2026 | PETRAGLIA MARIANA ($3.056.846,00); JINKIS TOMAS ($1.000.000,00) |
+| Prov. 03.09.2026 | GEOMEDIA ($6.200.000,00) |
+| 08.09.2026 | GEOMEDIA ($2.810.538,03); SICORE - Retenciones ($349.170,73); SOBOL JULIAN DARIO ($60.000,00) |
+| 11.09.2026 | LA MERIDIONAL ($41.284,34) |
+| 15.09.2026 | Ganancias - Anticipo 2025 ($970.780,51); IVA - Moratoria ($713.932,24); IVA - Moratoria ($697.779,11); BS. Pers. Acc. ($29.859,45); DDJJ - Ganancias ($109.220,85); Cargas Sociales - Moratoria ($447.744,77) |
+| 01.10.2026 | SEGUROS PC - POLIZA 362317 ($16.100,79); PETRAGLIA MARIANA ($3.139.697,00) |
+| 07.10.2026 | GEOMEDIA ($9.379.489,84); CARGAS SOCIALES MARIANA ($1.864.259,69) |
+| 13.10.2026 | Sicore 09.2026 ($710.897,24); IVA - Moratoria ($713.932,24); IVA - Moratoria ($697.779,11); BS. Pers. Acc. ($29.859,45); DDJJ - Ganancias ($109.220,85); Cargas Sociales - Moratoria ($118.533,99); MUNNE PABLO ($1.300.000,00) |
+| 22.10.2026 | Ganancias - Anticipo 2025 ($970.780,51); Sicore 10.2026 ($1.435.758,50); ERA CONSULTORES LEGALES ($3.084.241,21); IVA 07.2026 ($1.596.086,94); CANGARO GUSTAVO ADRIAN ($763.559,00); MONTON MARIA BELEN ($660.000,00); ADINNOV ($1.042.593,40) |
+| 02.11.2026 | PETRAGLIA MARIANA ($3.388.090,00) |
+| Prov 02.11.2026 | CASA IGNACIO ($275.281,40); CASABENE JOSE ANDRES ($640.000,00); AZAR MATARRESE GERARDO MARTIN ($1.110.000,00); DURAND JULIAN IGNACIO ($380.000,00); DURAND JULIAN IGNACIO ($380.000,00) |
+| 03.11.2026 | DE ALBA SEBASTIAN ($1.459.093,60) |
+| 17.11.2026 | SEGUROS PC - POLIZA 362317 ($47.808,90); SICORE - Retenciones ($123.706,95); IVA - Moratoria ($713.932,24); IVA - Moratoria ($697.779,11); IVA - Moratoria ($1.348.218,51); BS. Pers. Acc. ($29.859,45); DDJJ - Ganancias ($109.220,85); Anticipo Ganancias ($970.780,51); Ingresos Brutos ($512.725,87); Cargas Sociales - Moratoria ($118.533,99) |
+| 04.12.2026 | CORSINI GUIDO ($120.000,00) |
