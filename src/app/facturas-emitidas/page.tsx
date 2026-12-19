@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
-import { Plus, Search, Edit2, Trash2, X, FileText } from "lucide-react";
+import { Plus, Search, Edit2, Trash2, X, FileText, Paperclip } from "lucide-react";
 import { VerAsiento } from "@/components/VerAsiento";
 import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getColorVencimiento } from "@/lib/utils";
 
@@ -181,6 +181,12 @@ export default function FacturasEmitidasPage() {
                               <FileText size={13} />
                             </a>
                           )}
+                          {String(f.pdf_extra_paths || '').split(';').filter(Boolean).map((p: string) => (
+                            <a key={p} href={`/api/pdf/${p.replace(/^facturas-pdf\//, '').split('/').map(encodeURIComponent).join('/')}`} target="_blank" rel="noopener noreferrer"
+                              title={`Adjunto: ${p.split('/').pop()}`} style={{ ...iconBtn, color: '#185fa5', textDecoration: 'none' }}>
+                              <Paperclip size={13} />
+                            </a>
+                          ))}
                           {isAdmin && (
                             <>
                               <button onClick={() => openEdit(f)} style={iconBtn}><Edit2 size={13} /></button>
