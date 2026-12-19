@@ -127,7 +127,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (errNetos) return NextResponse.json({ error: errNetos }, { status: 400 });
 
       const fechaPago = lote.fecha_pago || lote.fecha || new Date().toISOString().split("T")[0];
-      const year = new Date(fechaPago).getFullYear();
+      const year = Number(String(fechaPago).slice(0, 4));
       const avisos: string[] = [];
 
       // Agrupar por proveedor (proveedor_id o cuit como fallback)

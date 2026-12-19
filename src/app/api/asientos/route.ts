@@ -37,9 +37,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Faltan campos o menos de 2 líneas" }, { status: 400 });
   }
 
-  const d = new Date(fecha);
-  const anio = d.getFullYear();
-  const mes  = d.getMonth() + 1;
+  // new Date("2026-12-01") es UTC: en Argentina caía en el mes anterior
+  const [anio, mes] = String(fecha).split("-").map(Number);
 
   // Verificar período no cerrado
   const periodo = await db.get(`SELECT cerrado FROM periodos_contables WHERE anio=? AND mes=?`, [anio, mes]);

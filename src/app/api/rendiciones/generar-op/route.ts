@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   const empleado = items[0].empleado;
   const fecha = items[0].fecha_rendicion || new Date().toISOString().split("T")[0];
   const total = items.reduce((s: number, i: any) => s + (Number(i.importe) || 0), 0);
-  const year = new Date(fecha).getFullYear() || new Date().getFullYear();
+  const year = Number(String(fecha).slice(0, 4)) || new Date().getFullYear();
   const esEfectivo = (medio_pago || items[0].medio_pago) === "efectivo";
 
   const medio = esEfectivo ? "efectivo" : "transferencia";
