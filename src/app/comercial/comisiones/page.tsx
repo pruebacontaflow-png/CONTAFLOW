@@ -22,6 +22,7 @@ export default function ComisionesPage() {
   const isAdmin = (session?.user as any)?.role === "admin";
   const [comisiones, setComisiones] = useState<any[]>([]);
   const [acuerdos, setAcuerdos] = useState<any[]>([]);
+  const [porCobrado, setPorCobrado] = useState<{ reglas: any[]; calculos: any[] }>({ reglas: [], calculos: [] });
   const [loading, setLoading] = useState(true);
   const [estadoFilter, setEstadoFilter] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -38,6 +39,7 @@ export default function ComisionesPage() {
   };
 
   useEffect(() => { fetch_(); }, [estadoFilter]);
+  useEffect(() => { (async () => { const r = await fetch("/api/comisiones/reglas"); if (r.ok) setPorCobrado(await r.json()); })(); }, []);
   useEffect(() => { (async () => { setAcuerdos(await (await fetch("/api/acuerdos-comerciales?estado=activo")).json()); })(); }, []);
 
   const calcImporte = () => {
@@ -83,8 +85,19 @@ export default function ComisionesPage() {
 
       <div style={{ padding: "24px 28px", flex: 1, overflowY: "auto" }}>
         <div style={{ background: "#f0f6fc", borderRadius: "10px", padding: "12px 18px", marginBottom: "16px", border: "0.5px solid #c9dcf0", fontSize: "12px", color: "#1f3b5a" }}>
-          <b>Cálculo:</b> 10% de (facturación emitida del mes − gastos del área comercial), repartido entre los 2 comerciales. Desde el 01/05/2025 se paga según el cumplimiento de la proyección: 0% a 60% → 0% · 61% a 85% → 50% · 86% a 95% → 70% · 96% a 110% → 100% · más de 110% → 150%. Todos los acuerdos los lleva Leandro Dahlman; en 2025 la comisión se divide en partes iguales con Diego Waciarz. Fee mensual de Leandro: $1.000.000 desde mayo 2025 (factura mensual "Sueldo" en Proveedores).
+          <b>Cálculo hasta 10/2026:</b> 10% de (facturación emitida del mes − gastos del área comercial), repartido entre los 2 comerciales. Desde el 01/05/2025 se paga según el cumplimiento de la proyección: 0% a 60% → 0% · 61% a 85% → 50% · 86% a 95% → 70% · 96% a 110% → 100% · más de 110% → 150%. Todos los acuerdos los lleva Leandro Dahlman; en 2025 la comisión se divide en partes iguales con Diego Waciarz. Fee mensual de Leandro: $1.000.000 desde mayo 2025 (factura mensual "Sueldo" en Proveedores).
         </div>
+        {porCobrado.reglas.map(r => (
+          <div key={r.vigente_desde} style={{ background: "white", borderRadius: "10px", padding: "12px 18px", marginBottom: "16px", border: "0.5px solid rgba(0,0,0,0.10)", fontSize: "12px" }}>
+            <b>{r.descripcion}</b>
+            {porCobrado.calculos.filter(c => c.periodo >= r.vigente_desde).map(c => (
+              <div key={c.periodo} style={{ marginTop: "6px", color: "#374151" }}>
+                {c.periodo}: cobrado {formatCurrency(c.base)} × {Math.round(c.pct * 100)}% = <b>{formatCurrency(c.importe)}</b>
+                {c.facturas.length > 0 && <span style={{ color: "#6b7280" }}> · facturas {c.facturas.map((f: any) => f.numero).join(", ")}</span>}
+              </div>
+            ))}
+          </div>
+        ))}
         {comisiones.length > 0 && (
           <div style={{ display: "flex", gap: "12px", marginBottom: "20px", flexWrap: "wrap" }}>
             {Array.from(new Set(comisiones.map(c => c.empleado))).map(emp => {

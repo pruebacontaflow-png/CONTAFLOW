@@ -684,6 +684,7 @@ async function initializeSchema() {
     reparto_igual INTEGER DEFAULT 1,
     created_at TEXT DEFAULT (datetime('now'))
   )`);
+  await tryAlter(`ALTER TABLE comisiones_config ADD COLUMN vigente_desde TEXT DEFAULT NULL`); // reglas por fecha (YYYY-MM)
   await c.execute(`CREATE TABLE IF NOT EXISTS comisiones_tramos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     pct_cumplimiento_min REAL NOT NULL,
