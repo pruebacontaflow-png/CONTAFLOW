@@ -119,3 +119,329 @@ Pueden ser facturas que faltan cargar (incluye algunas de 2025 y algunas a nombr
 - 01. Facturas de Proveedores - 2026/DEL RIO Fernando/CXP - 20227237105_011_00001_00000003.pdf · 01. Facturas de Proveedores - 2026/DEL RIO Fernando/temp_20227237105_011_00001_00000003.docx
 - 01. Facturas de Proveedores - 2026/FALKE Sofia/CXP - Factura noviembre - Aeropuertos(1).pdf · 01. Facturas de Proveedores - 2026/FALKE Sofia/CXP - Factura noviembre - Aeropuertos.pdf
 - 01. Facturas de Proveedores - 2026/RAMOS Raul/CXP - 20253450879_011_00003_00000788 It Click(1).pdf · 01. Facturas de Proveedores - 2026/RAMOS Raul/CXP - 20253450879_011_00003_00000788 It Click.pdf
+
+## Bloque 3 — Órdenes de pago 2026
+
+Una OP (origen `planilla_2026`) por cada pago real identificado. Solo se generó cuando las facturas menos las retenciones **certificadas** dan lo pagado (tolerancia de $1 por redondeo). No se calculó ninguna retención.
+
+| Qué | Cantidad |
+|---|---|
+| Órdenes de pago generadas (OP 2026-0002 a 2026-0567) | 566 |
+| Facturas canceladas (total o en parte) | 748 |
+| Importe neto pagado | $1.037.833.361,64 |
+| Retenciones con certificado | $10.416.300,86 |
+| Conciliadas con su línea del extracto | 512 |
+| Sin conciliar | 54 (36 posteriores al último día del extracto) |
+| Con comprobante adjunto | 542 |
+
+Cómo se identificó cada una: OP Tango 42, comprobante 382, comprobante (imagen) 87, extracto 22, varias transferencias 31, pago parcial 2.
+
+**Cuenta 21101:** saldo $738.842,87. El control contra las facturas pendientes todavía no cierra; el detalle está en "Controles de cuadre" al final.
+
+### A revisar: comprobantes que no generaron OP (77)
+| Archivo (dentro de 02. Pago de Proveedores) | Importe | Motivo |
+|---|---|---|
+| ABRIL/Comprobante de Pago - Kuravsky Dario - FC Nro 846, 849 y 850.pdf | $1.768.290,00 | diferencia de importe: facturas 2178000, pagado 1768290, diferencia 409710 sin certificado que la explique |
+| ABRIL/ERA LEGALES/Comprobante de Pago - ERA Legales - FC Nro 2882, 2883,2919, 2920 y 2921.jpeg | — | comprobante en imagen: no hay línea del extracto por 2946635,57 menos retenciones certificadas |
+| ABRIL/GEO MEDIA/Comprobante de Pago Involuntario - Geo Media.pdf | $5.621.852,07 | el comprobante no dice qué factura paga |
+| ABRIL/TECSER/Comprobante de Pago - TECSER - FC Nro 14243 y 14244.jpeg | — | la factura 14244 de TECSER no está cargada o ya tiene OP |
+| AGOSTO/Comprobante de Pago - Corsini Guido - FC Nro 211.pdf | $100.000,00 | la factura 211 de CORSINI GUIDO no está cargada o ya tiene OP |
+| AGOSTO/Comprobante de Pago - Corsini Guido - FC Nro 214 y 215.pdf | $100.000,00 | la factura 215 de CORSINI GUIDO no está cargada o ya tiene OP |
+| AGOSTO/Comprobante de Pago - WASABI VENTURES - SIN FC.pdf | $2.450.000,00 | el comprobante no dice qué factura paga |
+| AGOSTO/Comprobante de Pago DUPLICADO - Aisen Leila - FC Nro 269.pdf | $50.000,00 | el comprobante no dice qué factura paga |
+| DICIEMBRE/Comprobante de Pago - Corsini Guido - FC Nro 221 y 223.pdf | $120.000,00 | la factura 223 de CORSINI GUIDO no está cargada o ya tiene OP |
+| DICIEMBRE/SLESINGER VERENA/comprobante-operacion-468726702.pdf | $1.280.000,00 | el comprobante no dice qué factura paga |
+| ENERO/Comprobante de Pago - Kuravsky Dario - FC Nro 811, 812, 821 y 822.pdf | $859.810,00 | diferencia de importe: facturas 968000, pagado 859810, diferencia 108190 sin certificado que la explique |
+| ENERO/Comprobante de Pago - La Meridional - Seguro AP.pdf | $47.000,00 | no se identifica el proveedor |
+| ENERO/Comprobante de Pago - La Meridional - Seguro PC.pdf | $133.000,00 | no se identifica el proveedor |
+| ENERO/Comprobante de Pago - Rabinovich Sergio - FC Nro 818 y 820.pdf | $1.927.250,00 | la factura 820 de RABINOVICH SERGIO ADRIAN no está cargada o ya tiene OP |
+| ENERO/Comprobante de Pago - Waciarz Diego - FC Nro 362.pdf | $463.921,00 | la factura 362 de WACIARZ DIEGO no está cargada o ya tiene OP |
+| ENERO/Comprobante de Pago Total - Libero Contenidos - FC Nro 99.pdf | $3.536.556,12 | la factura ya tiene la OP 2025-0556 cargada antes |
+| FEBRERO/Comprobante de Pago - Konsztadt Maximiliano - FC Nro 173.PDF | $250.000,00 | diferencia de importe: facturas 260000, pagado 250000, diferencia 10000 sin certificado que la explique |
+| FEBRERO/Comprobante de Pago - Kuarzo Argentina - FC Nro 22149.PDF | $4.381.022,00 | la factura ya tiene la OP 2025-0471 cargada antes |
+| FEBRERO/Comprobante de Pago - Kuravsky Dario - FC Nro 832 y 833.PDF | $461.490,00 | diferencia de importe: facturas 484000, pagado 461490, diferencia 22510 sin certificado que la explique |
+| FEBRERO/Comprobante de Pago - Seguros PC - La Meridional.pdf | $26.731,87 | no se identifica el proveedor |
+| FEBRERO/Comprobante de Pago Diferencia - Kuarzo Argentina - FC Nro 22149.PDF | $1.069.631,40 | el comprobante no dice qué factura paga |
+| JULIO/Comprobante de Pago - Armando Carlos - Plataforma AI.pdf | $897.000,00 | no se identifica el proveedor |
+| JULIO/Comprobante de Pago - Kuravsky Dario - FC Nro 858 y 859.pdf | $1.000.810,00 | diferencia de importe: facturas 1149500, pagado 1000810, diferencia 148690 sin certificado que la explique |
+| JULIO/Comprobante de Pago - Pilo Yamila - FC Nro 202.jpeg | — | comprobante en imagen: no hay línea del extracto por 6638447,2 menos retenciones certificadas |
+| JULIO/Comprobante de Pago - Richarte Javier - FC Nro 876 y 877.pdf | $570.000,00 | diferencia de importe: facturas 630000, pagado 570000, diferencia 60000 sin certificado que la explique |
+| JULIO/Comprobante de Pago - WASABI VENTURES - Cancela Crédito Parcial.pdf | $3.000.000,00 | el comprobante no dice qué factura paga |
+| JULIO/Comprobante de Pago - WASABI VENTURES - Cancela Crédito.pdf | $10.000.000,00 | el comprobante no dice qué factura paga |
+| JULIO/Comprobante de Pago - WASABI VENTURES - Crédito Parcial.pdf | $3.000.000,00 | el comprobante no dice qué factura paga |
+| JULIO/Comprobante de Pago Parcial - WASABI VENTURES - Cancela Crédito.pdf | $1.720.000,00 | el comprobante no dice qué factura paga |
+| JUNIO/Comprobante de Pago - Kuravsky Dario - FC Nro 1098 y 1097.pdf | $950.000,00 | la factura 1097 de KURAVSKY DARIO JAVIER no está cargada o ya tiene OP |
+| JUNIO/Comprobante de Pago - Munne Pablo - FC Nro 43, 45 y 46.pdf | $1.100.000,00 | diferencia de importe: facturas 1050000, pagado 1100000, diferencia -50000 sin certificado que la explique |
+| MARZO/Comprobante de Pago - Azar Matarrese - FC Nro 782.jpeg | — | la factura 782 de AZAR MATARRESE GERARDO MARTIN no está cargada o ya tiene OP |
+| MARZO/Comprobante de Pago - Dahlman Leandro - FC Nro 263.jpeg | — | comprobante en imagen: no hay línea del extracto por 1500000 menos retenciones certificadas |
+| MARZO/Comprobante de Pago - ERA Legales - FC Nro 2851 y 2852.jpeg | — | comprobante en imagen: no hay línea del extracto por 582233,86 menos retenciones certificadas |
+| MARZO/Comprobante de Pago - HIT Cowork - FC Nro 958 y 811.jpeg | — | la factura 811 de HITCOWORK SA S. A. no está cargada o ya tiene OP |
+| MARZO/Comprobante de Pago - Kuravsky Dario - FC Nro 839 y 840.jpeg | — | comprobante en imagen: no hay línea del extracto por 484000 menos retenciones certificadas |
+| MARZO/Comprobante de Pago - La Meridional - Poliza 00009246853.pdf | $293.711,19 | no se identifica el proveedor |
+| MARZO/Comprobante de Pago - La Meridional - Poliza 00009248879.pdf | $17.571,65 | no se identifica el proveedor |
+| MARZO/Comprobante de Pago - Lipina Lucas - FC Nro 613.pdf | $180.000,00 | la factura 613 de LIPINA CHAPIRO LUCAS JOEL no está cargada o ya tiene OP |
+| MARZO/Comprobante de Pago - Rabinovich Sergio - FC Nro 839.jpeg | — | la factura 839 de RABINOVICH SERGIO ADRIAN no está cargada o ya tiene OP |
+| MARZO/Comprobante de Pago - Seguros Pc - Poliza 000000354642.pdf | $56.345,00 | no se identifica el proveedor |
+| MARZO/Comprobante de Pago - Wasabi Ventures - Cargas Sociales.pdf | $4.500.000,00 | el comprobante no dice qué factura paga |
+| MAYO/Comprobante de Pago - Corsini Guido - FC Nro 205.pdf | $50.000,00 | la factura 205 de CORSINI GUIDO no está cargada o ya tiene OP |
+| MAYO/Comprobante de Pago - Jinkis Lucas.pdf | $10.000.000,00 | no se identifica el proveedor |
+| MAYO/Comprobante de Pago - Pitocco Maricel - FC Nro 207.pdf | $3.650.000,00 | diferencia de importe: facturas 4300000, pagado 3650000, diferencia 650000 sin certificado que la explique |
+| MAYO/Comprobante de Pago - Rabinovich Sergio - FC Nro 849.pdf | $250.000,00 | la factura 849 de RABINOVICH SERGIO ADRIAN no está cargada o ya tiene OP |
+| MAYO/Comprobante de Pago - Richarte Javier - FC Nro 870 y 871.jpeg | — | comprobante en imagen: no hay línea del extracto por 420000 menos retenciones certificadas |
+| MAYO/Comprobante de Pago Parcial - Pitocco Maricel - FC Nro 207.pdf | $650.000,00 | diferencia de importe: facturas 4300000, pagado 650000, diferencia 3650000 sin certificado que la explique |
+| MAYO/GEO MEDIA/Comprobante de Pago - Geo Media - FC Nro 2554.pdf | $2.785.123,97 | diferencia de importe: facturas 13000000, pagado 2785123,97, diferencia 10214876,03 sin certificado que la explique |
+| MAYO/GEO MEDIA/Comprobante de Pago - Geo Media - FC Nro 2560.jpeg | — | comprobante en imagen: no hay línea del extracto por 4000000 menos retenciones certificadas |
+| MAYO/GEO MEDIA/Comprobante de Pago - Geo Media - FC Nro 2564.pdf | $1.966.942,15 | diferencia de importe: facturas 2000000, pagado 1966942,15, diferencia 33057,85 sin certificado que la explique |
+| MAYO/GEO MEDIA/Comprobante de Pago Parcial - Geo Media - FC Nro 2554.pdf | $10.000.000,00 | diferencia de importe: facturas 13000000, pagado 10000000, diferencia 3000000 sin certificado que la explique |
+| NOVIEMBRE/Comprobante de Pago - Casabene Jose - FC Nro 2107 y 2108.pdf | $1.280.000,00 | la factura 2107 de CASABENE JOSE ANDRES no está cargada o ya tiene OP |
+| NOVIEMBRE/Comprobante de Pago - Durand Julian - FC Nro 75 y 344.pdf | $760.000,00 | la factura 75 de DURAND JULIAN IGNACIO no está cargada o ya tiene OP |
+| NOVIEMBRE/Comprobante de Pago - La Meridional - Seguro PC Poliza 362317.pdf | $47.808,90 | no se identifica el proveedor |
+| NOVIEMBRE/DE ALBA/Comprobante de Pago - De Alba Sebastian - FC Nro 332 y 335.pdf | $1.459.093,60 | la factura 335 de DE ALBA SEBASTIAN no está cargada o ya tiene OP |
+| OCTUBRE/Comprobante de Pago - Cangaro Gustavo - FC Nro 354.jpeg | — | la factura 354 de CANGARO GUSTAVO ADRIAN no está cargada o ya tiene OP |
+| OCTUBRE/Comprobante de Pago - Meridional - Poliza 362317.pdf | $16.100,00 | no se identifica el proveedor |
+| OCTUBRE/Comprobante de Pago - Monton Maria - FC Nro 136.jpeg | — | la factura 136 de MONTON MARIA BELEN no está cargada o ya tiene OP |
+| OCTUBRE/Comprobante de Pago - Munne Pablo - FC Nro 48.pdf | $1.300.000,00 | diferencia de importe: facturas 1350000, pagado 1300000, diferencia 50000 sin certificado que la explique |
+| OCTUBRE/Comprobante de Pago - Tornese Vanina - FC Nro 631.jpeg | — | la factura 631 de TORNESE VANINA LAURA no está cargada o ya tiene OP |
+| OCTUBRE/comprobante-operacion-466397487.pdf | $75.000,00 | no se identifica el proveedor |
+| OCTUBRE/DE ALBA SEBASTIAN/Comprobante de Pago - De Alba Sebastian - FC Nro 332.jpeg | — | la factura 332 de DE ALBA SEBASTIAN no está cargada o ya tiene OP |
+| OCTUBRE/ERA LEGALES/Comprobante de Pago - ERA Legales - FC Nro 3019, 3020, 514, 3018 y 3083.jpeg | — | comprobante en imagen: no hay línea del extracto por 3168955,92 menos retenciones certificadas |
+| SEPTIEMBRE/Comprobante de Pago - Jinkis Tomás - FC Nro 85 y 84.pdf | $1.000.000,00 | diferencia de importe: facturas 1066020,12, pagado 1000000, diferencia 66020,12 sin certificado que la explique |
+| SEPTIEMBRE/Comprobante de Pago - La Meridional - Poliza 9267542.pdf | $41.284,34 | no se identifica el proveedor |
+| SEPTIEMBRE/Comprobante de Pago - Lucas Jinkis.pdf | $9.000.000,00 | no se identifica el proveedor |
+| SEPTIEMBRE/Comprobante de Pago - Morello Mariana.pdf | $750.000,00 | el comprobante no dice qué factura paga |
+| SEPTIEMBRE/Comprobante de Pago - Slipak Romina - FC Nro 566.jpeg | — | la factura 566 de SLIPAK ROMINA MELISA no está cargada o ya tiene OP |
+| SEPTIEMBRE/Comprobante de Pago - Sobol Julian - FC Nro 8 y 9.pdf | $240.000,00 | la factura 8 de SOBOL JULIAN DARIO no está cargada o ya tiene OP |
+| SEPTIEMBRE/DONBOX/Comprobante de Pago - Donbox Palermo - FC Nro 673.pdf | $356.000,00 | no se identifica el proveedor |
+| DICIEMBRE/DIAZ MARIO/O_P_0000100000658.pdf | $729.357,91 | OP Tango 100000658: facturas 740250,05 ≠ neto 729357,91 + retención 21784,28 |
+| NOVIEMBRE/DE ALBA/O_P_0000100000642.pdf | $1.459.093,40 | OP Tango 100000642: la factura 335 no está cargada o ya tiene OP |
+| OCTUBRE/DE ALBA SEBASTIAN/O_P_0000100000629.pdf | $1.042.593,40 | OP Tango 100000629: facturas no identificadas o incluye notas de crédito |
+| OCTUBRE/ERA LEGALES/O_P_0000100000632.pdf | $3.084.241,21 | OP Tango 100000632: facturas 3168955,92 ≠ neto 3084241,21 + retención 50554,71 |
+| SEPTIEMBRE/DONBOX/O_P_0000100000618.pdf | $356.000,00 | OP Tango 100000618: facturas 478000 ≠ neto 356000 + retención 16980,89 |
+| SEPTIEMBRE/ESPACIO TECH/O_P_0000100000622.pdf | $853.050,00 | OP Tango 100000622: la factura 8637 no está cargada o ya tiene OP |
+
+### A revisar: diferencias de importe en OP generadas (12)
+La diferencia queda como saldo en 21101.
+
+| Proveedor | Fecha | Pagado | Diferencia |
+|---|---|---|---|
+| E.R.A. CONSULTORES LEGALES SRL | 2026-07-31 | $2.501.325,15 | $-0,01 |
+| GEO MEDIA S.A | 2026-11-17 | $40.988.287,19 | $0,01 |
+| E.R.A. CONSULTORES LEGALES SRL | 2026-01-15 | $1.173.963,70 | $0,02 |
+| SPINA ROCIO JAEL | 2026-02-03 | $641.769,43 | $0,50 |
+| SPINA ROCIO JAEL | 2026-02-03 | $641.769,43 | $0,50 |
+| E.R.A. CONSULTORES LEGALES SRL | 2026-02-06 | $573.954,68 | $0,07 |
+| E.R.A. CONSULTORES LEGALES SRL | 2026-03-17 | $3.378.301,59 | $0,01 |
+| DAHLMAN LEANDRO ANIBAL ANDRES | 2026-03-20 | $234.337,50 | $0,10 |
+| PITOCCO MARICEL CINTYA | 2026-03-31 | $697.150,37 | $-0,02 |
+| GEO MEDIA S.A | 2026-04-30 | $4.917.355,37 | $0,01 |
+| GEO MEDIA S.A | 2026-05-19 | $25.126.929,66 | $0,01 |
+| GEO MEDIA S.A | 2026-05-11 | $5.193.261,97 | $0,01 |
+
+### Facturas con pago parcial (siguen pendientes)
+| Proveedor | Factura | Total | Saldo |
+|---|---|---|---|
+| GEO MEDIA S.A | 00002-00002590 | $37.735.800,00 | $11.112.067,77 |
+
+### Facturas 2026 figuradas como pagadas y sin OP (64, $98.759.240,38)
+Su estado "pagada" viene de la planilla de Cuentas por Pagar; no se encontró un pago que se pueda cruzar con certeza.
+
+- **BASILICO NATALIA BEATRIZ** (2): 00001-00000839 $500.000,00 (2026-03-03) · 00001-00000849 $250.000,00 (2026-04-30)
+- **CANGARO GUSTAVO ADRIAN** (1): 00001-00000362 $763.559,00 (2026-10-22)
+- **CASABENE JOSE ANDRES** (2): 00001-00002105 $640.000,00 (2026-10-05) · 00001-00002108 $640.000,00 (2026-11-02)
+- **DAHLMAN LEANDRO ANIBAL ANDRES** (1): 00002-00000263 $1.500.000,00 (2026-03-03)
+- **DE ALBA SEBASTIAN** (2): 00004-00000341 $2.117.500,00 (2026-11-03) · 00004-00000342 $423.500,00 (2026-11-03)
+- **DURAND JAVIER ENRIQUE** (1): 00002-00000075 $380.000,00 (2026-11-02)
+- **DURAND JULIAN IGNACIO** (1): 00001-00000344 $380.000,00 (2026-11-02)
+- **E.R.A. CONSULTORES LEGALES SRL** (12): 00003-00002851 $291.116,93 (2026-03-03) · 00003-00002852 $291.116,93 (2026-03-03) · 00003-00002882 $291.116,93 (2026-04-23) · 00003-00002883 $291.116,93 (2026-04-23) · 00003-00002919 $1.717.539,89 (2026-04-23) · 00003-00002920 $323.430,91 (2026-04-23) · 00003-00002921 $323.430,91 (2026-04-23) · 00003-00003019 $323.430,91 (2026-10-22) · 00003-00003020 $323.430,91 (2026-10-22) · 00003-00003018 $1.875.553,57 (2026-10-22) · 00003-00000514 $58.160,00 (2026-10-22) · 00003-00003083 $588.380,53 (2026-10-22)
+- **ESPACIO TECH SRL** (1): 00010-00008309 $929.280,00 (2026-06-16)
+- **GEO MEDIA S.A** (5): 00002-00002549 $4.643.414,18 (2026-03-10) · 00002-00002551 $25.000.000,00 (2026-04-16) · 00002-00002554 $13.000.000,00 (2026-04-30) · 00002-00002560 $4.000.000,00 (2026-05-11) · 00002-00002564 $2.000.000,00 (2026-05-28)
+- **HITCOWORK SA S. A.** (1): 00005-00000958 $4.467.320,00 (2026-03-03)
+- **JINKIS TOMAS** (1): 00001-00000083 $1.000.000,00 (2026-09-03)
+- **KONSZTADT MAXIMILIANO** (1): 00002-00000173 $260.000,00 (2026-02-06)
+- **KURAVSKY DARIO JAVIER** (9): 00003-00000832 $302.500,00 (2026-02-06) · 00003-00000833 $181.500,00 (2026-02-06) · 00003-00000839 $302.500,00 (2026-03-03) · 00003-00000840 $181.500,00 (2026-03-03) · 00003-00000846 $1.694.000,00 (2026-04-16) · 00003-00000849 $302.500,00 (2026-04-16) · 00003-00000850 $181.500,00 (2026-04-16) · 00003-00000858 $181.500,00 (2026-07-31) · 00003-00000859 $968.000,00 (2026-07-31)
+- **MONTON MARIA BELEN** (1): 00002-00000137 $660.000,00 (2026-10-23)
+- **MUNNE PABLO** (4): 00001-00000043 $350.000,00 (2026-06-24) · 00001-00000045 $300.000,00 (2026-06-24) · 00001-00000046 $400.000,00 (2026-06-24) · 00001-00000048 $1.350.000,00 (2026-10-13)
+- **PELLEGRINO ANDREA CLAUDIA** (6): 00003-00000205 $50.000,00 (2026-05-11) · 00003-00000211 $100.000,00 (2026-08-13) · 00003-00000214 $50.000,00 (2026-08-13) · 00003-00000215 $50.000,00 (2026-08-13) · 00003-00000221 $60.000,00 (2026-12-04) · 00003-00000223 $60.000,00 (2026-12-04)
+- **PILO YAMILA NATALIA** (2): 00003-00000192 $5.714.971,00 (2026-04-10) · 00003-00000202 $6.638.447,20 (2026-07-13)
+- **PITOCCO MARICEL CINTYA** (4): 00001-00000182 $1.350.000,00 (2026-02-25) · 00001-00000183 $750.000,00 (2026-02-25) · 00001-00000187 $627.923,69 (2026-02-25) · 00001-00000207 $4.300.000,00 (2026-05-29)
+- **PSENNE SAMANTA PERLA** (2): 00002-00001098 $150.000,00 (2026-06-24) · 00002-00001097 $800.000,00 (2026-06-24)
+- **RICHARTE JAVIER** (4): 00002-00000870 $210.000,00 (2026-05-11) · 00002-00000871 $210.000,00 (2026-05-11) · 00002-00000876 $210.000,00 (2026-07-08) · 00002-00000877 $420.000,00 (2026-07-08)
+- **SOBOL JULIAN DARIO** (1): 00006-00000009 $60.000,00 (2026-09-08)
+
+### Pagadas con OP pero sin comprobante guardado (23 facturas)
+El pago se ve en el extracto o en la OP de Tango, pero no hay archivo de transferencia.
+
+- **CABO LEANDRO EDUARDO** (1): 00002-00000143
+- **CIBEIRA JUAN PABLO** (2): 00003-00014243 · 00003-00014244
+- **FBR S.A** (1): 00001-00000293
+- **GEO MEDIA S.A** (3): 00002-00002579 · 00002-00002580 · 00002-00002582
+- **LIBERO CONTENIDOS SOCIEDAD ANONIMA** (2): 00010-00000100 · 00010-00000102
+- **MAGLIOLO FACUNDO MARTIN** (2): 00001-00000002 · 00001-00000003
+- **MATARRESE CLAUDIA MONICA** (1): 00002-00000782
+- **NIEBLA KARINA MELISA** (1): 00002-00000133
+- **PASTORINO JULIETA** (1): 00001-00000009
+- **PITOCCO MARICEL CINTYA** (4): 00001-00000176 · 00001-00000184 · 00001-00000185 · 00001-00000219
+- **SCI SOLUTIONS S.R.L.** (1): 00005-00005615
+- **SPINA ROCIO JAEL** (1): 00001-00000060
+- **TORNESE VANINA LAURA** (1): 00002-00000632
+- **WACIARZ DIEGO** (1): 00003-00000428
+- **ZADOROZNE NICOLAS ANDRES** (1): 00002-00000301
+
+### Pagos del extracto a proveedores sin factura identificada (93)
+| Fecha | Importe | Proveedor | Comentario del extracto |
+|---|---|---|---|
+| 2026-01-05 | $3.536.556,12 | LIBERO CONTENIDOS SOCIEDAD ANONIMA | Pago Proveedor Libero Contenidos FC Nro. 99 OP Nro 195 |
+| 2026-01-13 | $463.921,00 | WACIARZ DIEGO |  |
+| 2026-01-14 | $1.927.250,00 | RABINOVICH SERGIO ADRIAN |  |
+| 2026-01-14 | $859.810,00 | KURAVSKY DARIO JAVIER | Pago Proveedor Kuravsky Dario FC Nro. 811 OP Nro 193 |
+| 2026-01-27 | $2.200.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-01-29 | $3.000.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-01-29 | $200.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-02-03 | $641.769,43 | SPINA ROCIO JAEL |  |
+| 2026-02-03 | $641.769,43 | SPINA ROCIO JAEL |  |
+| 2026-02-03 | $1.000.000,00 | DAHLMAN LEANDRO ANIBAL ANDRES | Pago Proveedor Dahlman Leandro FC Nro. 260 OP Nro 220 |
+| 2026-02-03 | $500.000,00 | DAHLMAN LEANDRO ANIBAL ANDRES | Pago Proveedor Dahlman Leandro FC Nro. 260 OP Nro 221 |
+| 2026-02-05 | $967.105,31 | PITOCCO MARICEL CINTYA |  |
+| 2026-02-06 | $4.381.022,00 | KUARZO ARGENTINA S.A. | Pago Proveedor Kuarzo Argentina SA FC Nro. 22149 OP Nro 458 |
+| 2026-02-06 | $461.490,00 | KURAVSKY DARIO JAVIER | Pago Proveedor Kuravsky Dario FC Nro. 832 y 833 OP Nro 310 |
+| 2026-02-06 | $1.069.631,40 | KUARZO ARGENTINA S.A. |  |
+| 2026-02-06 | $100.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-02-06 | $250.000,00 | KONSZTADT MAXIMILIANO | Pago Proveedor Konsztadt Maximiliano FC Nro. 173 OP Nro 291 |
+| 2026-02-10 | $2.400.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-03-03 | $573.954,68 | E.R.A. CONSULTORES LEGALES SRL | Pago Proveedor ERA Legales FC Nro. 2851 y 2852 OP Nro 313 |
+| 2026-03-03 | $180.000,00 | CASAMIQUELA URIEL DAVID | Pago Involuntario Proveedor Casamiquela Uriel SIN FC |
+| 2026-03-03 | $4.695.188,00 | HITCOWORK SA S. A. | Pago Proveedor Hitcowork Sa FC Nro. 958 OP Nro 444 |
+| 2026-03-04 | $3.000.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-03-09 | $461.490,00 | KURAVSKY DARIO JAVIER | Pago Proveedor Kuravsky Dario FC Nro. 839 y 840 OP Nro 321 |
+| 2026-03-09 | $500.000,00 | RABINOVICH SERGIO ADRIAN |  |
+| 2026-03-09 | $150.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-03-10 | $2.800.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-03-10 | $1.500.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-03-31 | $4.500.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-03-31 | $180.000,00 | LIPINA CHAPIRO LUCAS JOEL | Pago Proveedor Lipina Chapiro FC Nro. 613 OP Nro 273 |
+| 2026-04-06 | $300.000,00 | ZADOROZNE NICOLAS ANDRES | Pago Duplicado Proveedor Zadorozne Nicolas FC Nro. 304 |
+| 2026-04-07 | $600.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-04-07 | $400.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-04-08 | $400.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-04-09 | $1.900.000,00 | WASABI VENTURES SA | Prestamo a Wasabi Ventures SIN FC |
+| 2026-04-10 | $5.621.852,07 | GEO MEDIA S.A |  |
+| 2026-04-13 | $5.621.852,07 | PILO YAMILA NATALIA | Pago Proveedor Pilo Yamila Natalia FC Nro. 192 OP Nro 529 |
+| 2026-04-16 | $10.000.000,00 | GEO MEDIA S.A | Pago Proveedor GEO Media SA FC Nro. 2554 OP Nro 331 |
+| 2026-04-16 | $3.532.928,73 | GEO MEDIA S.A |  |
+| 2026-04-16 | $10.000.000,00 | GEO MEDIA S.A |  |
+| 2026-04-16 | $1.768.290,00 | KURAVSKY DARIO JAVIER | Pago Proveedor Kuravsky Dario FC Nro. 846, 849 y 850 OP Nro 327 |
+| 2026-04-23 | $480.000,00 | RICHARTE JAVIER | Pago Proveedor Richarte Javier FC Nro. 864 y 876 OP Nro 446 |
+| 2026-04-23 | $2.938.355,25 | E.R.A. CONSULTORES LEGALES SRL | Pago Proveedor ERA Legales FC Nro. 2882, 2883, 2919, 2920, 2921 y 2983 OP Nro 510 |
+| 2026-04-23 | $150.000,00 | CINTO CAROLA |  |
+| 2026-04-30 | $10.000.000,00 | GEO MEDIA S.A |  |
+| 2026-04-30 | $2.785.123,97 | GEO MEDIA S.A | Pago Proveedor GEO Media SA FC Nro. 2554 OP Nro 332 |
+| 2026-04-30 | $250.000,00 | RABINOVICH SERGIO ADRIAN | Pago Proveedor Rabinovich Sergio FC Nro. 849 OP Nro 531 |
+| 2026-05-05 | $45.375,00 | SCI SOLUTIONS S.R.L. | Pago Duplicado Proveedor SCI Solutions FC Nro. 5615 |
+| 2026-05-11 | $3.933.884,30 | GEO MEDIA S.A | Pago Proveedor GEO Media SA FC Nro. 2560 OP Nro 335 |
+| 2026-05-11 | $50.000,00 | CORSINI GUIDO |  |
+| 2026-05-28 | $1.966.942,15 | GEO MEDIA S.A | Pago Proveedor GEO Media SA FC Nro. 2564 OP Nro 333 |
+| 2026-06-16 | $883.872,00 | ESPACIO TECH SRL | Pago Proveedor Espacio Tech SRL FC Nro. 8309 OP Nro 536 |
+| 2026-06-25 | $1.100.000,00 | MUNNE PABLO |  |
+| 2026-06-25 | $950.000,00 | KURAVSKY DARIO JAVIER |  |
+| 2026-07-08 | $570.000,00 | RICHARTE JAVIER | Pago Proveedor Richarte Javier FC Nro. 876 y 877 OP Nro 497 |
+| 2026-07-13 | $6.442.527,97 | PILO YAMILA NATALIA | Pago Proveedor Pilo Yamila Natalia FC Nro. 202 OP Nro 541 |
+| 2026-07-13 | $2.800.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-07-13 | $3.100.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-07-30 | $10.000.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-07-30 | $1.720.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-07-30 | $3.000.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-07-30 | $3.000.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-07-31 | $1.000.810,00 | KURAVSKY DARIO JAVIER | Pago Proveedor Kuravsky Dario Javier FC Nro. 858 y 859 OP Nro 512 |
+| 2026-08-07 | $6.727.915,28 | GEO MEDIA S.A | Pago Proveedor Geo Media S.A FC Nro. 2574 OP Nro 525 |
+| 2026-08-10 | $4.000.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-08-12 | $1.200.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-08-14 | $1.212.763,00 | GUNTIN PICCOLI AUCAN AGUSTIN | Pago Proveedor Guntin Piccoli Aucan Agustin FC Nro. 1 OP Nro 557 |
+| 2026-08-14 | $50.000,00 | AISEN LEILA MELISA | Pago Proveedor Aisen Leila Melisa FC Nro. 269 |
+| 2026-08-14 | $100.000,00 | CORSINI GUIDO | Pago Proveedor Corsini Guido FC Nro. 211 |
+| 2026-08-14 | $50.000,00 | AISEN LEILA MELISA | Pago Duplicado Proveedor Aisen Leila Melisa FC Nro. 269 |
+| 2026-08-14 | $100.000,00 | CORSINI GUIDO | Pago Proveedor Corsini Guido FC Nro. 214 y 215 |
+| 2026-08-14 | $2.450.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-08-14 | $830.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-08-20 | $1.000.000,00 | LIBERO CONTENIDOS SOCIEDAD ANONIMA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-09-01 | $200.000,00 | LIBERO CONTENIDOS SOCIEDAD ANONIMA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-09-02 | $10.523.140,50 | FBR S.A | Pago Proveedor FBR S.A FC Nro. 304 OP Nro 564 |
+| 2026-09-04 | $3.200.000,00 | LIBERO CONTENIDOS SOCIEDAD ANONIMA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-09-04 | $1.000.000,00 | JINKIS TOMAS | Pago Proveedor Jinkis Tomas FC Nro. 84 y 85 OP Nro 598 |
+| 2026-09-08 | $240.000,00 | SOBOL JULIAN DARIO | Pago Proveedor Sobol Julian Dario FC Nro. 8 y 9 OP Nro 609 |
+| 2026-09-15 | $750.000,00 | MORELLO MARIANA | Pago Involuntario Proveedor Morello Mariana SIN FC |
+| 2026-10-13 | $1.300.000,00 | MUNNE PABLO | Pago Proveedor Munne Pablo FC Nro. 48 |
+| 2026-10-16 | $5.000.000,00 | LIBERO CONTENIDOS SOCIEDAD ANONIMA | HACER UN RESUMEN MES POR MES - VER CON SOLE |
+| 2026-10-22 | $1.042.593,40 | DE ALBA SEBASTIAN | Pago Proveedor De Alba Sebastian FC Nro. 332 OP Nro 629 |
+| 2026-10-22 | $474.740,00 | Transf.Inmediata e/Ctas.Dist Tit.O/Bco 20133053388-FAC-SECCO RODOLFO JA CBU Destino: 0170356440000032848658 | Pago Proveedor SPS Nominas SRL FC Nro. 372, 373 y 379 |
+| 2026-10-22 | $3.084.241,21 | E.R.A. CONSULTORES LEGALES SRL | Pago Proveedor Era Consultores Legales FC Nro. 514 y 3018 y 3019 y 3020 y 3083 OP Nro 632 |
+| 2026-10-23 | $763.559,00 | CANGARO GUSTAVO ADRIAN | Pago Proveedor Cangaro Gustavo Adrian FC Nro. 362 |
+| 2026-10-23 | $660.000,00 | MONTON MARIA BELEN | Pago Proveedor Monton Maria Belen FC Nro. 137 |
+| 2026-10-29 | $2.000.000,00 | LIBERO CONTENIDOS SOCIEDAD ANONIMA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-10-30 | $14.300.000,00 | WASABI VENTURES SA | VER CON SOLE - BUSCAR EL MUTUO |
+| 2026-11-02 | $760.000,00 | DURAND JULIAN IGNACIO | Pago Proveedor Durand Julian Ignacio FC Nro. 75 y 344 |
+| 2026-11-02 | $1.280.000,00 | CASABENE JOSE ANDRES | Pago Proveedor Casabene Jose Andres FC Nro. 2107 y 2108 |
+| 2026-11-02 | $16.000.000,00 | LIBERO CONTENIDOS SOCIEDAD ANONIMA | VER CON SOLE - BUSCAR MUTUO |
+| 2026-11-03 | $1.459.093,60 | DE ALBA SEBASTIAN | Pago Proveedor De Alba Sebastian FC Nro. 332 y 335 OP Nro 642 |
+| 2026-11-17 | $19.670.765,89 | FBR S.A | Pago Proveedor FBR S.A FC Nro. 311 OP Nro 644 |
+
+### Certificados de retención sin usar (8)
+- ABRIL/ERA LEGALES/Ret ERA.pdf (2026-03-13, $8.280,30)
+- ABRIL/GEO MEDIA/Ret geo media Fc2549.pdf (2026-04-07, $75.407,25)
+- ABRIL/GEO MEDIA/Ret geo media Fc2551.pdf (2026-04-13, $413.226,13)
+- MAYO/GEO MEDIA/ret geomedia Fc 2563.pdf (2026-05-19, $314.049,59)
+- NOVIEMBRE/DE ALBA/O_P_0000100000642_G00000126.pdf (2026-11-03, $23.156,60)
+- OCTUBRE/DE ALBA SEBASTIAN/O_P_0000100000629_G00000115.pdf (2026-10-20, $16.156,60)
+- OCTUBRE/ERA LEGALES/O_P_0000100000632_G00000118.pdf (2026-10-22, $50.554,71)
+- SEPTIEMBRE/FBR/Certificado de Ret. Ganancias FBR SA 06.2026 (2).pdf (2026-06-30, $71.074,38)
+
+### Archivos de la carpeta de pagos que no son pagos a proveedores (50)
+- ABRIL/Comprobante de Pago - IIBB.pdf: pago de impuesto (bloque 5)
+- ABRIL/Comprobante de Pago - Sicore - VEP 1608365380.pdf: pago de impuesto (bloque 5)
+- ABRIL/Comprobante de Pago - SICORE 042026.pdf: pago de impuesto (bloque 5)
+- ABRIL/Comprobante de Pago DUPLICADO - Cinto Carola - FC Nro 257.jpeg: comprobante sin número de factura en el nombre
+- AGOSTO/Comprobante de Pago - ANT GANANCIAS - VEP NRO 1666680776.pdf: pago de impuesto (bloque 5)
+- AGOSTO/Comprobante de Pago - Londres TO.jpeg: comprobante sin número de factura en el nombre
+- AGOSTO/Comprobante de Pago - SATSAID - 072026.png: comprobante sin número de factura en el nombre
+- AGOSTO/Comprobante de Pago - SICORE - VEP NRO 1666679816 (2).pdf: pago de impuesto (bloque 5)
+- AGOSTO/Comprobante de Pago - SICORE - VEP NRO 1666679816.pdf: pago de impuesto (bloque 5)
+- DICIEMBRE/VEP SICORE Pago a Cuenta 1era Quincena Noviembre 2026 - IC.pdf: pago de impuesto (bloque 5)
+- ENERO/01-02 Pilar Tapia TO.pdf: otro documento de pago (sin transferencia del banco)
+- ENERO/Comprobante de Pago - IVA.pdf: pago de impuesto (bloque 5)
+- FEBRERO/02-02 Pilar Tapia.pdf: otro documento de pago (sin transferencia del banco)
+- FEBRERO/Comprobante de Pago - CARGAS SOCIALES - VEP 1583774533.jpeg: pago de impuesto (bloque 5)
+- FEBRERO/Comprobante de Pago - SICORE - Nro VEP 1574458342.pdf: pago de impuesto (bloque 5)
+- FEBRERO/Comprobante de Pago - SICORE - Nro VEP 1581068516.pdf: pago de impuesto (bloque 5)
+- FEBRERO/Comprobante de Pago - SICORE - VEP 1573825503.jpeg: pago de impuesto (bloque 5)
+- FEBRERO/Comprobante de Pago - SICORE - VEP 1583737778.jpeg: pago de impuesto (bloque 5)
+- FEBRERO/Comprobante de Pago - SICORE - VEP 1588112859.pdf: pago de impuesto (bloque 5)
+- FEBRERO/Comprobante de Pago Diferencia - Dalhman Leandro - FC Nro 260.jpeg: comprobante sin número de factura en el nombre
+- JULIO/Comprobante de Pago - Ant Ganancias - VEP NRO 1657819843.pdf: pago de impuesto (bloque 5)
+- JULIO/Comprobante de Pago - Jesus Segura - Plataforma AI 1er pago.pdf: comprobante sin número de factura en el nombre
+- JULIO/Comprobante de Pago - Jesus Segura - Plataforma AI.jpeg: comprobante sin número de factura en el nombre
+- JULIO/Comprobante de Pago - Marc - Plataforma AI.jpeg: comprobante sin número de factura en el nombre
+- JULIO/Comprobante de Pago - SICORE - VEP 1650015707.pdf: pago de impuesto (bloque 5)
+- JULIO/Comprobante de Pago - Sicore - VEP NRO 1657821107.pdf: pago de impuesto (bloque 5)
+- JUNIO/Comprobante de Pago - SICORE 05-2026.pdf: pago de impuesto (bloque 5)
+- JUNIO/Comprobante de Pago - VEP 1644753716.pdf: pago de impuesto (bloque 5)
+- JUNIO/Comprobante de Pago - VEP 1644757146.pdf: pago de impuesto (bloque 5)
+- JUNIO/Comprobante de Pago - VEP 1646176551.pdf: pago de impuesto (bloque 5)
+- MARZO/02-03 Pago Editora TO.pdf: otro documento de pago (sin transferencia del banco)
+- MARZO/Comprobante de Pago - Cargas Sociales.jpeg: comprobante sin número de factura en el nombre
+- MARZO/Comprobante de Pago - IIBB - VEP 1597876212.pdf: pago de impuesto (bloque 5)
+- MARZO/Comprobante de Pago - Seguros PC - Poliza 354642.jpeg: comprobante sin número de factura en el nombre
+- MARZO/Comprobante de Pago - SICORE - VEP 1.pdf: pago de impuesto (bloque 5)
+- MARZO/Comprobante de Pago - SICORE - VEP 1601173450.pdf: pago de impuesto (bloque 5)
+- MARZO/Comprobante de Pago - SICORE - VEP 2.pdf: pago de impuesto (bloque 5)
+- MARZO/Comprobante de Pago - SICORE - VEP 3.pdf: pago de impuesto (bloque 5)
+- MARZO/Comprobante de Pago Parcial - Libero Contenidos - ND Nro 100.jpeg: comprobante sin número de factura en el nombre
+- MARZO/Comprobante de Pago Total - Libero Contenidos - ND Nro 100.jpeg: comprobante sin número de factura en el nombre
+- MAYO/Comprobante de Pago - Mercantil Andina - Poliza 004610681.jpeg: comprobante sin número de factura en el nombre
+- MAYO/Comprobante de Pago - SICORE.pdf: pago de impuesto (bloque 5)
+- NOVIEMBRE/Comprobante de Pago - Ganancias Anticipo 11.2026.pdf: pago de impuesto (bloque 5)
+- NOVIEMBRE/Comprobante de Pago - SICORE 10.2026 - 2da Quincena.pdf: pago de impuesto (bloque 5)
+- NOVIEMBRE/Comprobante de Pago Sueldo - Petraglia Mariana - Octubre.jpeg: comprobante sin número de factura en el nombre
+- OCTUBRE/Comprobante de Pago - Cargas Sociales - 09.2026.jpeg: comprobante sin número de factura en el nombre
+- OCTUBRE/Comprobante de Pago - SICORE 09.2026.pdf: pago de impuesto (bloque 5)
+- OCTUBRE/Comprobante de Pago - SICORE 10.2026 - VEP 1697751982.jpeg: pago de impuesto (bloque 5)
+- SEPTIEMBRE/Comprobante de Pago - Anticipo Ganancias 2025 - VEP 1680946479.pdf: pago de impuesto (bloque 5)
+- SEPTIEMBRE/Comprobante de Pago Parcial - SICORE - VEP 1683141168.pdf: pago de impuesto (bloque 5)
