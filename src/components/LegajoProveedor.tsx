@@ -15,22 +15,22 @@ function estado(venc: string) {
   return { clase: "badge-green", texto: "Vigente" };
 }
 
-/** Legajo del proveedor: subir y ver documentos con tipo, fecha y vencimiento. */
-export function LegajoProveedor({ proveedorId, admin }: { proveedorId: number; admin: boolean }) {
+/** Legajo del proveedor (o de la empresa, con otra ruta y otros tipos): subir y ver documentos con tipo, fecha y vencimiento. */
+export function LegajoProveedor({ proveedorId, admin, ruta, tipos = TIPOS }: { proveedorId?: number; admin: boolean; ruta?: string; tipos?: string[] }) {
   const vacio = () => ({ tipo: "", descripcion: "", fecha: new Date().toISOString().slice(0, 10), vencimiento: "" });
   const [docs, setDocs] = useState<any[]>([]);
   const [form, setForm] = useState(vacio);
   const [error, setError] = useState("");
   const [subiendo, setSubiendo] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const base = `/api/proveedores/${proveedorId}/documentos`;
+  const base = ruta ?? `/api/proveedores/${proveedorId}/documentos`;
   const set = (c: Partial<ReturnType<typeof vacio>>) => setForm(f => ({ ...f, ...c }));
 
   const cargar = async () => {
     const r = await fetch(base);
     if (r.ok) setDocs(await r.json());
   };
-  useEffect(() => { cargar(); }, [proveedorId]);
+  useEffect(() => { cargar(); }, [base]);
 
   const subir = async () => {
     const archivo = input.current?.files?.[0];
@@ -79,7 +79,7 @@ export function LegajoProveedor({ proveedorId, admin }: { proveedorId: number; a
       {admin && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", borderTop: "0.5px solid #e5e7eb", paddingTop: "14px" }}>
           <div style={{ gridColumn: "span 2" }}><label style={lbl}>Tipo de documento *</label>
-            <select value={form.tipo} onChange={e => set({ tipo: e.target.value })}><option value="">— Elegir —</option>{TIPOS.map(t => <option key={t}>{t}</option>)}</select>
+            <select value={form.tipo} onChange={e => set({ tipo: e.target.value })}><option value="">— Elegir —</option>{tipos.map(t => <option key={t}>{t}</option>)}</select>
           </div>
           <div style={{ gridColumn: "span 2" }}><label style={lbl}>Descripción</label><input value={form.descripcion} onChange={e => set({ descripcion: e.target.value })} /></div>
           <div><label style={lbl}>Fecha *</label><input type="date" value={form.fecha} onChange={e => set({ fecha: e.target.value })} /></div>

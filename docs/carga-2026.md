@@ -866,3 +866,26 @@ Impuestos, seguros, sueldos en efectivo y pagos sin comprobante cargado. Están 
 | 03.11.2026 | DE ALBA SEBASTIAN ($1.459.093,60) |
 | 17.11.2026 | SEGUROS PC - POLIZA 362317 ($47.808,90); SICORE - Retenciones ($123.706,95); IVA - Moratoria ($713.932,24); IVA - Moratoria ($697.779,11); IVA - Moratoria ($1.348.218,51); BS. Pers. Acc. ($29.859,45); DDJJ - Ganancias ($109.220,85); Anticipo Ganancias ($970.780,51); Ingresos Brutos ($512.725,87); Cargas Sociales - Moratoria ($118.533,99) |
 | 04.12.2026 | CORSINI GUIDO ($120.000,00) |
+
+## Bloque 7 — Documentación
+
+Pantalla nueva **Administración → Legajo de la empresa** (tabla `empresa_documentos`; archivos en `datos/legajo-empresa/`, fuera de git). Script: `scripts/etapa9/7-legajo.mjs`. La fecha de cada documento sale del propio documento (en el balance 2025, de la fecha de legalización).
+
+| Tipo | Documentos | Fecha | Origen |
+|---|---|---|---|
+| Estatuto | 1 | 15/01/2015 (IGJ 09/02/2015) | 05. Legal y Societario |
+| Constancia de CUIT | 1 | 06/04/2026, vence 06/05/2026 | 05. Legal y Societario |
+| Inscripción Convenio Multilateral | 1 | 13/05/2026 | 05. Legal y Societario |
+| Certificado de cumplimiento fiscal (A-404 ARBA) | 1 | 18/05/2026 | 05. Legal y Societario |
+| Balance 2024 (legalizado, sin legalizar, presentación, pago) | 4 | 2025–2026 | BALANCES/2024 |
+| Balance 2025 (estados, presentación, pago) | 3 | 30/06/2026 | BALANCES/2025 |
+| Bienes Personales Acc. y Part. 2024 | 4 | 31/03/2026 | BALANCES/2024 |
+| Participaciones societarias 2024 | 2 | 31/03/2026 | BALANCES/2024 |
+| Impuesto a las Ganancias 2024 | 2 | 31/03/2026 | BALANCES/2024 |
+
+**Cargados: 19.** Salteados: 5 archivos de la carpeta «Participaciones Societarias y Bs Pers Acc y Partic 2024», todos copias idénticas de los de BALANCES/2024.
+
+### A revisar
+
+- `05. Legal y Societario/Constancia de CUIT - IC.pdf`: la vigencia impresa terminó el 06/05/2026. Falta bajar una actual.
+- `05. Legal y Societario/A404PDF.pdf`: vale 90 días hábiles desde el 18/05/2026; ya está vencido. No se cargó fecha de vencimiento porque el certificado no la imprime.

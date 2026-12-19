@@ -110,6 +110,7 @@ const NAV_GROUPS = [
       { href: "/presupuesto", label: "Presupuesto", icon: FileSpreadsheet },
       { href: "/pyl", label: "P&L", icon: BarChart3 },
       { href: "/minutas", label: "Minutas", icon: FileCheck2 },
+      { href: "/legajo-empresa", label: "Legajo de la empresa", icon: FileText },
       { href: "/consultas-ia", label: "Consultas de análisis", icon: BrainCircuit },
     ],
   },
