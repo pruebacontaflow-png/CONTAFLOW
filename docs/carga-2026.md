@@ -891,6 +891,8 @@ Pantalla nueva **Administración → Legajo de la empresa** (tabla `empresa_docu
 
 ## Controles de cuadre al terminar la carga
 
+> Foto al cierre de la etapa 9. La situación vigente está en «Respuestas de Ro (18/12)», al final.
+
 `node scripts/run-controles.mjs`: **7 ✅ / 10 🔴** (antes de la etapa, 3 / 14). En verde: banco = extracto ($53.563.637,60), las 4 cajas, 3.584 asientos balanceados y estados de facturas emitidas.
 
 | Rojo | Por qué | Qué falta |
@@ -921,8 +923,88 @@ El mayor da $738.842,87 y las facturas pendientes suman $73.281.581,64.
 
 ### A revisar: pagos en cuotas registrados por el total (carga 2025)
 
+> Resuelto el 18/12: ver el punto 2 en «Respuestas de Ro».
+
 En 14 facturas de 2025 hay dos o tres OPs y cada una se asentó por el total. En varias, las líneas del banco muestran importes parciales (Ferreyra: $50.000 + $300.000 = $350.000; Casamiquela: $200.000 + $1.500.000 = $1.700.000). En otras no alcanzan el total o no tienen débito, así que puede haber OPs cruzadas con la factura equivocada. **No se corrigió**: implica revertir OPs históricas.
 
 ### A revisar: cargados a mano el 18/12, antes de esta carga
 
+> Resuelto el 18/12: eran pruebas, anuladas (punto 4).
+
 OP 2026-0001 (Aisen Leila, $60.000) y recibo RC-2026-001 (Asunto Impreso, $69.600, factura B 00000159, que además quedó con cobro «No cobrado»). No se tocaron: confirmar si son reales o de prueba.
+
+## Respuestas de Ro (18/12)
+
+Todo con asiento y reverso (no se borró ningún asiento). Backup antes de cada punto en `backups/contaflow-ro-p*`.
+
+### 1. Lote 81 y FBR
+- Las 4 facturas que figuraban pagadas (Cibeira, $122.996,50 cada una) se cancelaron al 100% ($491.986, extracto del 13/01 y comprobante): **salieron del lote**.
+- FBR, factura 00000316: la OP 2026-0530 (25/11) retuvo $247.933,89 (2% del neto completo) y la OP 2026-0549 (03/12) volvió a retener $77.203,15. Se anuló la 0549 (reverso del asiento y certificado 00001-2026-00000138 anulado) y se rehízo como **OP 2026-0568**: $4.674.862,97, sin retención.
+- Los $77.203,15 quedan como saldo de la factura y **entraron al lote 81**, sin retención. El lote queda en borrador: 28 ítems, $17.886.243,81.
+- Corregido además el armado del lote: calcula la retención sobre el saldo (no sobre toda la factura) y suma al acumulado del mes las retenciones importadas.
+
+### 2. Facturas 2025 con dos o tres OPs
+| Caso | Qué pasó según el banco | Qué se hizo |
+|---|---|---|
+| Ferreyra FC 69 | $50.000 + $300.000 | OP 0041 y 0055, cada una por su cuota |
+| Casamiquela FC 216 | $200.000 + $1.500.000 | OP 0082 y 0086 por su cuota |
+| GEO Media FC 2467 | $2.000.000 + $2.409.816,44 y retención $74.114,56 | OP 0103 sin retención; OP 0106 con la retención |
+| GEO Media FC 2529 | $3.307.632,26 + $400.000 y retención $62.313,15 | OP 0538 y 0552 por su cuota; anulado el certificado duplicado de la OP 0552 (la DDJJ 12/2025 coincide sin él) |
+| Libero FC 99 | $1.500.000 + $1.596.910 (2025) + $3.536.556,12 (05/01/2026) | OP 0548 y 0556 por su cuota; **OP 2026-0569** nueva, con fecha e importe reales y su comprobante |
+| Kuravsky FC 720 | Salieron $484.000 y volvieron $22.510 | OP 0127 anulada; OP 0123 neto $461.490 y retención $22.510 (la DDJJ 04/2025 la incluye) |
+| Kuravsky FC 777 y 778 | $340.490 + $121.000 | OP 0378 y 0392 por lo transferido. La FC 778 queda con saldo $22.510 (**a revisar**) |
+| Pilo FC 142 | Salieron $4.147.000 y volvieron $67.202,05 (retención) | OP 0181 anulada; OP 0180 con la retención y las dos líneas del banco |
+| Luna FC 21 y 32 | $150.000 y $533.556 | La OP 0121 pagaba la FC 32, no la 21: reasignada. Tenía adjunto un comprobante ajeno, que se quitó |
+| Spina FC 32 | Transferencia devuelta y pago nuevo | Anuladas OP 0247 y 0257; quedó la 0273 |
+| Spina FC 39 y 41 | Transferencia rechazada y pago nuevo | Anuladas OP 0466 y 0470; quedó la 0481, enlazada a su línea |
+
+**A revisar (sin tocar):**
+- Massimino FC 9 ($50.000): figura pagada dos veces en el banco (29/09, «FC 8 y 9», y 23/10, «FC 9 OP 59»). No se puede saber qué pagó la segunda.
+- Kuravsky FC 778, saldo $22.510: parece una retención sin certificado.
+- OP 2025-0123: tiene la retención en el total pero no el renglón del certificado.
+- Líneas del banco mal enlazadas: Ferraro $100.000 (30/09) apunta a la OP de Massimino 0413, y Falke $50.000 (23/10) a la 0461.
+
+### 3. Caja chica
+El arqueo «Rocio 09/12» nunca se había cargado como movimiento ni como saldo. Se sacó de la lista «a revisar».
+
+### 4. Pruebas del 18/12
+OP 2026-0001 y recibo RC-2026-001 anulados con reverso de sus asientos; las dos facturas volvieron a pendiente. Desde ahora un recibo se anula (no se borra).
+
+### 5. Comisiones
+- Waciarz: sin comisiones desde 06/2026; no había nada cargado a su favor desde entonces.
+- Marzo: queda lo facturado ($357.099,88 cada uno), con la diferencia de $4.500 anotada como explicada.
+- Regla nueva cargada con vigencia 11/2026 (se ve en Comercial → Comisiones): 4% de lo cobrado en el mes, sin IVA, de facturas Time Out **emitidas desde 11/2026**, sin descontar costos. Las reglas anteriores no se tocaron.
+- Noviembre: cobrado $8.094.000 → **$323.760** (antes $229.760). Diciembre, parcial al 18/12: $2.194.000 → **$87.760**. Todo a Dahlman.
+- **Para confirmar:** no entran los cobros de noviembre de facturas anteriores (FC 335 $8.100.000 y 348 $1.800.000), que ya tenían comisión con la regla vieja. Si entraran, noviembre daría $719.760. Con el cobro de la FC 335, la parte pendiente de agosto ($250.524,66) ya corresponde pagarla.
+
+### 6. Banco, enero a junio
+- Recalculado hacia atrás desde el inicio de julio ($38.879.592,13), la apertura del 01/01 da **−$22.651.592,50** contra $23.418.251,19 del cierre 2025: **diferencia $46.069.843,69**. Los saldos cargados no se modificaron.
+- **La diferencia son débitos que no están en el archivo de enero a junio.** La línea diaria «Impuesto Ley 25.413 s/Débitos» es el 0,6% de lo debitado: de julio a noviembre cierra todos los días; de enero a junio hay 14 días con débitos de más. Sumados dan $46.069.847 (los $3 de diferencia son redondeo).
+
+| Mes | Débitos que faltan | Días |
+|---|---|---|
+| Enero | $2.401.920 | 05/01 |
+| Febrero | $15.717.924 | 02/02 $5.999.999 · 03/02 $1.350.001 · 24/02 $6.390.000 · 25/02 $1.977.924 |
+| Marzo | $2.599.999 | 13/03 $1.250.000 · 31/03 $1.349.999 |
+| Abril | $5.600.001 | 09/04 $1.300.000 · 30/04 $4.300.001 |
+| Mayo | $4.950.001 | 15/05 $1.300.000 · 29/05 $3.650.001 |
+| Junio | $14.800.002 | 11/06 $1.300.000 · 18/06 $5.500.001 · 25/06 $8.000.001 |
+
+- Cuatro coinciden con OPs de Pitocco sin línea de banco: 05/01 ($2.401.920), 03/02 ($1.350.000), 31/03 ($1.350.000) y 30/04 ($4.300.000). Para el resto hay que pedir el extracto original al banco.
+- El detalle diario está en `docs/banco-2026-ene-jun-recalculo.csv`.
+- Conciliadas 6 líneas más (2 de Spina y 2 de Falke con su comprobante; VEP SICORE de enero y 1ª quincena de febrero). Quedan 227 sin conciliar en enero-junio.
+
+### Controles de cuadre después de estos cambios
+**7 ✅ / 10 🔴**. En verde: banco = extracto ($53.563.637,60), las 4 cajas, asientos balanceados y estados de facturas emitidas.
+
+| Rojo | Por qué |
+|---|---|
+| 55 OPs sin conciliar (eran 60) | Diciembre (sin extracto todavía), pagos cuyo débito no está en el archivo de enero a junio y OPs sin línea que cruce |
+| 91 facturas pagadas sin OP (eran 92) | Falta el comprobante de cada una |
+| 200 diferencias con ARCA | Todas de 2025; no se tocaron |
+| 7 retenciones de diciembre sin DDJJ | Período en curso |
+| 102 facturas sin asiento (en dos controles) | Proveedores sin cuenta contable |
+| 37 vencidas pendientes (eran 35) | Se suman facturas que volvieron a tener saldo (Kuravsky 778, prueba de Aisen) |
+| Cuentas por defecto | Falta la cuenta de cada cliente y proveedor |
+| 21101: diferencia −$63.368.864,30 (era −$72.542.738,77) | El mayor subió $24,4 M al sacar los pagos duplicados. El control compara contra el total de la factura, no contra el saldo: FBR 316 suma $15.000.000 aunque solo se deben $77.203,15 |
+| 11301: $46.400,06 | Factura B 00000152 de Asunto Impreso: figura cobrada sin cobro |

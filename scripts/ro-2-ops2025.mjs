@@ -14,7 +14,7 @@ if (await db.get(`SELECT 1 FROM ordenes_pago WHERE motivo_edicion LIKE 'Punto 2 
 const op = id => db.get(`SELECT * FROM ordenes_pago WHERE id=?`, [id]);
 const facturasDe = async id => (await db.all(`SELECT factura_id FROM ordenes_pago_items WHERE orden_pago_id=?`, [id])).map(i => Number(i.factura_id)).filter(Boolean);
 const conciliar = (linea, id) => db.run(`UPDATE extractos_lineas SET conciliado=1, referencia_tipo='orden_pago', referencia_id=? WHERE id=?`, [id, linea]);
-const seAnulan = (a, b, texto) => db.run(`UPDATE extractos_lineas SET conciliado=1, referencia_tipo='', referencia_id=NULL, observaciones=? WHERE id IN (?,?)`, [texto, a, b]);
+const seAnulan = (a, b, texto) => db.run(`UPDATE extractos_lineas SET conciliado=1, referencia_tipo='transferencia_devuelta', referencia_id=CASE id WHEN ? THEN ? ELSE ? END, observaciones=? WHERE id IN (?,?)`, [a, b, a, texto, a, b]);
 
 /** Deja la OP con el importe real: reversa su asiento y genera uno nuevo. items: { facturaId: importe }. */
 async function corregir(id, { neto, ret = 0, items, motivo }) {

@@ -74,7 +74,7 @@ export async function PUT(
   // También cuenta una línea que ya estaba conciliada sin asiento y a la que ahora se le asigna la cuenta
   const estaConciliada = conciliado === true || (conciliado === undefined && !!linea.conciliado);
   const lineaConRef: any = estaConciliada ? await db.get(`SELECT * FROM extractos_lineas WHERE id=?`, [params.lineaId]) : null;
-  if (estaConciliada && !linea.asiento_id && ["orden_pago", "factura_emitida"].includes(lineaConRef?.referencia_tipo)) {
+  if (estaConciliada && !linea.asiento_id && ["orden_pago", "factura_emitida", "transferencia_devuelta"].includes(lineaConRef?.referencia_tipo)) {
     // La OP y el cobro ya tienen su propio asiento: otro de conciliación duplicaría el movimiento del banco
     aviso = "La línea está vinculada a una orden de pago o a una factura emitida, que ya tienen su asiento: no se generó otro.";
   } else if (estaConciliada && !linea.asiento_id) {

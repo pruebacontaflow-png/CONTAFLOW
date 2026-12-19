@@ -318,3 +318,16 @@ Cargadas 112 de 138 filas de la solapa CxC.
 - Faltan en el maestro los clientes de 3 acuerdos: Ambrosía, Lo de Jesús y Lobo Café.
 - Los archivos del legajo (`datos/legajos`) no entran en el backup de la base: copiarlos aparte.
 - En el PDF de la OP, los títulos de sección se superponen con la primera línea.
+
+## 15. Respuestas de Ro (18/12): lo que queda para decidir
+
+### Para la contadora
+1. **SICORE diciembre:** el certificado 00001-2026-00000138 (FBR, $77.203,15) se anuló en ContaFlow. No entró en ninguna DDJJ presentada: hay que excluirlo de la DDJJ de diciembre y anularlo en Tango.
+2. **FBR, certificado 00001-2026-00000133** (OP 2026-0530): retuvo $247.933,89 sobre el neto completo de la factura, pero el certificado muestra una base de $8.469.366,85. Revisar antes de informarlo.
+3. **Kuravsky FC 778:** saldo de $22.510, igual a una retención del régimen 116 sin certificado. ¿Se retuvo?
+4. **Massimino FC 9:** dos pagos de banco (29/09 y 23/10) para una factura de $50.000. ¿A qué se imputa el segundo?
+
+### Para Ro
+1. **Comisión 4%:** confirmar que la base es sin IVA y solo de facturas emitidas desde 11/2026 (noviembre $323.760; con los cobros de facturas anteriores sería $719.760).
+2. **Extracto enero a junio:** pedir el original al banco. Faltan débitos por $46.069.843,69 en 14 días (detalle en `carga-2026.md` y el CSV).
+3. **Transferencia del 03/12 a FBR ($4.674.862,97):** solo la respalda la OP 654 de Tango; el extracto de diciembre todavía no está cargado y el comprobante guardado es el del 25/11.
