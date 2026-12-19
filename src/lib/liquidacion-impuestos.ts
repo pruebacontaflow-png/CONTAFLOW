@@ -244,7 +244,8 @@ export async function liquidarIIBB(periodo: string): Promise<Liquidacion> {
   const incompleto = alic.ba == null || sinAsignar.length > 0 || alic.caba == null;
 
   const ddjj = (await ddjjDelPeriodo("IIBB", periodo));
-  const comparacion = compararConDDJJ(ddjj, saldo, (d) => Number(d.monto) || 0);
+  const comparacion = compararConDDJJ(ddjj, saldo, (d) =>
+    d.saldo_a_favor != null && Number(d.saldo_a_favor) > 0 ? -Number(d.saldo_a_favor) : Number(d.monto) || 0);
   if (incompleto && comparacion.hay_ddjj) comparacion.detalle += " El cálculo está incompleto (ver advertencias): la diferencia no es concluyente.";
 
   return {

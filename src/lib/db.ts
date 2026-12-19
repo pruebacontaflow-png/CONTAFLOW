@@ -728,6 +728,8 @@ async function initializeSchema() {
   await tryAlter(`ALTER TABLE declaraciones_juradas ADD COLUMN fecha_vencimiento TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE declaraciones_juradas ADD COLUMN saldo_a_favor REAL DEFAULT NULL`);
   await tryAlter(`ALTER TABLE declaraciones_juradas ADD COLUMN origen TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE declaraciones_juradas ADD COLUMN importe_determinado REAL DEFAULT NULL`);
+  await tryAlter(`ALTER TABLE declaraciones_juradas ADD COLUMN adjuntos TEXT DEFAULT ''`);
 
   // Diferencias a conciliar contra ARCA (CxP / CxC vs Mis Comprobantes)
   await c.execute(`CREATE TABLE IF NOT EXISTS diferencias_arca (

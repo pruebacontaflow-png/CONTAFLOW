@@ -638,3 +638,143 @@ No se cambió la fecha cargada.
 | NEW SOUL SRL | 00000340 | 2026-10-15 | 2026-10-16 |
 | VISIT BUENOS AIRES | 00000157 | 2026-11-06 | 2026-11-05 |
 | MDA CONSULTORA S.A. | 00000352 | 2026-11-26 | 2026-11-27 |
+
+## Bloque 5 — Impuestos 2026
+
+| Qué | Cantidad |
+|---|---|
+| DDJJ de IVA (12/2025 a 11/2026) | 9 |
+| DDJJ de IIBB (3 locales CABA y 5 de Convenio Multilateral) | 8 |
+| DDJJ de SICORE (F.744) | 10 |
+| Vencimientos de IT Click cargados | 101 (65 pendientes) |
+| Vencimientos de LBO (solo listados abajo) | 47 |
+
+El Convenio Multilateral rige desde **07/2026** (primer CM03 en la carpeta). Antes, IIBB contribuyente local CABA. Los importes salen de los PDF y cada formulario se validó con su propia aritmética; no quedó ningún importe ilegible.
+
+### DDJJ cargadas
+| Impuesto | Período | Determinado | Saldo a favor | A ingresar | Presentación | Estado |
+|---|---|---|---|---|---|---|
+| IIBB | 2025-12 | $1.730.882,85 | $350.658,57 | $0,00 | 2026-01-09 | presentada |
+| IIBB | 2026-01 | $1.356.244,82 | $640.837,00 | $0,00 | 2026-02-11 | presentada |
+| IIBB | 2026-04 | $1.089.341,82 | $1.352.869,35 | $0,00 | 2026-05-11 | presentada |
+| IIBB | 2026-07 | $2.762.647,50 | $2.004.194,69 | $0,00 | 2026-08-20 | presentada |
+| IIBB | 2026-08 | $2.086.782,39 | $316.521,98 | $0,00 | 2026-09-15 | presentada |
+| IIBB | 2026-09 | $2.142.185,13 | $2.331.290,34 | $0,00 | 2026-10-16 | presentada |
+| IIBB | 2026-10 | $2.118.392,52 | $4.839.904,12 | $0,00 | 2026-11-15 | presentada |
+| IIBB | 2026-11 | $722.098,42 | $4.750.489,10 | $0,00 | 2026-12-15 | presentada |
+| IVA | 2025-12 | $0,00 | $1.121.606,65 | $0,00 | 2026-01-20 | presentada |
+| IVA | 2026-01 | $1.021.376,46 | — | $1.021.376,46 | 2026-02-18 | pagada |
+| IVA | 2026-03 | $0,00 | $3.082.230,86 | $0,00 | 2026-04-20 | presentada |
+| IVA | 2026-04 | $0,00 | $10.591.107,67 | $0,00 | 2026-05-18 | presentada |
+| IVA | 2026-07 | $5.041.565,87 | — | $5.041.565,87 | 2026-08-20 | presentada |
+| IVA | 2026-08 | $8.818.688,18 | — | $8.818.688,18 | 2026-09-20 | presentada |
+| IVA | 2026-09 | $0,00 | $10.015.199,89 | $0,00 | 2026-10-20 | presentada |
+| IVA | 2026-10 | $0,00 | $11.634.131,89 | $0,00 | 2026-11-15 | presentada |
+| IVA | 2026-11 | $0,00 | $18.475.594,26 | $0,00 | 2026-12-17 | presentada |
+| SICORE (Ret. Ganancias) | 2025-12 | $561.336,94 | — | $561.336,94 | 2026-01-08 | pagada |
+| SICORE (Ret. Ganancias) | 2026-01 | $840.119,15 | — | $840.119,15 | 2026-02-05 | pagada |
+| SICORE (Ret. Ganancias) | 2026-02 | $247.589,32 | — | $247.589,32 | 2026-03-03 | pagada |
+| SICORE (Ret. Ganancias) | 2026-03 | $1.314.853,01 | — | $1.314.853,01 | 2026-04-06 | pagada |
+| SICORE (Ret. Ganancias) | 2026-04 | $1.630.850,91 | — | $1.630.850,91 | 2026-05-04 | pagada |
+| SICORE (Ret. Ganancias) | 2026-06 | $439.402,44 | — | $439.402,44 | 2026-07-07 | pagada |
+| SICORE (Ret. Ganancias) | 2026-07 | $637.597,89 | — | $637.597,89 | 2026-08-09 | pagada |
+| SICORE (Ret. Ganancias) | 2026-09 | $1.301.965,15 | — | $1.301.965,15 | 2026-10-12 | pagada |
+| SICORE (Ret. Ganancias) | 2026-10 | $1.559.013,51 | — | $1.559.013,51 | 2026-11-10 | pagada |
+| SICORE (Ret. Ganancias) | 2026-11 | $2.165.825,69 | — | $2.165.825,69 | 2026-12-09 | pagada |
+
+Para IVA, "determinado" es el saldo a pagar y "saldo a favor" el saldo técnico que pasa al mes siguiente.
+
+### Liquidación borrador contra DDJJ — IVA
+| Período | Débito ContaFlow | Débito DDJJ | Crédito ContaFlow | Crédito DDJJ | Resultado ContaFlow | Resultado DDJJ |
+|---|---|---|---|---|---|---|
+| 2026-01 | $11.735.581,40 | $9.379.820,25 | $7.135.456,55 | $7.232.350,39 | $3.478.518,20 | $1.021.376,46 |
+| 2026-03 | $6.745.025,81 | $7.550.255,89 | $9.801.515,04 | $10.632.486,75 | $-3.056.489,23 | $-3.082.230,86 |
+| 2026-04 | $7.625.392,74 | $10.466.120,02 | $13.114.900,33 | $17.974.996,83 | $-8.571.738,45 | $-10.591.107,67 |
+| 2026-07 | $19.045.792,47 | $19.045.792,47 | $4.609.939,19 | $5.063.921,20 | $14.435.853,28 | $5.041.565,87 |
+| 2026-08 | $12.085.992,71 | $12.443.857,92 | $3.612.879,79 | $3.635.737,90 | $8.473.112,92 | $8.818.688,18 |
+| 2026-09 | $14.689.216,55 | $14.995.295,89 | $24.983.270,09 | $25.010.495,78 | $-10.294.053,54 | $-10.015.199,89 |
+| 2026-10 | $14.534.747,67 | $18.620.896,43 | $16.427.057,67 | $20.239.828,43 | $-11.907.509,89 | $-11.634.131,89 |
+| 2026-11 | $4.745.305,79 | $5.054.688,96 | $11.920.692,83 | $11.896.151,33 | $-18.809.518,93 | $-18.475.594,26 |
+
+Resultado positivo = a pagar; negativo = a favor. Las diferencias de débito y crédito son comprobantes que están en la DDJJ y no en los libros de ContaFlow, o imputados a otro período contable. El resultado de cada mes además arrastra el saldo anterior: después de un mes sin DDJJ (02, 05 y 06) la liquidación toma 0, y por eso 07 difiere tanto.
+
+### SICORE: retenciones de las OPs contra F.744
+| Período | Según fecha de OP | Según fecha de certificado | F.744 | Diferencia (OP − F.744) |
+|---|---|---|---|---|
+| 2026-01 | $731.929,15 | $731.929,15 | $840.119,15 | $-108.190,00 |
+| 2026-02 | $452.947,32 | $452.947,32 | $247.589,32 | $205.358,00 |
+| 2026-03 | $1.284.062,71 | $1.284.062,71 | $1.314.853,01 | $-30.790,30 |
+| 2026-04 | $386.774,95 | $639.388,60 | $1.630.850,91 | $-1.244.075,96 |
+| 2026-06 | $392.651,04 | $392.651,04 | $439.402,44 | $-46.751,40 |
+| 2026-07 | $479.416,28 | $441.678,66 | $637.597,89 | $-158.181,61 |
+| 2026-09 | $1.307.953,75 | $1.349.581,75 | $1.301.965,15 | $5.988,60 |
+| 2026-10 | $1.533.930,20 | $1.492.302,20 | $1.559.013,51 | $-25.083,31 |
+| 2026-11 | $2.142.669,09 | $2.142.669,09 | $2.165.825,69 | $-23.156,60 |
+
+**A revisar:** 04/2026 (el F.744 declara $1.244.075,96 más que las OPs cargadas) y 01/02 (parecen retenciones imputadas a un mes distinto). En el resto, faltan retenciones de pagos que no están en la planilla.
+
+### IIBB
+La liquidación borrador no es comparable: 10 ventas de 09/2026 (y de los otros meses) no tienen jurisdicción asignada (neto del mes $71.712.250,24), no hay alícuota de Buenos Aires confirmada y no hay retenciones de IIBB sufridas cargadas. Todas las DDJJ 2026 dan saldo a favor.
+
+### A revisar
+- DDJJ que no están en la carpeta: IVA 02, 05 y 06/2026; IIBB 02, 03, 05 y 06/2026; SICORE 05 y 08/2026.
+- Pagos en el extracto sin DDJJ que los explique: SICORE $572.657,28 (03/02), $912.015,30 (09/06), $305.298,13 (14/08), $349.725,69 (09/09), y tres menores del 10 y 11/03 ($14.968,85, $1.409,50, $9.241,34); IIBB $3.759.406,11 (11/03) y $670.339,52 (14/04).
+- Planes de IVA 02/2026 (9 cuotas) e IVA 07/2026 (4 cuotas): figuran en el calendario y en el extracto, pero no está el PDF del plan. Sus cuotas sí quedaron en Vencimientos.
+- SICORE 11/2026: el pago del 14/12 sale del calendario; falta el extracto de diciembre.
+- No se crearon asientos de pagos de impuestos ni se marcaron esas líneas como conciliadas (igual que en 2025).
+- No se generaron filas 2026 de SIRCREB, percepciones bancarias ni impuesto a los débitos (en 2025 salieron del extracto; este bloque no las pedía).
+
+### Calendario: filas sin fecha, no cargadas
+- IVA - Declaración y Pago — Noviembre 2026: Saldo a favor
+- Ingresos Brutos — Noviembre 2026: Sin saldo a pagar
+
+### Calendario de LBO (Libero Contenidos), no cargado
+| Concepto | Período | Vencimiento | Importe | Estado |
+|---|---|---|---|---|
+| Prestamos | Enero 2026 | 2026-08-01 | $6.244.793,55 | Pagado |
+| Cargas Sociales (F.931 / SUSS) | Julio 2026 | 2026-08-10 | $2.439.032,24 | Pagado |
+| IVA - Declaración y Pago | Mayo 2026 | 2026-08-19 | $1.757.347,53 | Pagado |
+| Cargas Sociales - Moratoria | Mayo 2026 | 2026-08-26 | $452.259,53 | Pagado |
+| Prestamos | Enero 2026 | 2026-08-31 | $5.931.236,56 | Pagado |
+| Cargas Sociales - Moratoria | Mayo 2026 | 2026-09-16 | $447.744,77 | Pagado |
+| IVA - Declaración y Pago | Junio 2026 | 2026-09-21 | $2.973.616,17 | Pagado |
+| Ingresos Brutos | Agosto 2026 | 2026-09-16 | $2.136.865,24 | Pagado |
+| Prestamos | Enero 2026 | 2026-09-30 | $5.905.477,30 | Pagado |
+| Cargas Sociales (F.931 / SUSS) | Septiembre 2026 | 2026-10-07 | $1.864.259,69 | Pagado |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2026-10-16 | $118.533,99 | Pagado |
+| Ingresos Brutos | Septiembre 2026 | 2026-10-16 | $512.725,87 | Pagado |
+| IVA - Declaración y Pago | Julio 2026 | 2026-10-20 | $1.596.086,94 | Pagado |
+| Prestamos | Enero 2026 | 2026-10-30 | $5.878.762,80 | Pagado |
+| Ingresos Brutos | Octubre 2026 | 2026-11-16 | $0,00 | Pagado |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2026-11-16 | $118.533,99 | Pagado |
+| Cargas Sociales (F.931 / SUSS) | Noviembre 2026 | 2026-12-09 | $78.993,39 | Vencido |
+| Cargas Sociales - Moratoria | Octubre 2026 | 2026-12-26 | $666.055,68 | Pendiente |
+| Prestamos | Enero 2026 | 2026-11-29 | $5.851.057,64 | Pagado |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2026-12-26 | $118.533,99 | Pendiente |
+| Ingresos Brutos | Noviembre 2026 | 2026-12-21 | $0,00 | Pagado |
+| Prestamos | Enero 2026 | 2026-12-29 | $5.822.325,07 | Pagado |
+| Cargas Sociales - Moratoria | Octubre 2026 | 2027-01-16 | $666.055,68 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-01-16 | $343.888,09 | Pendiente |
+| IVA - Declaración y Pago | Octubre 2026 | 2027-01-19 | $14.351.709,77 | Pendiente |
+| Prestamos | Enero 2026 | 2027-01-28 | $5.792.527,00 | Pagado |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2027-01-16 | $118.533,99 | Pendiente |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2027-02-16 | $118.533,99 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-02-16 | $343.888,09 | Pendiente |
+| IVA - Declaración y Pago | Noviembre 2026 | 2027-02-19 | $15.512.511,65 | Pendiente |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2027-03-16 | $118.533,99 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-03-16 | $343.888,09 | Pendiente |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2027-04-16 | $118.533,99 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-04-16 | $343.888,09 | Pendiente |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2027-05-16 | $118.533,99 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-05-16 | $343.888,09 | Pendiente |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2027-06-16 | $118.533,99 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-06-16 | $343.888,09 | Pendiente |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2027-07-16 | $118.533,99 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-07-16 | $343.888,09 | Pendiente |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2027-08-16 | $118.533,99 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-08-16 | $343.888,09 | Pendiente |
+| Cargas Sociales - Moratoria | Agosto 2026 | 2027-09-16 | $118.533,99 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-09-16 | $343.888,09 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-10-16 | $343.888,09 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-11-16 | $343.888,09 | Pendiente |
+| IVA - Moratoria | Septiembre 2026 | 2027-12-16 | $343.888,09 | Pendiente |

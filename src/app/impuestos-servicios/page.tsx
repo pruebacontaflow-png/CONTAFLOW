@@ -29,7 +29,7 @@ export default function ImpuestosServiciosPage() {
   const isAdmin = (session?.user as any)?.role === "admin";
   const [tab, setTab] = useState<"servicios" | "ddjj" | "liquidacion">("ddjj");
   const [ddjjTipo, setDdjjTipo] = useState("");
-  const [ddjjAnio, setDdjjAnio] = useState("2025");
+  const [ddjjAnio, setDdjjAnio] = useState("2026");
   const [servicios, setServicios] = useState<any[]>([]);
   const [ddjjs, setDdjjs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -193,11 +193,11 @@ export default function ImpuestosServiciosPage() {
                       <td style={{ fontWeight: "600" }}>{d.tipo}</td>
                       <td style={{ fontSize: "12px", color: "#6b7280" }}>{d.organismo || "—"}</td>
                       <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{d.periodo || "—"}</td>
-                      <td style={{ fontWeight: "700" }}>{d.monto > 0 ? formatCurrency(d.monto) : d.monto === 0 ? "$ 0,00" : "—"}{d.saldo_a_favor > 0 ? <div style={{ fontSize: "11px", color: "#3B6D11", fontWeight: 400 }}>a favor {formatCurrency(d.saldo_a_favor)}</div> : null}</td>
+                      <td style={{ fontWeight: "700" }}>{d.monto > 0 ? formatCurrency(d.monto) : d.monto === 0 ? "$ 0,00" : "—"}{d.importe_determinado > 0 ? <div style={{ fontSize: "11px", color: "#6b7280", fontWeight: 400 }}>determinado {formatCurrency(d.importe_determinado)}</div> : null}{d.saldo_a_favor > 0 ? <div style={{ fontSize: "11px", color: "#3B6D11", fontWeight: 400 }}>a favor {formatCurrency(d.saldo_a_favor)}</div> : null}</td>
                       <td style={{ fontSize: "12px" }}>{d.fecha_pago ? formatDate(d.fecha_pago) : "—"}</td>
                       <td><span className={`badge ${ESTADOS_DDJJ[d.estado]?.cls || "badge-gray"}`}>{ESTADOS_DDJJ[d.estado]?.label || d.estado}</span></td>
                       <td style={{ fontSize: "11px", color: String(d.notas || "").includes("a revisar") ? "#993C1D" : "#6b7280", maxWidth: "320px" }}>{d.notas || "—"}</td>
-                      <td>{d.archivo_path ? <a href={`/api/archivo?path=${encodeURIComponent(d.archivo_path)}`} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: "#185fa5" }}>Ver PDF</a> : "—"}</td>
+                      <td>{d.archivo_path ? <a href={`/api/archivo?path=${encodeURIComponent(d.archivo_path)}`} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: "#185fa5" }}>Ver PDF</a> : "—"}{String(d.adjuntos || "").split(";").filter(Boolean).map((a: string) => <a key={a} href={`/api/archivo?path=${encodeURIComponent(a)}`} target="_blank" rel="noreferrer" title={a.split("/").pop()} style={{ display: "block", fontSize: "11px", color: "#6b7280" }}>{/acuse|present/i.test(a) ? "Acuse" : /vep|pago a cta/i.test(a) ? "VEP" : /plan/i.test(a) ? "Plan" : "Adjunto"}</a>)}</td>
                       {isAdmin && <td>
                         <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
                           <button onClick={() => openEditDdjj(d)} style={iconBtn}><Edit2 size={13} /></button>
