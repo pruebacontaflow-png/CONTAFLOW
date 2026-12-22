@@ -110,8 +110,8 @@ export function CompararFlujo({filtros,revision}:{filtros:Filtro;revision:number
   const omitidos=res?.rows.reduce((a,r)=>a+(r.real?.omitidos??0),0)??0;
   const tabla=res?.rows.map(r=>({id:r.id,mes:r.mes,proyectado:r.plan?.neto??null,real:r.real&&(r.real.cantidad===0||r.real.omitidos<r.real.cantidad)?r.real.neto:null}))??[];
   return <section style={box} aria-label="Proyección y real mensual">
-    <h2 style={{fontSize:15,fontWeight:650,margin:"0 0 5px"}}>2. Proyección del Excel vs. real bancario</h2>
-    <p style={{fontSize:12,color:"var(--c-text-2)",margin:"0 0 8px"}}>El Excel se compara por mes completo. El real toma créditos y débitos por fecha en los extractos cargados, no facturas pendientes ni efectivo fuera del banco. Las transferencias entre cuentas incluidas se ven en los importes brutos; no se presume conciliación completa. El plan se convierte al último tipo de cambio registrado al cierre de cada mes; el real, por fecha del movimiento.</p>
+    <h2 style={{fontSize:15,fontWeight:650,margin:"0 0 5px"}}>Proyección del Excel vs. real del sistema</h2>
+    <p style={{fontSize:12,color:"var(--c-text-2)",margin:"0 0 8px"}}>El Excel se compara por mes completo. El real es el del sistema: movimientos de los extractos, comprobantes pagados o cobrados que todavía no tienen extracto, y cajas; no incluye facturas pendientes. Las transferencias internas se ven en los importes brutos. El plan se convierte al último tipo de cambio registrado al cierre de cada mes; el real, por fecha del movimiento.</p>
     {error&&<p role="alert" style={{color:"var(--color-negative-text)"}}>{error}</p>}
     {!error&&!res&&<p role="status">Calculando real bancario…</p>}
     {res&&<>

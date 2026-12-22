@@ -343,3 +343,7 @@ input::placeholder, textarea::placeholder { color: var(--c-text-muted); opacity:
   color: var(--color-text);
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
+
+/* Cash Flow: importes clicables (abren los comprobantes) sin cambiar el aspecto de la tabla */
+.cashflow-compacto .plan-importe-link, .plan-importe-link { font-size:inherit; background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; cursor:pointer; text-align:inherit; }
+.plan-importe-link:hover, .plan-importe-link:focus-visible { text-decoration:underline dotted; text-underline-offset:3px; }

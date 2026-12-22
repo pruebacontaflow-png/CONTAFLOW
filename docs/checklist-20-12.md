@@ -329,3 +329,16 @@ Detalle completo en `docs/integraciones-internas.md`.
 - [x] **Punto 3. Controles nuevos** (4): 9 ✅ / 12 🔴 (antes 7 / 10). Los rojos nuevos son los históricos: 56 facturas de lotes de planilla sin OP y 1 factura cobrada sin fecha.
 - [ ] **Pendiente de Ro (⬜):** (1) dato del 30/06–01/07 que falta en los extractos; (2) cuenta contable de los proveedores sin cuenta (102 facturas sin asiento); (3) si se generan OP para las 56 facturas de lotes históricos; (4) fecha de cobro de la factura emitida 00000152; (5) numeración de los certificados de retención (¿continuar la serie 00001-2026-?); (6) comprobante bancario adjunto al lote; (7) tarjetas corporativas: probar cuando haya un resumen real.
 - Pruebas hechas con datos reales y deshechas restaurando el respaldo `pre-pruebas-punto2`; `npx tsc --noEmit` limpio; `PRAGMA integrity_check` ok.
+
+
+## Ítem 24 — Cash Flow idéntico al diseño de Mari (22/12/2026)
+
+Detalle en `docs/integraciones-internas.md` (sección «Cash Flow con el diseño de Mari»).
+
+- [x] Una sola pantalla con el diseño de Mari: barra de filtros (Moneda · Desde · Hasta · Cambio de prueba · Aplicar · Restablecer · Cargar Excel), título «Cash Flow: Proyección Vs. Real», gráfico, tabla y «Exportar Cash Flow» (XLS y XLSX). Se sacó el selector «Proyección».
+- [x] Sin Excel, la tabla sale del sistema con la misma estructura de grupos (Cobranzas por Ventas por banco y cliente; Egresos Operativos y Financieros).
+- [x] Con Excel cargado se ve el Excel (probado con una plantilla de prueba que reproduce los importes de la captura) y «Ver real bancario por separado» compara contra el real del sistema.
+- [x] Clic en un importe abre los comprobantes (enero 2026, Municipalidad de La Matanza: 2 cobros, $ 42.841.343,40, igual a la celda).
+- [x] Modo claro comparado lado a lado con la captura, 2027 y 2026; modo oscuro revisado.
+- [x] XLS y XLSX exportados y reabiertos; `npx tsc --noEmit` limpio; controles de cuadre sin cambios (9 ✅ / 12 🔴); respaldo restaurado (planes de prueba y usuario QA borrados), `PRAGMA integrity_check` ok.
+- [ ] Para Ro/Mari: el Cash Flow 2027 sin Excel muestra solo lo que el sistema ya sabe (casi sin ingresos futuros); cargar el Excel de proyección de Mari lo reemplaza.

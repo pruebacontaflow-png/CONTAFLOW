@@ -5,6 +5,8 @@ import db from "@/lib/db";
 import { hoyAR } from "@/lib/cotizacion";
 import { mesesDelRango } from "@/lib/cashflow-proyeccion";
 import { calcularSistema, resumir, movimientoNetoBancoYCajas, mesesEntre } from "@/lib/cashflow-sistema";
+import { entraEnFlujo, rangoDeMeses } from "@/lib/cashflow-diseno";
+import type { RefDetalle } from "@/lib/cashflow-grupos";
 
 export const runtime = "nodejs";
 
@@ -23,6 +25,22 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Filtros inválidos." }, { status: 400 });
     }
     const hoy = hoyAR();
+
+    // Detalle desde la pantalla de Cash Flow (estructura de la plantilla): ?detalle=1&mes&ref={sentido,rubros,sub?,medio?}
+    if (q.get("detalle") && q.get("ref")) {
+      let ref: RefDetalle;
+      try { ref = JSON.parse(q.get("ref") ?? ""); } catch { return NextResponse.json({ error: "Filtros inválidos." }, { status: 400 }); }
+      const mes = q.get("mes") ?? "";
+      if (!/^\d{4}-\d{2}$/.test(mes) || !Array.isArray(ref.rubros) || (ref.sentido !== "ingreso" && ref.sentido !== "egreso")) return NextResponse.json({ error: "Filtros inválidos." }, { status: 400 });
+      const rango = rangoDeMeses(mes + "-01", mes + "-01");
+      const r = await calcularSistema(db, { ...rango, moneda, tc, hoy });
+      const items = r.items
+        .filter(i => i.mes === mes && i.sentido === ref.sentido && entraEnFlujo(i, hoy)
+          && (ref.rubros.length === 0 || ref.rubros.includes(i.rubro)) && (ref.sub === undefined || i.sub === ref.sub) && (ref.medio === undefined || (i.medio || "Banco sin asignar") === ref.medio))
+        .sort((a, b) => a.fecha.localeCompare(b.fecha) || b.importe - a.importe);
+      return NextResponse.json({ items, total: Math.round(items.reduce((a, i) => a + i.importe, 0) * 100) / 100, moneda });
+    }
+
     const r = await calcularSistema(db, { desde, hasta, moneda, tc, hoy });
 
     if (q.get("detalle")) {

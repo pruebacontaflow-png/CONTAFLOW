@@ -5,6 +5,8 @@ import db from "@/lib/db";
 import { hoyAR, valorAplicado } from "@/lib/cotizacion";
 import { mesesDelRango } from "@/lib/cashflow-proyeccion";
 import type { MesPlan } from "@/lib/cashflow-plantilla";
+import { calcularSistema } from "@/lib/cashflow-sistema";
+import { rangoDeMeses } from "@/lib/cashflow-diseno";
 
 export const runtime = "nodejs";
 
@@ -31,11 +33,9 @@ export async function GET(req: NextRequest) {
       "JOIN cuentas_bancarias c ON c.id=e.cuenta_bancaria_id WHERE e.fecha_desde<=? AND e.fecha_hasta>=?",
       [fechaReal,desde]
     );
-    const movimientos = fechaReal < desde ? [] : await db.all(
-      "SELECT l.fecha,l.debito,l.credito,c.moneda FROM extractos_lineas l " +
-      "JOIN extractos_bancarios e ON e.id=l.extracto_id JOIN cuentas_bancarias c ON c.id=e.cuenta_bancaria_id " +
-      "WHERE l.fecha BETWEEN ? AND ? ORDER BY l.fecha", [desde,fechaReal]
-    );
+    // El real sale del Cash Flow del sistema (extractos + comprobantes aún sin extracto + cajas), el mismo que la pantalla.
+    const sistema = fechaReal < desde ? null : await calcularSistema(db, { ...rangoDeMeses(desde, fechaReal), moneda: moneda as "ARS" | "USD", tc, hoy });
+    const movimientos = (sistema?.items ?? []).filter(i => i.flujo === "real" && i.fecha >= desde && i.fecha <= fechaReal);
     const ultimoMes = rango[rango.length-1].id;
     const cierreUltimo = finMes(ultimoMes);
     const tasas = tc !== undefined ? [] : (await db.all(
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
 
     const grupos = new Map<string,typeof movimientos>();
     for(const m of movimientos){
-      const key=String(m.fecha).slice(0,7);
+      const key=m.mes;
       const items=grupos.get(key)??[];
       items.push(m); grupos.set(key,items);
     }
@@ -66,13 +66,10 @@ export async function GET(req: NextRequest) {
       const cobertura=cuentaIds.length>0 && cuentaIds.every(cuenta=>
         cubre(intervalos.filter(e=>Number(e.cuenta_bancaria_id)===cuenta).map(e=>[String(e.fecha_desde),String(e.fecha_hasta)]),ini,finVisibleReal)
       );
-      let ingresos=0,egresos=0,omitidos=0;
+      let ingresos=0,egresos=0;
+      const omitidos=0; // el sistema ya convirtió cada importe a la moneda pedida
       for(const mov of docs){
-        const debito=Number(mov.debito),credito=Number(mov.credito);
-        if(!debito&&!credito)continue;
-        const f=factor(String(mov.moneda??""),String(mov.fecha));
-        if(f===null){omitidos++;continue;}
-        ingresos+=credito*f;egresos+=debito*f;
+        if(mov.sentido==="ingreso")ingresos+=mov.importe;else egresos+=mov.importe;
       }
       const datosReales=docs.length>0||cuentaIds.length>0;
       const real=datosReales?{ingresos,egresos,neto:ingresos-egresos,omitidos,cantidad:docs.length,

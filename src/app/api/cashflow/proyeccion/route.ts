@@ -3,7 +3,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { valorAplicado } from "@/lib/cotizacion";
+import { hoyAR } from "@/lib/cotizacion";
 import { mesesDelRango } from "@/lib/cashflow-proyeccion";
+import { reportesDelSistema } from "@/lib/cashflow-diseno";
 import type { MesPlan, DetallePlan } from "@/lib/cashflow-plantilla";
 
 type PlanVista = { anio:number; moneda:string; archivo:string; meses:MesPlan[]; detalle:DetallePlan[]; borrador:boolean };
@@ -36,7 +38,7 @@ export async function GET(req:NextRequest) {
           neto:(original.ingresos-original.egresos)*f,cierre:original.cierre*f};
         return {id:r.id,mes:r.mes,cifras:mes,sinCotizacion:f===null,parcial:desde>r.id+"-01"||hasta<cierreMes(r.id),f};
       });
-      return {anio:p.anio,archivo:p.archivo,monedaOrigen:p.moneda,borrador:p.borrador,
+      return {origen:"excel" as const,anio:p.anio,archivo:p.archivo,monedaOrigen:p.moneda,borrador:p.borrador,
         meses:meses.map(({f,...m})=>m),
         detalle:p.detalle.map(r=>({fila:r.fila,concepto:r.concepto,valores:meses.map(m=>{
           const v=r.valores[Number(m.id.slice(5))-1];
@@ -44,7 +46,17 @@ export async function GET(req:NextRequest) {
         })})),
       };
     });
-    return NextResponse.json({reportes,moneda});
+    // Los años sin Excel cargado se arman con los datos del sistema, con la misma estructura de la plantilla.
+    const conExcel=new Set(planes.map(p=>p.anio));
+    const sinExcel:number[]=[];
+    for(let y=a;y<=b;y++) if(!conExcel.has(y)) sinExcel.push(y);
+    let delSistema:Awaited<ReturnType<typeof reportesDelSistema>>=[];
+    if(sinExcel.length){
+      delSistema=await reportesDelSistema(db,{desde,hasta,moneda,tc,hoy:hoyAR(),anios:sinExcel,
+        nombresMes:Object.fromEntries(rango.map(m=>[m.id,m.mes]))});
+    }
+    const todos=[...reportes,...delSistema].sort((x,y)=>x.anio-y.anio);
+    return NextResponse.json({reportes:todos,moneda});
   }catch(error){console.error("Annual cash flow:",error);return NextResponse.json({error:"No se pudo mostrar la proyección del Excel."},{status:500});}
 }
 function cierreMes(id:string){const [y,m]=id.split("-").map(Number);return new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);}

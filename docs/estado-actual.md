@@ -459,7 +459,7 @@ Pedido de Ro: opción de apariencia para todo ContaFlow, con el estilo del Dashb
 
 Pedido de Ro: un solo sistema; lo que se carga una vez impacta en todos los módulos sin depender de Excel. Detalle y matriz de eventos en `docs/integraciones-internas.md`; prueba en el ítem 23 de `docs/checklist-20-12.md`.
 
-- **Cash Flow del sistema** (`/cashflow`, selector Proyección: Sistema / Excel / ambas): `src/lib/cashflow-sistema.ts`, `/api/cashflow/sistema`, `CashFlowSistema.tsx`. Real = extractos + OP + cobros + DDJJ + cajas sin duplicar; proyección automática desde facturas, lotes, vencimientos, servicios y acuerdos. El Excel de Mari es opcional.
+- **Cash Flow del sistema** (`/cashflow`, una sola pantalla con el diseño de Mari; usa el Excel del año si está cargado y, si no, el sistema): `src/lib/cashflow-sistema.ts`, `src/lib/cashflow-diseno.ts`, `/api/cashflow/proyeccion`, `/api/cashflow/sistema` (detalle), `ProyeccionExcel.tsx`. Real = extractos + OP + cobros + DDJJ + cajas sin duplicar; proyección automática desde facturas, lotes, vencimientos, servicios y acuerdos. El Excel de Mari es opcional.
 - **Cobros:** `src/lib/cobros.ts` (`registrarRecibo`, `anularRecibo`) deja la factura cobrada con fecha (la comisión del 4 % se calcula sola) y deshace todo al anular.
 - **Lotes:** `src/lib/lotes-ejecucion.ts` (`ejecutarLote`) es el único camino a «ejecutado»; el servidor valida el orden de estados.
 - **Conciliación:** `src/lib/propuestas-conciliacion.ts` + `/api/extractos/[id]/propuestas` + `PropuestasExtracto.tsx`: propone generar el recibo o ejecutar el lote, siempre con confirmación.

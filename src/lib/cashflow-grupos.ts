@@ -1,4 +1,6 @@
-export type FilaPlan = { fila:number; concepto:string; valores:Array<number|null> };
+/** Qué comprobantes forman una fila armada con el sistema (para abrir el detalle al hacer clic en un importe). */
+export type RefDetalle = { sentido:"ingreso"|"egreso"; rubros:string[]; sub?:string; medio?:string };
+export type FilaPlan = { fila:number; concepto:string; valores:Array<number|null>; ref?:RefDetalle };
 export type FilaVisual = { tipo:"separador"; id:string } | {
   tipo:"rubro"; id:string; fila:FilaPlan; etiqueta:string;
   seccion:"ingresos"|"egresos"|"general"; rol:"seccion"|"subtitulo"|"grupo"|"detalle"; grupoId:string|null;

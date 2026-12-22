@@ -10,9 +10,9 @@ Respaldo antes de tocar: `backups/contaflow-pre-integracion-2026-12-22-18-12.db`
 
 ## 1. Cash Flow conectado al sistema (punto 1)
 
-Pantalla `/cashflow`, selector **Proyección: Sistema / Excel / Sistema y Excel** (por defecto *Sistema*). Funciona con `cashflow_planes` vacía: no hace falta cargar ningún Excel. El Excel de Mari queda como opción («Cargar Excel (opcional)»).
+Pantalla `/cashflow`: **una sola pantalla, con el diseño de Mari** (`docs/referencia/cashflow-diseno-mari.jpg`), sin selector de fuente. Cada año se muestra con el Excel cargado si existe y, si no, con los datos del sistema (`cashflow_planes` puede estar vacía). Ver la sección «Cash Flow con el diseño de Mari (22/12)» más abajo.
 
-Código: `src/lib/cashflow-sistema.ts` (cálculo), `src/app/api/cashflow/sistema/route.ts` (resumen y detalle), `src/components/CashFlowSistema.tsx` (pantalla).
+Código: `src/lib/cashflow-sistema.ts` (cálculo), `src/lib/cashflow-diseno.ts` (lo arma con la estructura de la plantilla de Mari), `src/app/api/cashflow/proyeccion/route.ts` (devuelve Excel o sistema por año), `src/app/api/cashflow/sistema/route.ts` (detalle de comprobantes), `src/components/ProyeccionExcel.tsx` (pantalla).
 
 ### Real: lo que entró y salió, por rubro
 | Rubro | De dónde sale |
@@ -118,3 +118,20 @@ Antes: 7 ✅ / 10 🔴. Ahora: **9 ✅ / 12 🔴** (dos controles nuevos en verd
 - Panel «El sistema propone»: crédito de prueba igual al de la factura → confirmación en pantalla → recibo generado y línea conciliada (claro y oscuro).
 - Lote aprobado de prueba + débito igual → propuesta → ejecutar → OP, retención con certificado, asiento, factura pagada y línea conciliada; lote de 2 proveedores con retención; anular una OP devuelve el lote a aprobado; reejecutar solo genera la OP faltante; 409 al saltar estados y al borrar un lote con OP.
 - Todo lo de prueba se deshizo restaurando el respaldo; los datos reales no cambiaron.
+
+
+## Cash Flow con el diseño de Mari (22/12/2026, `docs/prompt_contaflow_cashflow-diseno.md`)
+
+Mari avisó que el Cash Flow no era igual a su diseño: el cambio de «Cash Flow conectado al sistema» había agregado un componente propio y un selector «Proyección» con *Sistema* por defecto. Se unificó:
+
+- **Una sola pantalla**: la de Mari (`ProyeccionExcel`: barra de filtros, título «Cash Flow: Proyección Vs. Real», gráfico, tabla con las clases `.plan-*` y exportación XLS/XLSX). Se sacó el selector y se eliminó `CashFlowSistema.tsx`. El botón dice «Cargar Excel».
+- **Con Excel cargado** para ese año: se ve el Excel como proyección, tal como lo diseñó ella, más «Ver real bancario por separado» (la comparación contra lo real, que ahora usa el real del sistema).
+- **Sin Excel**: `reportesDelSistema` arma el mismo formato (Saldo inicial / Ingresos / Egresos / Flujo neto / Saldo al cierre + «Detalle de rubros»):
+  - INGRESOS → *Cobranzas por Ventas* → por medio (Caja o banco: el del extracto; sin extracto, el banco donde ese cliente ya cobró, o la única cuenta) → *Cliente - X*. Otros ingresos (otros créditos del extracto, efectivo en cajas, NC recibidas) en un grupo aparte.
+  - EGRESOS → *Egresos Operativos* (proveedores, comisiones, sueldos, impuestos y DDJJ, pagos en efectivo, servicios, otros débitos del extracto) y *Egresos Financieros* (gastos e impuestos bancarios, planes de pago, retiros y préstamos de caja).
+  - Meses cerrados = real; mes actual = real + pendiente; meses que vienen = proyección. Se muestran meses completos, como la plantilla. El saldo se encadena desde el último dato real, así que un año futuro arranca con el cierre de diciembre.
+  - Las filas en cero no se muestran. Los grupos arrancan cerrados, salvo el primero de ingresos (como en la captura).
+  - Si faltan extractos entre dos meses aparece una fila «Ajuste por extractos faltantes» (hoy: julio 2026, $ 46.069.843,69) y avisos debajo del título; en el caso normal no hay ninguna fila ni texto extra.
+- **Clic en un importe** (filas de detalle): abre los comprobantes que lo forman (`/api/cashflow/sistema?detalle=1&mes&ref=…`), sin cambiar el aspecto de la tabla (solo subrayado punteado al pasar el mouse).
+- **Límites conocidos**: los proveedores no tienen rubro cargado (`categoria` vacía en 176 de 177), por eso los egresos se detallan por rubro del sistema y no por rubro de proveedor; el efectivo de las cajas no se puede atribuir a un cliente, así que «Caja» no aparece dentro de Cobranzas por Ventas (queda en «Otros ingresos»).
+- **Verificación**: 2027 y 2026 comparados lado a lado con la captura en modo claro (filtros, título, gráfico, tabla, desplegables, exportación); con un Excel de prueba armado con la plantilla se ve igual a la captura (mismos importes y desplegables); XLS y XLSX descargados y reabiertos con los mismos datos. Excel de prueba borrado restaurando el respaldo `pre-cashflow-diseno`.

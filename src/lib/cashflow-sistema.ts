@@ -32,6 +32,8 @@ export type Item = {
   texto: string;
   extra?: string;
   href?: string;
+  /** Medio por el que entró la plata (Caja o el banco). Solo en ingresos de cobranzas. */
+  medio?: string;
 };
 
 export const RUBROS = {
@@ -53,6 +55,8 @@ export const RUBROS = {
   acuerdos: "Acuerdos comerciales recurrentes",
 } as const;
 
+/** "Banco Credicoop — IT Click" → "Banco Credicoop" (nombre del banco sin el detalle de la cuenta). */
+export const bancoCorto = (b: any) => String(b || "Banco").split(" — ")[0].trim() || "Banco";
 const redondear = (n: number) => Math.round(n * 100) / 100;
 const finMes = (id: string) => { const [a, m] = id.split("-").map(Number); return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10); };
 const sumarDias = (f: string, d: number) => { const x = new Date(f + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); };
@@ -152,7 +156,7 @@ export async function calcularSistema(db: Db, p: Parametros) {
   const ddjjVistas = new Set<number>();
   const bancarias = ["Impuesto a los débitos y créditos", "Comisiones bancarias", "SIRCREB"];
   for (const l of lineas) {
-    const base = { fecha: String(l.fecha), moneda: String(l.moneda || "ARS"), flujo: "real" as const, extra: `Extracto ${l.banco}: ${String(l.descripcion || "").slice(0, 80)}` };
+    const base = { fecha: String(l.fecha), moneda: String(l.moneda || "ARS"), flujo: "real" as const, medio: bancoCorto(l.banco), extra: `Extracto ${l.banco}: ${String(l.descripcion || "").slice(0, 80)}` };
     const cred = Number(l.credito) || 0, deb = Number(l.debito) || 0;
     if (cred) {
       if (l.referencia_tipo === "factura_emitida" && facEmi.has(Number(l.referencia_id))) {
@@ -370,6 +374,19 @@ export async function calcularSistema(db: Db, p: Parametros) {
   if (saldoBanco.sinCotizacion || saldoCajas.sinCotizacion) avisos.push("Hay saldos en otra moneda sin cotización: no se incluyeron en el saldo inicial.");
   if (sinCotizacion) avisos.push(`${sinCotizacion} movimientos no se pudieron convertir a ${moneda} por falta de cotización.`);
   if (items.some(i => i.aproximado)) avisos.push("Algunos importes en dólares usan la cotización registrada más cercana (no hay una de esa fecha).");
+
+  // Medio de cobro de las cobranzas que todavía no pasaron por un extracto (sin conciliar y proyección):
+  // el banco donde ese cliente ya cobró; si no hay antecedentes y hay una sola cuenta, esa; si no, "Banco sin asignar".
+  const bancosDeCliente = new Map<string, Map<string, number>>();
+  for (const i of items) if (i.sentido === "ingreso" && i.rubro === RUBROS.cobranzas && i.medio) {
+    const m = bancosDeCliente.get(i.sub) ?? new Map<string, number>(); m.set(i.medio, (m.get(i.medio) ?? 0) + 1); bancosDeCliente.set(i.sub, m);
+  }
+  const cuentasBanco = await db.all(`SELECT DISTINCT banco FROM cuentas_bancarias`);
+  const bancoUnico = cuentasBanco.length === 1 ? bancoCorto(cuentasBanco[0].banco) : "Banco sin asignar";
+  for (const i of items) if (i.sentido === "ingreso" && !i.medio && (i.rubro === RUBROS.cobranzas || i.rubro === RUBROS.acuerdos)) {
+    const m = bancosDeCliente.get(i.sub);
+    i.medio = m ? Array.from(m.entries()).sort((a, b) => b[1] - a[1])[0][0] : bancoUnico;
+  }
 
   // Saldo real (banco + cajas) al cierre de cada mes ya cerrado y cubierto por extractos: ancla el saldo encadenado
   const anclas: Record<string, number> = {};

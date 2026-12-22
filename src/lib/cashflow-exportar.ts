@@ -5,7 +5,8 @@ export type FormatoCashFlow = "xls" | "xlsx";
 type Cifras = { inicio:number; ingresos:number; egresos:number; neto:number; cierre:number };
 export type VistaExportable = {
   anio:number; archivo:string; monedaOrigen:string; borrador:boolean;
-  meses:Array<{id:string;mes:string;cifras:Cifras|null;sinCotizacion:boolean;parcial:boolean}>;
+  origen?:"excel"|"sistema";
+  meses:Array<{id:string;mes:string;cifras:Cifras|null;sinCotizacion:boolean;parcial:boolean;ajuste?:number}>;
   detalle:FilaPlan[];
 };
 type FiltrosExportacion={desde:string;hasta:string;moneda:"ARS"|"USD";tc:string};
@@ -22,17 +23,21 @@ export function armarExcelCashFlow(reportes:VistaExportable[],filtros:FiltrosExp
       k==="cierre"?r.meses[r.meses.length-1]?.cifras?.cierre:
       falta?null:r.meses.reduce((a,m)=>a+(m.cifras?.[k]??0),0);
     const filas:Array<Array<string|number|null|undefined>>=[
-      ["Cash Flow Proyectado "+r.anio],
+      ["Cash Flow: Proyección Vs. Real "+r.anio],
       ["Moneda de visualización",filtros.moneda,"Moneda de origen",r.monedaOrigen],
       ["Fecha desde",filtros.desde,"Fecha hasta",filtros.hasta],
-      ["Archivo de origen",r.archivo,"Estado",r.borrador?"Vista previa local":"Proyección del Excel"],
+      ["Archivo de origen",r.archivo,"Estado",r.borrador?"Vista previa local":r.origen==="sistema"?"Datos del sistema (real + proyección)":"Proyección del Excel"],
       ["Conversión",filtros.tc?"Tipo de cambio de prueba: "+filtros.tc+" ARS/USD":"Cotización registrada al cierre del mes, si aplica"],
     ];
     if(r.meses.some(m=>m.parcial))filas.push(["Los meses se muestran completos, sin prorrateo por días."]);
     if(falta)filas.push(["Algunos meses no tienen cotización. Las celdas vacías no significan cero."]);
     filas.push([],["Concepto",...r.meses.map(m=>m.mes),r.meses.length===12?"Anual":"Período"]);
     const primera=filas.length;
-    for(const [k,label] of conceptos)filas.push([label,...r.meses.map(m=>m.cifras?.[k]??null),total(k)]);
+    const hayAjuste=r.meses.some(m=>Math.abs(m.ajuste??0)>=1);
+    for(const [k,label] of conceptos){
+      if(k==="cierre"&&hayAjuste)filas.push(["Ajuste por extractos faltantes",...r.meses.map(m=>Math.abs(m.ajuste??0)>=1?m.ajuste:null),r.meses.reduce((a,m)=>a+(m.ajuste??0),0)]);
+      filas.push([label,...r.meses.map(m=>m.cifras?.[k]??null),total(k)]);
+    }
     if(r.detalle.length)filas.push([],["Detalle de rubros de la plantilla"]);
     for(const row of agruparFilasPlan(r.detalle)){
       if(row.tipo==="separador"){filas.push([]);continue;}
