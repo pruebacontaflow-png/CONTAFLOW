@@ -28,15 +28,15 @@ function Miniatura({ p }: { p: typeof PALETAS.claro }) {
   );
 }
 
-const OPCIONES: { valor: Tema; titulo: string; detalle: string }[] = [
-  { valor: "claro", titulo: "Claro", detalle: "Fondo claro, como se vio siempre el sistema." },
-  { valor: "oscuro", titulo: "Oscuro", detalle: "Fondo oscuro, con el estilo del Dashboard Comercial." },
-  { valor: "auto", titulo: "Automático", detalle: "Sigue la configuración de Windows o del navegador." },
+const OPCIONES: { valor: Tema; titulo: string }[] = [
+  { valor: "claro", titulo: "Claro" },
+  { valor: "oscuro", titulo: "Oscuro" },
+  { valor: "auto", titulo: "Automático" },
 ];
 
 /** Cada bloque de la pantalla es una sección. Para sumar más opciones, agregar otra entrada acá. */
 function SeccionApariencia() {
-  const { tema, resuelto, cambiarTema } = useTema();
+  const { tema, cambiarTema } = useTema();
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -85,16 +85,10 @@ function SeccionApariencia() {
                 <span aria-hidden="true" style={{ width: "14px", height: "14px", borderRadius: "50%", flexShrink: 0, border: "2px solid var(--color-primary)", background: activa ? "var(--color-primary)" : "transparent", boxShadow: activa ? "inset 0 0 0 2px var(--color-card)" : "none" }} />
                 <span style={{ fontSize: "14px", fontWeight: 600 }}>{o.titulo}</span>
               </div>
-              <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", margin: "4px 0 0 22px" }}>{o.detalle}</div>
             </button>
           );
         })}
       </div>
-      {tema === "auto" && (
-        <p style={{ fontSize: "12px", color: "var(--color-text-secondary)", margin: "12px 0 0" }}>
-          Ahora se ve en modo {resuelto === "oscuro" ? "oscuro" : "claro"} porque así está configurado tu equipo.
-        </p>
-      )}
       <div role="status" aria-live="polite" style={{ minHeight: "20px", marginTop: "10px", fontSize: "13px", color: "var(--color-negative-text)" }}>{error}</div>
     </section>
   );
