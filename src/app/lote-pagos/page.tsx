@@ -35,6 +35,7 @@ export default function LotePagosPage() {
   const [tab, setTab] = useState("pendientes");
   const [search, setSearch] = useState("");
   const [lotes, setLotes] = useState<any[]>([]);
+  const [lotesError, setLotesError] = useState("");
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<any>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -55,9 +56,29 @@ export default function LotePagosPage() {
 
   const fetchLotes = async () => {
     setLoading(true);
-    const qs = new URLSearchParams({ tab, search });
-    setLotes(await (await fetch(`/api/lotes-pagos?${qs}`)).json());
-    setLoading(false);
+    setLotesError("");
+    try {
+      const qs = new URLSearchParams({ tab, search });
+      const res = await fetch(`/api/lotes-pagos?${qs}`);
+      if (!res.ok) {
+        if (res.redirected || res.status === 401 || res.status === 403) {
+          setLotesError("Tu sesión no está disponible. Volvé a iniciar sesión.");
+          return;
+        }
+        throw new Error("Respuesta no exitosa al cargar lotes");
+      }
+      if (res.redirected && new URL(res.url).pathname === "/login") {
+        setLotesError("Tu sesión no está disponible. Volvé a iniciar sesión.");
+        return;
+      }
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error("Respuesta inesperada al cargar lotes");
+      setLotes(data);
+    } catch {
+      setLotesError("No se pudieron cargar los lotes de pago. Probá de nuevo.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { fetchLotes(); }, [tab, search]);
@@ -245,6 +266,11 @@ export default function LotePagosPage() {
         <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
           {loading ? (
             <div style={{ padding: "60px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+          ) : lotesError ? (
+            <div role="alert" style={{ padding: "36px", textAlign: "center", color: "#b91c1c" }}>
+              {lotesError}{" "}
+              <button type="button" onClick={fetchLotes}>Reintentar</button>
+            </div>
           ) : lotes.length === 0 ? (
             <div style={{ padding: "60px", textAlign: "center" }}>
               <Building2 size={40} color="#e5e7eb" style={{ margin: "0 auto 12px" }} />
