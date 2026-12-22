@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
-import { asientoCobro } from "@/lib/asientos-auto";
+import { registrarRecibo, ErrorCobro } from "@/lib/cobros";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -41,64 +41,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Faltan campos requeridos" }, { status: 400 });
   }
 
-  // Validaciones: número único, facturas del cliente y todavía pendientes, importe = suma de lo imputado
-  const dup = await db.get(`SELECT id FROM recibos_cobro WHERE numero=?`, [String(numero).trim()]);
-  if (dup) return NextResponse.json({ error: `Ya existe un recibo con el número ${numero}` }, { status: 409 });
-  if (!Array.isArray(facturas) || facturas.length === 0) {
-    return NextResponse.json({ error: "Seleccioná al menos una factura a cobrar" }, { status: 400 });
-  }
-  let sumaFacturas = 0;
-  for (const f of facturas) {
-    const fe = await db.get(`SELECT cliente_id, estado FROM facturas_emitidas WHERE id=?`, [Number(f.factura_id)]);
-    if (!fe) return NextResponse.json({ error: `La factura ${f.factura_id} no existe` }, { status: 400 });
-    if (Number(fe.cliente_id) !== Number(cliente_id)) {
-      return NextResponse.json({ error: `La factura ${f.factura_id} es de otro cliente` }, { status: 400 });
-    }
-    if (!["cobro_pendiente", "vencida"].includes(String(fe.estado))) {
-      return NextResponse.json({ error: `La factura ${f.factura_id} no está pendiente de cobro (estado: ${fe.estado})` }, { status: 400 });
-    }
-    sumaFacturas += Number(f.importe) || 0;
-  }
-  if (Math.abs(sumaFacturas - Number(importe)) > 0.01) {
-    return NextResponse.json({ error: "El importe del recibo no coincide con la suma de las facturas imputadas" }, { status: 400 });
-  }
-
   const username = (session.user as any).username || (session.user as any).name || "";
-
-  const r = await db.run(
-    `INSERT INTO recibos_cobro (numero, fecha, cliente_id, importe, concepto, medio_cobro, cuenta_bancaria_id, creado_por)
-     VALUES (?,?,?,?,?,?,?,?)`,
-    [String(numero).trim(), fecha, Number(cliente_id), Number(importe), concepto || "", medio_cobro || "transferencia",
-     cuenta_bancaria_id ? Number(cuenta_bancaria_id) : null, username]
-  );
-  const reciboId = Number(r.lastInsertRowid);
-
-  // Vincular facturas
-  if (Array.isArray(facturas)) {
-    for (const f of facturas) {
-      await db.run(
-        `INSERT INTO recibos_cobro_items (recibo_id, factura_id, importe) VALUES (?,?,?)`,
-        [reciboId, Number(f.factura_id), Number(f.importe)]
-      );
-      // Marcar factura como cobrada
-      await db.run(
-        `UPDATE facturas_emitidas SET estado='cobrada' WHERE id=? AND estado IN ('cobro_pendiente','vencida')`,
-        [Number(f.factura_id)]
-      );
-    }
+  try {
+    const reciboId = await registrarRecibo({
+      clienteId: Number(cliente_id), numero: String(numero), fecha, importe: Number(importe), concepto,
+      medioCobro: medio_cobro, cuentaBancariaId: cuenta_bancaria_id, usuario: username,
+      facturas: Array.isArray(facturas) ? facturas.map((f: any) => ({ factura_id: Number(f.factura_id), importe: Number(f.importe) })) : [],
+    });
+    return NextResponse.json({ id: reciboId }, { status: 201 });
+  } catch (e) {
+    if (e instanceof ErrorCobro) return NextResponse.json({ error: e.message }, { status: e.status });
+    throw e;
   }
-
-  // Generar asiento
-  await asientoCobro(reciboId);
-
-  // Actualizar asiento_id en el recibo
-  const asiento = await db.get(
-    `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='recibo_cobro' AND reversa_de IS NULL AND reversado_por IS NULL`,
-    [reciboId]
-  );
-  if (asiento) {
-    await db.run(`UPDATE recibos_cobro SET asiento_id=? WHERE id=?`, [Number(asiento.id), reciboId]);
-  }
-
-  return NextResponse.json({ id: reciboId }, { status: 201 });
 }

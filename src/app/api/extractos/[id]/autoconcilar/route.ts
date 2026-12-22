@@ -51,6 +51,7 @@ export async function POST(_: NextRequest, { params }: { params: { id: string } 
           `UPDATE extractos_lineas SET conciliado=1, referencia_tipo='orden_pago', referencia_id=? WHERE id=?`,
           [candidato.id, linea.id]
         );
+        await db.run(`UPDATE facturas_recibidas SET pendiente_conciliar=0 WHERE id IN (SELECT factura_id FROM ordenes_pago_items WHERE orden_pago_id=?)`, [candidato.id]);
         conciliadas++;
       }
     } else if (linea.credito > 0) {

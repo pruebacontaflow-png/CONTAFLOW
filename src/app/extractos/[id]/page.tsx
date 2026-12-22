@@ -7,6 +7,7 @@ import { ArrowLeft, Zap, CheckCircle2, XCircle, RefreshCw, Loader2, Tag, Link2 }
 import { VerAsiento } from "@/components/VerAsiento";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import Link from "next/link";
+import { PropuestasExtracto } from "@/components/PropuestasExtracto";
 
 const TIPO_REF_LABEL: Record<string, string> = {
   orden_pago: "Orden de pago",
@@ -165,6 +166,8 @@ export default function ExtractoDetallePage() {
           </div>
         )}
       </div>
+
+      <PropuestasExtracto extractoId={Number(id)} onCambio={fetchData} />
 
       {/* Filtros */}
       <div style={{ display: "flex", gap: "8px", marginBottom: "14px", flexWrap: "wrap", alignItems: "center" }}>

@@ -67,6 +67,12 @@ export async function PUT(
     ]
   );
 
+  // La OP conciliada con el banco deja de estar pendiente de conciliar (y vuelve a estarlo si se desconcilia)
+  if (conciliado !== undefined && (referencia_tipo === "orden_pago" || linea.referencia_tipo === "orden_pago")) {
+    const opId = Number(referencia_tipo === "orden_pago" ? referencia_id : linea.referencia_id);
+    if (opId) await db.run(`UPDATE facturas_recibidas SET pendiente_conciliar=? WHERE estado='pagada' AND id IN (SELECT factura_id FROM ordenes_pago_items WHERE orden_pago_id=?)`, [conciliado ? 0 : 1, opId]);
+  }
+
   let asientoGeneradoId: number | null = null;
   let aviso = "";
 

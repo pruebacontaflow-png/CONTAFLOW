@@ -148,6 +148,16 @@ export async function anularOP(ordenId: number, motivo: string, usuario: string)
   const items = await db.all(`SELECT factura_id FROM ordenes_pago_items WHERE orden_pago_id=?`, [ordenId]);
   await actualizarEstadoFacturas(items.map((i: any) => Number(i.factura_id)));
 
+  // Si la OP salió de un lote, el lote vuelve a quedar aprobado para los pagos que se anularon (se puede volver a ejecutar sin duplicar el resto)
+  const lotes = await db.all(`SELECT DISTINCT lote_id FROM lotes_pago_items WHERE op_id=?`, [ordenId]);
+  if (lotes.length) {
+    await db.run(`UPDATE lotes_pago_items SET op_id=NULL WHERE op_id=?`, [ordenId]);
+    for (const l of lotes) {
+      const r: any = await db.run(`UPDATE lotes_pago SET estado='aprobado' WHERE id=? AND estado='ejecutado'`, [Number(l.lote_id)]);
+      if (Number(r.rowsAffected)) avisos.push("El lote volvió a quedar aprobado: tiene pagos pendientes de ejecutar.");
+    }
+  }
+
   if (await desvincularExtracto(ordenId)) avisos.push("Se quitó la conciliación con el extracto bancario: esa línea quedó pendiente.");
 
   if (eraPagada && op.medio_pago === "efectivo" && op.caja_id) {
