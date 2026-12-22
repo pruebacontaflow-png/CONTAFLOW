@@ -184,6 +184,59 @@ const $ = (n) => Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, m
     : rojo(`Comprobante ↔ asiento. Sin asiento: ${sin.join(', ') || 'ninguno'}. Asientos sin comprobante vigente: ${huerf.join(', ') || 'ninguno'}`));
 }
 
+// 14. Lotes ejecutados con todas sus OP
+{
+  const it = (await c.execute(`SELECT COUNT(DISTINCT l.id) AS lotes, COUNT(*) AS items FROM lotes_pago_items li JOIN lotes_pago l ON l.id=li.lote_id JOIN facturas_recibidas fr ON fr.id=li.factura_id
+       WHERE l.estado='ejecutado' AND fr.estado NOT IN ('anulada','anulada_nc','rechazada')
+         AND NOT EXISTS (SELECT 1 FROM ordenes_pago op WHERE op.id=li.op_id AND op.estado<>'anulada')
+         AND NOT EXISTS (SELECT 1 FROM ordenes_pago_items i JOIN ordenes_pago o ON o.id=i.orden_pago_id AND o.estado='pagada' WHERE i.factura_id=li.factura_id)`)).rows[0];
+  const par = Number((await c.execute(`SELECT COUNT(DISTINCT l.id) AS lotes FROM lotes_pago_items li JOIN lotes_pago l ON l.id=li.lote_id JOIN ordenes_pago op ON op.id=li.op_id AND op.estado<>'anulada' WHERE l.estado<>'ejecutado'`)).rows[0][0]);
+  const varios = Number((await c.execute(`SELECT COUNT(*) AS n FROM lotes_pago_items li JOIN lotes_pago l ON l.id=li.lote_id WHERE l.estado='ejecutado' AND li.factura_id IS NULL`)).rows[0][0]);
+  const nIt = Number(it[1]);
+  resultados.push(nIt === 0 && par === 0
+    ? verde('Todo lote ejecutado tiene sus OP pagadas')
+    : rojo(`Lotes: ${nIt} facturas de ${it[0]} lotes ejecutados sin OP pagada (planilla histórica)${par ? `; ${par} lotes con OP sin estar ejecutados` : ''}. Además ${varios} pagos varios sin factura (sueldos, VEP) que no generan OP`));
+}
+
+// 15. Recibos con asiento y comisión calculada
+{
+  const nA = Number((await c.execute(`SELECT COUNT(*) AS n FROM recibos_cobro r WHERE COALESCE(r.anulado,0)=0 AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_tipo='recibo_cobro' AND a.referencia_id=r.id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`)).rows[0][0]);
+  const nC = Number((await c.execute(`SELECT COUNT(DISTINCT f.id) AS n FROM recibos_cobro r JOIN recibos_cobro_items ri ON ri.recibo_id=r.id JOIN facturas_emitidas f ON f.id=ri.factura_id
+       WHERE COALESCE(r.anulado,0)=0 AND (f.estado<>'cobrada' OR COALESCE(f.estado_cobro,'')<>'Cobrado' OR COALESCE(f.fecha_cobro,'')='')`)).rows[0][0]);
+  resultados.push(nA === 0 && nC === 0 ? verde('Recibos de cobro con asiento y con factura cobrada con fecha (comisión calculada)') : rojo(`Recibos sin asiento: ${nA}. Recibos sin cobro/fecha en la factura (sin comisión): ${nC}`));
+}
+
+// 16. Cash Flow real = movimiento neto de bancos + cajas (mes a mes del año)
+{
+  const { default: ts } = await import('typescript');
+  const { readFileSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const src = readFileSync(new URL('../src/lib/cashflow-sistema.ts', import.meta.url), 'utf8');
+  const out = join(tmpdir(), 'cashflow-sistema-ctl.mjs');
+  writeFileSync(out, ts.transpileModule(src, { compilerOptions: { module: 'ES2020', target: 'ES2020' } }).outputText);
+  const lib = await import('file:///' + out.replace(/\\/g, '/') + '?' + Date.now());
+  const dbx = { all: async (s, a = []) => (await c.execute({ sql: s, args: a })).rows.map(r => ({ ...r })), get: async (s, a = []) => { const r = (await c.execute({ sql: s, args: a })).rows; return r.length ? { ...r[0] } : null; } };
+  const anio = hoy.slice(0, 4);
+  const r = await lib.calcularSistema(dbx, { desde: anio + '-01-01', hasta: anio + '-12-31', moneda: 'ARS', hoy });
+  const res = lib.resumir(r.items, lib.mesesEntre(anio + '-01-01', anio + '-12-31'), r.saldoInicial.total, hoy, r.anclas);
+  const difs = []; let n = 0;
+  for (const m of res.meses) {
+    if (m.id > mesActual) continue; n++;
+    const indep = await lib.movimientoNetoBancoYCajas(dbx, m.id, 'ARS');
+    const d = m.real.neto - m.real.sinConciliar - indep;
+    if (Math.abs(d) >= 1) difs.push(m.id + ': $ ' + $(d));
+  }
+  resultados.push(!difs.length ? verde(`Cash Flow real = movimiento neto de bancos + cajas en los ${n} meses de ${anio} (lo sin conciliar se excluye)`) : rojo('Cash Flow real no cuadra con bancos + cajas: ' + difs.join('; ')));
+}
+
+// 17. Comprobantes que no impactaron en algún módulo
+{
+  const partes = [];
+  for (const [nombre, sql] of [["facturas cobradas sin asiento de cobro","SELECT COUNT(*) AS n FROM facturas_emitidas f WHERE f.estado='cobrada' AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=f.id AND a.referencia_tipo='factura_emitida' AND a.tipo LIKE '%cobro%' AND a.reversa_de IS NULL AND a.reversado_por IS NULL) AND NOT EXISTS (SELECT 1 FROM recibos_cobro_items ri JOIN recibos_cobro r ON r.id=ri.recibo_id AND COALESCE(r.anulado,0)=0 WHERE ri.factura_id=f.id)"],["facturas cobradas sin fecha de cobro (no entran al Cash Flow real ni a la comisión)","SELECT COUNT(*) AS n FROM facturas_emitidas WHERE estado='cobrada' AND (COALESCE(fecha_cobro,'')='' OR COALESCE(estado_cobro,'')<>'Cobrado')"],["facturas recibidas pagadas sin fecha de pago","SELECT COUNT(*) AS n FROM facturas_recibidas WHERE estado='pagada' AND COALESCE(fecha_pago,'')=''"],["OP pagadas sin asiento de pago vigente","SELECT COUNT(*) AS n FROM ordenes_pago o WHERE o.estado='pagada' AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_tipo IN ('orden_pago','rendicion') AND a.referencia_id=o.id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)"],["retenciones sin número de certificado","SELECT COUNT(*) AS n FROM retenciones_aplicadas WHERE COALESCE(anulada,0)=0 AND COALESCE(certificado_numero,'')=''"]]) { const n = Number((await c.execute(sql)).rows[0][0]); if (n) partes.push(n + ' ' + nombre); }
+  resultados.push(!partes.length ? verde('Cobros con asiento y fecha, pagos con fecha y asiento, retenciones con certificado') : rojo('Sin impacto completo: ' + partes.join('; ')));
+}
+
 // Imprimir resultados
 console.log('\n=== CONTROLES DE CUADRE ===', hoy, '\n');
 resultados.forEach(r => console.log(r));

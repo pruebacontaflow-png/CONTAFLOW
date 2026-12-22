@@ -318,3 +318,14 @@ Controles de cuadre: **7 ✅ / 10 🔴** (antes 3 / 14).
 - El botón nativo «Elegir archivo» de los campos de carga lo dibuja el navegador.
 
 **Límites de la prueba.** El recorrido automático cubrió la vista inicial de cada pantalla y los primeros modales, no cada combinación de filtros, pestañas y estados vacíos/error. Si Ro ve algún texto poco legible en un caso así, es un ajuste de una variable. El navegador recuerda el último modo usado: si otra persona ingresa en la misma PC, la pantalla de login aparece con el modo del último usuario y, al entrar, se aplica el suyo (puede haber un cambio de color de un instante).
+
+## Ítem 23 — «Todo conectado» (22/12/2026)
+
+Detalle completo en `docs/integraciones-internas.md`.
+
+- [x] **Punto 0.** Apariencia (Configuración): las opciones dicen solo Claro / Oscuro / Automático, sin textos de ayuda.
+- [x] **Punto 1. Cash Flow conectado al sistema** (sin Excel): real por rubro desde extractos, OP, cobros, DDJJ y cajas sin duplicar (conciliado con fecha del banco; sin extracto: por fecha y marcado «sin conciliar»); proyección automática (facturas, lotes, vencimientos, planes, servicios, acuerdos, comisiones); saldo inicial de bancos + cajas y saldo encadenado; clic en el importe abre los comprobantes; real − proyectado. Prueba con extractos 2026: los 12 meses cuadran al peso con bancos + cajas. Diferencia explicada: **hueco de $ 46.069.843,69 entre el extracto de junio y el de julio**.
+- [x] **Punto 2. Matriz de integración** auditada evento por evento (a–k). Corregido: recibo → fecha de cobro y comisión 4 % automática; lote → certificados de retención, estados válidos en el servidor, no se puede borrar con OP, anular una OP lo devuelve a aprobado; conciliación → propone generar el recibo / ejecutar el lote (con confirmación); DDJJ pagada → se vincula con el débito y el vencimiento.
+- [x] **Punto 3. Controles nuevos** (4): 9 ✅ / 12 🔴 (antes 7 / 10). Los rojos nuevos son los históricos: 56 facturas de lotes de planilla sin OP y 1 factura cobrada sin fecha.
+- [ ] **Pendiente de Ro (⬜):** (1) dato del 30/06–01/07 que falta en los extractos; (2) cuenta contable de los proveedores sin cuenta (102 facturas sin asiento); (3) si se generan OP para las 56 facturas de lotes históricos; (4) fecha de cobro de la factura emitida 00000152; (5) numeración de los certificados de retención (¿continuar la serie 00001-2026-?); (6) comprobante bancario adjunto al lote; (7) tarjetas corporativas: probar cuando haya un resumen real.
+- Pruebas hechas con datos reales y deshechas restaurando el respaldo `pre-pruebas-punto2`; `npx tsc --noEmit` limpio; `PRAGMA integrity_check` ok.

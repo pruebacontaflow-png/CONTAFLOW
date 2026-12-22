@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { vincularPagoDDJJ } from "@/lib/impuestos-pagos";
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -12,7 +13,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       `UPDATE declaraciones_juradas SET tipo=?,periodo=?,vep=?,monto=?,fecha_pago=?,estado=?,notas=? WHERE id=?`,
       [tipo, periodo, vep || "", monto, fecha_pago || null, estado || "pendiente", notas || "", params.id]
     );
-    return NextResponse.json({ ok: true });
+    const avisos = await vincularPagoDDJJ(Number(params.id));
+    return NextResponse.json({ ok: true, avisos });
   } catch {
     return NextResponse.json({ error: "Error interno" }, { status: 500 });
   }

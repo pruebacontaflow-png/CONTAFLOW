@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { SQL_SALDO_CALCULADO } from "@/lib/fondo-fijo-saldo";
 import controlComprobantes from "@/lib/control-comprobantes.json";
+import { calcularSistema, resumir, movimientoNetoBancoYCajas, mesesEntre } from "@/lib/cashflow-sistema";
 
 export interface ControlCuadre {
   id: string;
@@ -344,6 +345,79 @@ export async function GET() {
       detalle: Math.abs(diff) < 1
         ? `Saldo 11301 ${money(saldo)} = pendiente de cobro ${money(esperado)} (${pend?.n} facturas)`
         : `Saldo 11301 ${money(saldo)} vs pendiente de cobro ${money(esperado)} (${pend?.n} facturas): diferencia ${money(diff)}`,
+    });
+  } catch {}
+
+  // ── 18. Lotes ejecutados con todas sus OP ────────────────────────────────
+  try {
+    const it: any = await db.get(`SELECT COUNT(DISTINCT l.id) AS lotes, COUNT(*) AS items FROM lotes_pago_items li JOIN lotes_pago l ON l.id=li.lote_id JOIN facturas_recibidas fr ON fr.id=li.factura_id
+       WHERE l.estado='ejecutado' AND fr.estado NOT IN ('anulada','anulada_nc','rechazada')
+         AND NOT EXISTS (SELECT 1 FROM ordenes_pago op WHERE op.id=li.op_id AND op.estado<>'anulada')
+         AND NOT EXISTS (SELECT 1 FROM ordenes_pago_items i JOIN ordenes_pago o ON o.id=i.orden_pago_id AND o.estado='pagada' WHERE i.factura_id=li.factura_id)`);
+    const par: any = await db.get(`SELECT COUNT(DISTINCT l.id) AS lotes FROM lotes_pago_items li JOIN lotes_pago l ON l.id=li.lote_id JOIN ordenes_pago op ON op.id=li.op_id AND op.estado<>'anulada' WHERE l.estado<>'ejecutado'`);
+    const varios: any = await db.get(`SELECT COUNT(*) AS n FROM lotes_pago_items li JOIN lotes_pago l ON l.id=li.lote_id WHERE l.estado='ejecutado' AND li.factura_id IS NULL`);
+    const nIt = Number(it?.items || 0), nPar = Number(par?.lotes || 0);
+    controles.push({
+      id: "lotes_con_ops",
+      titulo: "Lotes pagados o ejecutados con todas sus OP",
+      estado: nIt === 0 && nPar === 0 ? "verde" : "rojo",
+      detalle: (nIt === 0 && nPar === 0
+        ? "Toda factura de un lote ejecutado tiene su orden de pago pagada y ningún lote tiene OP sin estar ejecutado."
+        : `${nIt} facturas de ${it?.lotes} lotes ejecutados no tienen orden de pago pagada (lotes de la planilla histórica cargados sin OP)${nPar ? `; ${nPar} lotes tienen OP sin estar ejecutados` : ""}.`)
+        + ` Además ${Number(varios?.n || 0)} pagos varios de la planilla (sueldos, VEP, honorarios) no tienen factura: no generan OP.`,
+    });
+  } catch {}
+
+  // ── 19. Recibos con asiento y con comisión calculada ─────────────────────
+  try {
+    const sa: any = await db.get(`SELECT COUNT(*) AS n FROM recibos_cobro r WHERE COALESCE(r.anulado,0)=0 AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_tipo='recibo_cobro' AND a.referencia_id=r.id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`);
+    const sc: any = await db.get(`SELECT COUNT(DISTINCT f.id) AS n FROM recibos_cobro r JOIN recibos_cobro_items ri ON ri.recibo_id=r.id JOIN facturas_emitidas f ON f.id=ri.factura_id
+       WHERE COALESCE(r.anulado,0)=0 AND (f.estado<>'cobrada' OR COALESCE(f.estado_cobro,'')<>'Cobrado' OR COALESCE(f.fecha_cobro,'')='')`);
+    const nA = Number(sa?.n || 0), nC = Number(sc?.n || 0);
+    controles.push({
+      id: "recibos_asiento_comision",
+      titulo: "Recibos de cobro con asiento y con comisión calculada",
+      estado: nA === 0 && nC === 0 ? "verde" : "rojo",
+      detalle: nA === 0 && nC === 0
+        ? "Todo recibo vigente tiene su asiento y dejó la factura cobrada con fecha de cobro (la comisión del comercial se calcula sola)."
+        : `Recibos vigentes sin asiento: ${nA}. Recibos cuya factura no quedó cobrada con fecha de cobro (sin comisión calculada): ${nC}.`,
+    });
+  } catch {}
+
+  // ── 20. Cash Flow real = movimiento neto de bancos + cajas ───────────────
+  try {
+    const anio = hoy.slice(0, 4);
+    const meses = mesesEntre(`${anio}-01-01`, hoy);
+    const r = await calcularSistema(db, { desde: `${anio}-01-01`, hasta: `${anio}-12-31`, moneda: "ARS", hoy });
+    const res = resumir(r.items, mesesEntre(`${anio}-01-01`, `${anio}-12-31`), r.saldoInicial.total, hoy, r.anclas);
+    const difs: string[] = [];
+    for (const m of res.meses) {
+      if (!meses.includes(m.id)) continue;
+      const indep = await movimientoNetoBancoYCajas(db, m.id, "ARS");
+      const d = m.real.neto - m.real.sinConciliar - indep;
+      if (Math.abs(d) >= 1) difs.push(`${m.id}: ${money(d)}`);
+    }
+    controles.push({
+      id: "cashflow_cuadra",
+      titulo: "Cash Flow real del mes = movimiento neto de bancos + cajas",
+      estado: difs.length === 0 ? "verde" : "rojo",
+      detalle: difs.length === 0
+        ? `Los ${meses.length} meses de ${anio} cuadran al peso con el movimiento neto de extractos y cajas (lo sin conciliar se excluye: son OP/cobros aún sin extracto).`
+        : `Meses que no cuadran: ${difs.join("; ")}`,
+    });
+  } catch {}
+
+  // ── 21. Comprobantes que no impactaron en algún módulo ───────────────────
+  try {
+    const partes: string[] = [];
+    for (const [nombre, sql] of [["facturas cobradas sin asiento de cobro","SELECT COUNT(*) AS n FROM facturas_emitidas f WHERE f.estado='cobrada' AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=f.id AND a.referencia_tipo='factura_emitida' AND a.tipo LIKE '%cobro%' AND a.reversa_de IS NULL AND a.reversado_por IS NULL) AND NOT EXISTS (SELECT 1 FROM recibos_cobro_items ri JOIN recibos_cobro r ON r.id=ri.recibo_id AND COALESCE(r.anulado,0)=0 WHERE ri.factura_id=f.id)"],["facturas cobradas sin fecha de cobro (no entran al Cash Flow real ni a la comisión)","SELECT COUNT(*) AS n FROM facturas_emitidas WHERE estado='cobrada' AND (COALESCE(fecha_cobro,'')='' OR COALESCE(estado_cobro,'')<>'Cobrado')"],["facturas recibidas pagadas sin fecha de pago","SELECT COUNT(*) AS n FROM facturas_recibidas WHERE estado='pagada' AND COALESCE(fecha_pago,'')=''"],["OP pagadas sin asiento de pago vigente","SELECT COUNT(*) AS n FROM ordenes_pago o WHERE o.estado='pagada' AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_tipo IN ('orden_pago','rendicion') AND a.referencia_id=o.id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)"],["retenciones sin número de certificado","SELECT COUNT(*) AS n FROM retenciones_aplicadas WHERE COALESCE(anulada,0)=0 AND COALESCE(certificado_numero,'')=''"]] as [string, string][]) {
+      const r: any = await db.get(sql); const n = Number(r?.n || 0); if (n) partes.push(`${n} ${nombre}`);
+    }
+    controles.push({
+      id: "impacto_matriz",
+      titulo: "Comprobantes que impactaron en todos los módulos (matriz de integración)",
+      estado: partes.length === 0 ? "verde" : "rojo",
+      detalle: partes.length === 0 ? "Cobros con asiento y fecha, pagos con fecha y asiento, retenciones con certificado." : partes.join("; "),
     });
   } catch {}
 

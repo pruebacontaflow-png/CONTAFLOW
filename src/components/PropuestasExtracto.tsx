@@ -38,7 +38,7 @@ export function PropuestasExtracto({ extractoId, onCambio }: { extractoId: numbe
         {lista.map(p => (
           <li key={p.tipo + p.linea_id} style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", fontSize: 13, borderTop: "1px solid var(--c-line)", paddingTop: 8 }}>
             <span style={{ flex: "1 1 320px", minWidth: 0 }}>{p.texto} <strong>{fmt.format(p.importe)}</strong></span>
-            <button type="button" className="btn-primary" disabled={trabajando === p.linea_id} onClick={() => void confirmar(p)}>
+            <button type="button" disabled={trabajando === p.linea_id} style={{ minHeight: 34, padding: "6px 14px", borderRadius: 8, border: 0, background: "var(--color-primary)", color: "#fff", fontWeight: 600, fontSize: 13, cursor: trabajando === p.linea_id ? "wait" : "pointer", opacity: trabajando === p.linea_id ? 0.6 : 1 }} onClick={() => void confirmar(p)}>
               {p.tipo === "recibo" ? "Generar recibo" : "Ejecutar lote"}
             </button>
           </li>

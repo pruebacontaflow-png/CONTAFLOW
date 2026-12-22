@@ -454,3 +454,14 @@ Pedido de Ro: opción de apariencia para todo ContaFlow, con el estilo del Dashb
 - **Migración:** 2.345 colores fijos pasados a variables en 68 archivos (script de una sola vez, no se conserva). Los gráficos (Recharts) tienen reglas propias para ejes, grillas, leyendas y tooltips en oscuro.
 - **No cambia:** PDF y Excel (siempre claros, se generan en el servidor).
 - **Prueba:** ver ítem 22 de `docs/checklist-20-12.md`.
+
+## Todo conectado — integración interna (22/12/2026)
+
+Pedido de Ro: un solo sistema; lo que se carga una vez impacta en todos los módulos sin depender de Excel. Detalle y matriz de eventos en `docs/integraciones-internas.md`; prueba en el ítem 23 de `docs/checklist-20-12.md`.
+
+- **Cash Flow del sistema** (`/cashflow`, selector Proyección: Sistema / Excel / ambas): `src/lib/cashflow-sistema.ts`, `/api/cashflow/sistema`, `CashFlowSistema.tsx`. Real = extractos + OP + cobros + DDJJ + cajas sin duplicar; proyección automática desde facturas, lotes, vencimientos, servicios y acuerdos. El Excel de Mari es opcional.
+- **Cobros:** `src/lib/cobros.ts` (`registrarRecibo`, `anularRecibo`) deja la factura cobrada con fecha (la comisión del 4 % se calcula sola) y deshace todo al anular.
+- **Lotes:** `src/lib/lotes-ejecucion.ts` (`ejecutarLote`) es el único camino a «ejecutado»; el servidor valida el orden de estados.
+- **Conciliación:** `src/lib/propuestas-conciliacion.ts` + `/api/extractos/[id]/propuestas` + `PropuestasExtracto.tsx`: propone generar el recibo o ejecutar el lote, siempre con confirmación.
+- **Impuestos:** `src/lib/impuestos-pagos.ts` vincula la DDJJ pagada con el débito del extracto y su vencimiento.
+- **Controles de cuadre:** 4 nuevos (lotes con OP, recibos con asiento y comisión, Cash Flow = bancos + cajas, impacto en todos los módulos). Estado: 9 ✅ / 12 🔴.
