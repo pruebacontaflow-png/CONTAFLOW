@@ -119,7 +119,8 @@
 | `/api/bancos/[id]` | GET/PUT/DELETE | base |
 | `/api/vencimientos` | GET/POST | base |
 | `/api/vencimientos/[id]` | GET/PUT/DELETE | base |
-| `/api/cashflow` | GET | base |
+| `/api/cashflow` | GET | proyección de facturas y vencimientos; ahora con `desde`, `hasta`, `moneda` y `tc` |
+| `/api/cashflow/proyeccion`, `/comparacion`, `/plantilla` | GET, GET, POST | proyección del Excel, real bancario y carga con versión (22/12) |
 | `/api/reportes` | GET (Excel) | base |
 | `/api/importacion` | POST (CSV/Excel) | base |
 | `/api/conciliacion` | GET/POST | base |
@@ -171,7 +172,7 @@
 | Facturas Emitidas | `/facturas-emitidas` | base |
 | Saldos Bancarios | `/bancos` | base |
 | Vencimientos | `/vencimientos` | base |
-| Cash Flow | `/cashflow` | base |
+| Cash Flow | `/cashflow` | Proyección contra real, carga de Excel, exportación XLS/XLSX (22/12) |
 | Reportes (Excel) | `/reportes` | base |
 | Importación CSV/Excel | `/importacion` | base |
 | Conciliación ARCA | `/conciliacion` | base |
@@ -438,3 +439,7 @@ Controles de cuadre: **3 ✅ / 14 🔴**, igual que antes de la etapa. La próxi
 Cargados los 7 bloques (ver `carga-2026.md`). Nuevo: tablas `presupuesto_linea` y `empresa_documentos`; vista «Time Out (budget)» en /presupuesto; /legajo-empresa.
 
 Controles de cuadre: **7 ✅ / 10 🔴**. Lo que más pesa: 102 facturas de proveedores sin cuenta contable, 92 facturas pagadas sin OP, 200 diferencias ARCA de 2025 y 14 facturas 2025 con OPs en cuotas asentadas por el total.
+
+## Cash Flow: proyección contra real (22/12/2026)
+
+Cambio de Mari aplicado y probado en pantalla (rama `mejora/cashflow-excel`, mergeada a `master`). Nueva tabla `cashflow_planes` (una versión por carga, la activa es la última de cada año). `db.ts` inicializa una sola vez y crea las tablas que faltaban en instalaciones nuevas; el listado de Lotes de Pagos muestra un mensaje cuando falla la carga o vence la sesión. Todavía no hay una proyección real cargada: la carga Ro o Mari con su Excel. Controles de cuadre sin cambios: **7 ✅ / 10 🔴**.

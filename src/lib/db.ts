@@ -3,7 +3,7 @@ import { migrarNumeracion } from "./numeracion";
 import path from "path";
 
 let client: Client | null = null;
-let initialized = false;
+let initPromise: Promise<void> | null = null;
 
 function getClient(): Client {
   if (!client) {
@@ -51,13 +51,26 @@ export const db = {
 };
 
 async function ensureInit() {
-  if (initialized) return;
-  initialized = true;
-  await initializeSchema();
+  if (!initPromise) {
+    initPromise = initializeSchema().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  await initPromise;
 }
 
 async function tryAlter(sql: string) {
   try { await getClient().execute(sql); } catch {}
+}
+
+async function addColumnIfMissing(table: string, definition: string) {
+  const column = definition.split(" ")[0];
+  const c = getClient();
+  const result = await c.execute(`PRAGMA table_info(${table})`);
+  if (!result.rows.some((row) => row.name === column)) {
+    await c.execute(`ALTER TABLE ${table} ADD COLUMN ${definition}`);
+  }
 }
 
 async function initializeSchema() {
@@ -655,6 +668,28 @@ async function initializeSchema() {
   )`);
 
   // B20 — flag prioritario en lotes_pago
+  // Las instalaciones nuevas no pasan por las migraciones manuales del Bloque 1.
+  await c.execute(`CREATE TABLE IF NOT EXISTS lotes_pago (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    estado TEXT DEFAULT 'borrador',
+    creado_por TEXT DEFAULT '',
+    total REAL DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now'))
+  )`);
+  await c.execute(`CREATE TABLE IF NOT EXISTS lotes_pago_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lote_id INTEGER NOT NULL,
+    factura_id INTEGER,
+    importe REAL DEFAULT 0,
+    descripcion TEXT DEFAULT ''
+  )`);
+  await addColumnIfMissing("lotes_pago_items", "proveedor TEXT DEFAULT ''");
+  await addColumnIfMissing("lotes_pago_items", "comprobante TEXT DEFAULT ''");
+  await addColumnIfMissing("lotes_pago_items", "cbu TEXT DEFAULT ''");
+  await addColumnIfMissing("lotes_pago_items", "cuit TEXT DEFAULT ''");
+  await addColumnIfMissing("lotes_pago_items", "fecha_factura TEXT DEFAULT ''");
   await tryAlter(`ALTER TABLE lotes_pago ADD COLUMN prioritario INTEGER DEFAULT 0`);
 
   // ── BLOQUE C ──────────────────────────────────────────────────────────────
@@ -938,6 +973,99 @@ async function initializeSchema() {
     subido_por TEXT DEFAULT '', anulado INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))`);
   // Los recibos se anulan (con reverso de su asiento), no se borran
   await tryAlter(`ALTER TABLE recibos_cobro ADD COLUMN anulado INTEGER DEFAULT 0`);
+  await c.execute(`CREATE TABLE IF NOT EXISTS servicios_recurrentes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      descripcion TEXT NOT NULL DEFAULT '',
+      tipo TEXT NOT NULL DEFAULT 'debito_automatico',
+      proveedor_id INTEGER,
+      monto REAL DEFAULT 0,
+      moneda TEXT DEFAULT 'ARS',
+      periodicidad TEXT DEFAULT 'mensual',
+      fecha_proximo_vto TEXT DEFAULT '',
+      cbu_debito TEXT DEFAULT '',
+      estado TEXT DEFAULT 'activo',
+      notas TEXT DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now'))
+    )`);
+  await c.execute(`CREATE TABLE IF NOT EXISTS nominas_banco (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      banco TEXT NOT NULL DEFAULT '',
+      fecha TEXT NOT NULL,
+      archivo_pdf TEXT DEFAULT '',
+      total REAL DEFAULT 0,
+      empleados INTEGER DEFAULT 0,
+      notas TEXT DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now'))
+    )`);
+  // Completar el esquema limpio con las columnas de las migraciones históricas.
+  await addColumnIfMissing("plan_cuentas", "clase TEXT DEFAULT ''");
+  await addColumnIfMissing("plan_cuentas", "saldo_habitual TEXT DEFAULT ''");
+  await addColumnIfMissing("plan_cuentas", "habilitado INTEGER DEFAULT 1");
+  await addColumnIfMissing("plan_cuentas", "ajuste_inflacion INTEGER DEFAULT 0");
+  await addColumnIfMissing("plan_cuentas", "afecta_conversion INTEGER DEFAULT 0");
+  await addColumnIfMissing("plan_cuentas", "resultado_tenencia INTEGER DEFAULT 0");
+  await addColumnIfMissing("plan_cuentas", "unidad_adicional INTEGER DEFAULT 0");
+  await addColumnIfMissing("plan_cuentas", "es_axi INTEGER DEFAULT 0");
+  await addColumnIfMissing("proveedores", "nombre_en_cxp TEXT DEFAULT ''");
+  await addColumnIfMissing("proveedores", "cbu TEXT DEFAULT ''");
+  await addColumnIfMissing("proveedores", "servicio TEXT DEFAULT ''");
+  await addColumnIfMissing("proveedores", "cuenta_contable_id INTEGER");
+  await addColumnIfMissing("proveedores", "direccion TEXT DEFAULT ''");
+  await addColumnIfMissing("proveedores", "contacto TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_recibidas", "iva_otras REAL DEFAULT 0");
+  await addColumnIfMissing("facturas_recibidas", "importe_sin_iva_discriminado REAL DEFAULT 0");
+  await addColumnIfMissing("facturas_recibidas", "periodo TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_recibidas", "proyecto TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_recibidas", "centro_costo TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_recibidas", "area TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_recibidas", "linea_negocio TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_recibidas", "estado_pago TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_emitidas", "otros_tributos REAL DEFAULT 0");
+  await addColumnIfMissing("facturas_emitidas", "periodo TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_emitidas", "proyecto TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_emitidas", "linea_negocio TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_emitidas", "estado_cobro TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_emitidas", "fecha_cobro TEXT DEFAULT ''");
+  await addColumnIfMissing("extractos_lineas", "nro_comprobante TEXT DEFAULT ''");
+  await addColumnIfMissing("extractos_lineas", "codigo_banco TEXT DEFAULT ''");
+  await addColumnIfMissing("extractos_lineas", "comentario TEXT DEFAULT ''");
+  await addColumnIfMissing("extractos_lineas", "linea_negocio TEXT DEFAULT ''");
+  await addColumnIfMissing("extractos_lineas", "cuenta_tango TEXT DEFAULT ''");
+  await addColumnIfMissing("extractos_lineas", "comentario_ro TEXT DEFAULT ''");
+  await addColumnIfMissing("extractos_lineas", "tiene_dos_cuentas INTEGER DEFAULT 0");
+  await addColumnIfMissing("extractos_bancarios", "origen TEXT DEFAULT 'historico_2025'");
+  await addColumnIfMissing("extractos_lineas", "origen TEXT DEFAULT 'historico_2025'");
+  await addColumnIfMissing("ordenes_pago", "op_nro_tango TEXT DEFAULT ''");
+  await addColumnIfMissing("ordenes_pago", "linea_extracto_id INTEGER");
+  await addColumnIfMissing("ordenes_pago", "a_revisar INTEGER DEFAULT 0");
+  await addColumnIfMissing("ordenes_pago", "revisar_motivo TEXT DEFAULT ''");
+  await addColumnIfMissing("ordenes_pago", "pago_a_cuenta_2024 INTEGER DEFAULT 0");
+  await addColumnIfMissing("ordenes_pago", "diferencia REAL DEFAULT 0");
+  await addColumnIfMissing("ordenes_pago", "comprobante_paths TEXT DEFAULT ''");
+  await addColumnIfMissing("ordenes_pago", "cuit_proveedor TEXT DEFAULT ''");
+  await addColumnIfMissing("ordenes_pago", "nombre_en_banco TEXT DEFAULT ''");
+  await addColumnIfMissing("ordenes_pago", "origen TEXT DEFAULT 'manual'");
+  await addColumnIfMissing("ordenes_pago_items", "tipo TEXT DEFAULT 'factura'");
+  await addColumnIfMissing("ordenes_pago_items", "descripcion TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_aplicadas", "fecha TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_aplicadas", "cuit_retenido TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_aplicadas", "retenido TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_aplicadas", "certificado_path TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_aplicadas", "monto_comprobante REAL DEFAULT 0");
+  await addColumnIfMissing("retenciones_aplicadas", "comprobante_origen TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_recibidas", "estado_31_12_2025 TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_recibidas", "pdf_extra_paths TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_emitidas", "estado_31_12_2025 TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_emitidas", "fecha_pago TEXT DEFAULT ''");
+  await c.execute(`CREATE TABLE IF NOT EXISTS cashflow_planes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, anio INTEGER NOT NULL,
+    moneda TEXT NOT NULL CHECK (moneda IN ('ARS','USD')),
+    archivo TEXT NOT NULL, hoja TEXT NOT NULL, meses_json TEXT NOT NULL, huella TEXT NOT NULL,
+    creado_por TEXT NOT NULL DEFAULT '', creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+  await c.execute(`CREATE INDEX IF NOT EXISTS cashflow_planes_anio_id ON cashflow_planes(anio,id)`);
+  await addColumnIfMissing("cashflow_planes", "detalle_json TEXT NOT NULL DEFAULT '[]'");
+
   await migrarNumeracion(c);
   await c.execute(`CREATE TABLE IF NOT EXISTS presupuesto_cuentas (
     id INTEGER PRIMARY KEY AUTOINCREMENT, cuenta_id INTEGER NOT NULL, anio INTEGER NOT NULL, mes INTEGER NOT NULL,

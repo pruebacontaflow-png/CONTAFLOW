@@ -125,3 +125,65 @@ textarea:focus {
 .badge-blue { background: var(--color-primary-light); color: var(--color-primary); }
 .badge-gray { background: #f0f2f5; color: #6b7280; }
 .badge-orange { background: #fff3e0; color: #e65100; }
+
+/* Densidad compacta, solo para la pantalla de Cash Flow. */
+.cashflow-compacto { font-size: 12px; }
+.cashflow-compacto :is(input,select,button) { font-size: 12px; }
+.cashflow-compacto .data-table { font-size: 9px; line-height: 1.35; }
+.cashflow-compacto .data-table th { font-size: 10px; letter-spacing: .02em; }
+.cashflow-compacto .data-table tbody th { font-size: inherit; text-transform: none; }
+.cashflow-compacto .data-table :is(thead,tfoot,.cashflow-destacado) { font-size: 10px; }
+.cashflow-compacto .data-table :is(th,td) { padding: 5px 8px; }
+
+/* Jerarquía y contraste del Excel, solo en la proyección anual. */
+.cashflow-compacto .plan-estado { box-shadow: inset 0 3px 0 var(--plan-acento, #b78b21); }
+.cashflow-compacto .plan-estado.plan-ingreso { --plan-acento:#14805e; background:#eef8f2; color:#145640; }
+.cashflow-compacto .plan-estado.plan-egreso { --plan-acento:#b64748; background:#fff1f0; color:#8c292c; }
+.cashflow-compacto .plan-estado.plan-saldo { --plan-acento:#cda93a; background:#fff9e5; color:#604711; }
+.cashflow-compacto .plan-estado.plan-neto { --plan-acento:#477c9c; background:#f0f6fb; color:#274c67; }
+.cashflow-compacto .plan-tabla :is(th,td) { border-bottom:1px solid #e3eaf0; }
+.cashflow-compacto .plan-tabla tbody th { background:white; }
+.cashflow-compacto .plan-tabla thead th { background:#eaf1f7; color:#29455d; }
+.cashflow-compacto .plan-tabla tr:is(.plan-ingreso,.plan-egreso,.plan-neto,.plan-saldo) > :is(th,td),
+.cashflow-compacto .plan-tabla tr:is(.plan-grupo,.plan-seccion,.plan-subtitulo) > :is(th,td) { background:var(--plan-fondo); color:var(--plan-color); }
+.cashflow-compacto .plan-tabla .plan-ingreso { --plan-fondo:#edf8f0; --plan-color:#135e44; }
+.cashflow-compacto .plan-tabla .plan-egreso { --plan-fondo:#fff0ef; --plan-color:#942f30; }
+.cashflow-compacto .plan-tabla .plan-saldo { --plan-fondo:#fff7d9; --plan-color:#64501c; }
+.cashflow-compacto .plan-tabla .plan-neto { --plan-fondo:#edf4fa; --plan-color:#2b4d68; }
+.cashflow-compacto .plan-tabla .plan-grupo { --plan-fondo:#dcefe2; --plan-color:#174b37; }
+.cashflow-compacto .plan-tabla .plan-subtitulo { --plan-fondo:#e6f2ea; --plan-color:#28543e; }
+.cashflow-compacto .plan-tabla .plan-subtitulo.plan-bloque-egresos { --plan-fondo:#fae6e4; --plan-color:#7b3537; }
+.cashflow-compacto .plan-tabla .plan-seccion.plan-bloque-ingresos { --plan-fondo:#c9e7d4; --plan-color:#164c34; }
+.cashflow-compacto .plan-tabla .plan-seccion.plan-bloque-egresos { --plan-fondo:#f6d9d6; --plan-color:#7e282b; }
+.cashflow-compacto .plan-tabla .plan-grupo th { border-left:3px solid #61a67e; }
+.cashflow-compacto .plan-tabla .plan-hijo th { border-left:3px solid #dcefe2; }
+.cashflow-compacto .plan-tabla .plan-grupo-control { height:auto; min-height:18px; padding:0; border:0; background:transparent; color:inherit; font-size:10px; font-weight:700; display:inline-flex; align-items:center; gap:5px; cursor:pointer; text-align:left; }
+.cashflow-compacto .plan-tabla .plan-grupo-control:focus-visible { outline:2px solid #225e6e; outline-offset:2px; }
+.cashflow-compacto .plan-tabla .plan-grupo-flecha { flex:0 0 12px; text-align:center; }
+.cashflow-compacto .plan-tabla .plan-separador td { height:12px; padding:0; border:0; background:#fff; }
+
+.cashflow-compacto .plan-tabla .plan-grupo.plan-bloque-egresos { --plan-fondo:#fae6e4; --plan-color:#7b3537; }
+.cashflow-compacto .plan-tabla .plan-grupo.plan-bloque-egresos th { border-left-color:#d18c83; }
+.cashflow-compacto .plan-tabla .plan-hijo.plan-bloque-egresos th { border-left-color:#f0d6d2; }
+.cashflow-compacto .plan-tabla tr.plan-resumen-normal { font-weight:400; }
+.cashflow-compacto .plan-tabla tr.plan-resumen-normal > th { font-weight:400; }
+.cashflow-compacto .plan-exportar { padding:7px 12px; border:1px solid #bbd4c8; background:#f5fbf7; border-radius:6px; color:#18563f; font-weight:600; cursor:pointer; }
+.cashflow-compacto .plan-exportar:disabled { opacity:.6; cursor:wait; }
+
+/* Filtros compactos y carga de Excel bajo demanda. */
+.cashflow-controles { background:#fff; border-bottom:1px solid #e3e8ed; padding:8px 28px; }
+.cashflow-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.cashflow-barra { display:flex; align-items:flex-end; flex-wrap:wrap; gap:6px 8px; }
+.cashflow-barra label { display:grid; gap:2px; color:#374151; font-size:10px; font-weight:600; }
+.cashflow-barra :is(input,select,button) { box-sizing:border-box; height:30px; padding:3px 8px; border:1px solid #d2dbe3; border-radius:6px; color:#172b3d; background:#fff; }
+.cashflow-barra input[type=date] { width:126px; }
+.cashflow-barra .cashflow-cambio { width:102px; }
+.cashflow-barra button { cursor:pointer; white-space:nowrap; }
+.cashflow-barra .cashflow-aplicar { color:#fff; background:#0f6e56; border-color:#0f6e56; font-weight:600; }
+.cashflow-barra .cashflow-carga-boton { margin-inline-start:auto; color:#18563f; border-color:#bbd4c8; background:#f5fbf7; font-weight:600; }
+.cashflow-carga { padding:10px; margin-top:8px; border:1px solid #e3e8ed; border-radius:8px; background:#f7fafb; }
+.cashflow-carga > :is(p,[role=status]) { margin:5px 0 0; }
+@media (max-width:760px) {
+  .cashflow-controles { padding:8px 14px; }
+  .cashflow-barra .cashflow-carga-boton { margin-inline-start:0; }
+}
