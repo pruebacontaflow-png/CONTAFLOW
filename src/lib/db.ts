@@ -911,6 +911,9 @@ async function initializeSchema() {
   // contador tiene solo lectura (sin permisos de lotes aunque se configuren)
   await tryAlter(`ALTER TABLE usuarios ADD COLUMN permisos TEXT DEFAULT '[]'`);
 
+  // Apariencia de pantalla por usuario: 'claro' | 'oscuro' | 'auto' (modo claro/oscuro)
+  await tryAlter(`ALTER TABLE usuarios ADD COLUMN tema TEXT DEFAULT 'claro'`);
+
   // Punto 5 (review) — tarjetas corporativas (modo manual)
   await c.execute(`CREATE TABLE IF NOT EXISTS tarjetas_corporativas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

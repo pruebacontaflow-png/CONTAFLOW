@@ -57,14 +57,14 @@ export default function PeriodosPage() {
     <div style={{ padding: "28px" }}>
       <div style={{ marginBottom: "24px" }}>
         <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>Períodos contables</h1>
-        <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>
+        <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "4px" }}>
           El cierre de período requiere que el total Debe = Haber. Los períodos cerrados no aceptan nuevos asientos.
         </p>
       </div>
 
-      <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+      <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
         {loading ? (
-          <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+          <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
         ) : (
           <table className="data-table">
             <thead>
@@ -97,8 +97,8 @@ export default function PeriodosPage() {
                       </td>
                       <td style={{ textAlign: "center" }}>
                         <span style={{
-                          background: cerrado ? "#f0f2f5" : "#e6f4f0",
-                          color: cerrado ? "#6b7280" : "#0F6E56",
+                          background: cerrado ? "var(--c-surface-2)" : "var(--color-positive-light)",
+                          color: cerrado ? "var(--color-text-secondary)" : "var(--color-positive-text)",
                           padding: "2px 10px", borderRadius: "10px", fontSize: "11px", fontWeight: "600",
                           display: "inline-flex", alignItems: "center", gap: "5px"
                         }}>
@@ -106,9 +106,9 @@ export default function PeriodosPage() {
                           {cerrado ? "Cerrado" : "Abierto"}
                         </span>
                       </td>
-                      <td style={{ fontSize: "12px", color: "#6b7280" }}>
+                      <td style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>
                         {p.cerrado_por ? (
-                          <span>{p.cerrado_por}<br /><span style={{ fontSize: "11px", color: "#9ca3af" }}>{p.fecha_cierre?.slice(0,10)}</span></span>
+                          <span>{p.cerrado_por}<br /><span style={{ fontSize: "11px", color: "var(--c-text-muted)" }}>{p.fecha_cierre?.slice(0,10)}</span></span>
                         ) : "—"}
                       </td>
                       <td>
@@ -118,8 +118,8 @@ export default function PeriodosPage() {
                             disabled={accionId === p.id}
                             style={{
                               display: "flex", alignItems: "center", gap: "6px",
-                              background: cerrado ? "#e8f0fa" : "#f0f2f5",
-                              color: cerrado ? "#185fa5" : "#374151",
+                              background: cerrado ? "var(--color-primary-light)" : "var(--c-surface-2)",
+                              color: cerrado ? "var(--color-primary-text)" : "var(--c-text-2)",
                               border: "none", borderRadius: "8px", padding: "7px 14px",
                               fontSize: "12px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit"
                             }}
@@ -131,14 +131,14 @@ export default function PeriodosPage() {
                     </tr>
                     {res && (
                       <tr key={`msg-${p.id}`}>
-                        <td colSpan={7} style={{ padding: "0 16px 10px 16px", background: "#fafbfc" }}>
+                        <td colSpan={7} style={{ padding: "0 16px 10px 16px", background: "var(--c-surface)" }}>
                           {res.ok && (
-                            <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#0F6E56", fontSize: "13px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--color-positive-text)", fontSize: "13px" }}>
                               <CheckCircle size={14} /> Operación realizada correctamente.
                             </div>
                           )}
                           {res.error && (
-                            <div style={{ background: "#f9ece7", border: "0.5px solid #993C1D", borderRadius: "8px", padding: "8px 12px", color: "#993C1D", fontSize: "12px", display: "flex", gap: "8px", alignItems: "flex-start" }}>
+                            <div style={{ background: "var(--color-negative-light)", border: "0.5px solid var(--color-negative)", borderRadius: "8px", padding: "8px 12px", color: "var(--color-negative-text)", fontSize: "12px", display: "flex", gap: "8px", alignItems: "flex-start" }}>
                               <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: "2px" }} />
                               <div>
                                 <div style={{ fontWeight: "600" }}>{res.error}</div>
@@ -161,7 +161,7 @@ export default function PeriodosPage() {
         )}
       </div>
 
-      <div style={{ marginTop: "16px", fontSize: "12px", color: "#9ca3af", lineHeight: "1.6" }}>
+      <div style={{ marginTop: "16px", fontSize: "12px", color: "var(--c-text-muted)", lineHeight: "1.6" }}>
         <strong>Nota:</strong> Para cerrar un período, la suma de todos los debe debe ser igual a la suma de todos los haber en ese período.
         Si encontrás una diferencia, revisá los asientos del período en la sección <em>Asientos contables</em>.
       </div>

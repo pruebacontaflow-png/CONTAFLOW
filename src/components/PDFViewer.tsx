@@ -27,7 +27,7 @@ export function PDFViewerModal({ filename, titulo, onClose }: PDFViewerModalProp
     >
       <div
         style={{
-          background: "white",
+          background: "var(--color-card)",
           borderRadius: "12px",
           width: "100%",
           maxWidth: "900px",
@@ -43,14 +43,14 @@ export function PDFViewerModal({ filename, titulo, onClose }: PDFViewerModalProp
             justifyContent: "space-between",
             alignItems: "center",
             padding: "16px 20px",
-            borderBottom: "0.5px solid rgba(0,0,0,0.10)",
+            borderBottom: "0.5px solid var(--color-border)",
             flexShrink: 0,
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <div
               style={{
-                background: "#e8f0fa",
+                background: "var(--color-primary-light)",
                 borderRadius: "8px",
                 width: "34px",
                 height: "34px",
@@ -59,13 +59,13 @@ export function PDFViewerModal({ filename, titulo, onClose }: PDFViewerModalProp
                 justifyContent: "center",
               }}
             >
-              <FileText size={18} color="#185fa5" />
+              <FileText size={18} color="var(--color-primary-text)" />
             </div>
             <div>
-              <div style={{ fontWeight: "600", fontSize: "14px", color: "#1a1a2e" }}>
+              <div style={{ fontWeight: "600", fontSize: "14px", color: "var(--color-text)" }}>
                 {titulo}
               </div>
-              <div style={{ fontSize: "11px", color: "#9ca3af" }}>{filename}</div>
+              <div style={{ fontSize: "11px", color: "var(--c-text-muted)" }}>{filename}</div>
             </div>
           </div>
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -76,12 +76,12 @@ export function PDFViewerModal({ filename, titulo, onClose }: PDFViewerModalProp
                 display: "flex",
                 alignItems: "center",
                 gap: "6px",
-                background: "#f7f8fa",
-                border: "0.5px solid rgba(0,0,0,0.12)",
+                background: "var(--c-surface)",
+                border: "0.5px solid var(--color-border-strong)",
                 borderRadius: "7px",
                 padding: "6px 12px",
                 fontSize: "12px",
-                color: "#374151",
+                color: "var(--c-text-2)",
                 textDecoration: "none",
                 fontWeight: "500",
               }}
@@ -91,8 +91,8 @@ export function PDFViewerModal({ filename, titulo, onClose }: PDFViewerModalProp
             <button
               onClick={onClose}
               style={{
-                background: "#f7f8fa",
-                border: "0.5px solid rgba(0,0,0,0.12)",
+                background: "var(--c-surface)",
+                border: "0.5px solid var(--color-border-strong)",
                 borderRadius: "7px",
                 width: "32px",
                 height: "32px",
@@ -100,7 +100,7 @@ export function PDFViewerModal({ filename, titulo, onClose }: PDFViewerModalProp
                 alignItems: "center",
                 justifyContent: "center",
                 cursor: "pointer",
-                color: "#6b7280",
+                color: "var(--color-text-secondary)",
               }}
             >
               <X size={16} />

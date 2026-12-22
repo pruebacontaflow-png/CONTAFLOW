@@ -6,14 +6,21 @@ import { VerAcuerdo } from "@/components/VerAcuerdo";
 import { formatCurrency } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
-const NAV = "#0d1b2e";
-const NAV2 = "#152338";
-const NAV3 = "#1e3350";
+// Colores del tablero: siguen el modo claro/oscuro elegido en Configuración.
+// En oscuro dan la paleta original del Dashboard Comercial (#0d1b2e / #152338 / #1e3350).
+const NAV = "var(--color-bg)";
+const NAV2 = "var(--color-card)";
+const NAV3 = "var(--color-border)";
+const TEXT = "var(--color-text)";
+const MUTED = "var(--color-text-secondary)";
+// Colores de gráficos (iguales en los dos modos)
 const ACCENT = "#3b82f6";
 const GREEN = "#22c55e";
 const AMBER = "#f59e0b";
-const TEXT = "#e2e8f0";
-const MUTED = "#64748b";
+// Variantes para texto, con contraste AA en cada modo
+const ACCENT_T = "var(--color-primary-text)";
+const GREEN_T = "var(--color-positive-text)";
+const AMBER_T = "var(--color-warning-text)";
 
 const MONTH_LABELS: Record<string, string> = {
   "01": "Ene", "02": "Feb", "03": "Mar", "04": "Abr", "05": "May", "06": "Jun",
@@ -36,10 +43,10 @@ function SemiGauge({ pct }: { pct: number }) {
   const full = Math.PI * r;
 
   const steps = [
-    { pct: 25, color: "#ef4444" },
-    { pct: 25, color: "#f59e0b" },
-    { pct: 25, color: "#3b82f6" },
-    { pct: 25, color: "#22c55e" },
+    { pct: 25, color: "var(--color-negative-text)" },
+    { pct: 25, color: "var(--color-warning-text)" },
+    { pct: 25, color: "var(--color-primary-text)" },
+    { pct: 25, color: "var(--color-positive-text)" },
   ];
 
   let offset = 0;
@@ -64,10 +71,10 @@ function SemiGauge({ pct }: { pct: number }) {
       <line
         x1={cx} y1={cy}
         x2={nx} y2={ny}
-        stroke="white" strokeWidth="2.5" strokeLinecap="round"
+        stroke="var(--color-text)" strokeWidth="2.5" strokeLinecap="round"
       />
-      <circle cx={cx} cy={cy} r="6" fill="white" />
-      <text x={cx} y={cy + 22} textAnchor="middle" fill="white" fontSize="22" fontWeight="700">
+      <circle cx={cx} cy={cy} r="6" fill="var(--color-text)" />
+      <text x={cx} y={cy + 22} textAnchor="middle" fill="var(--color-text)" fontSize="22" fontWeight="700">
         {pct.toFixed(1)}%
       </text>
       <text x={cx} y={cy + 36} textAnchor="middle" fill={MUTED} fontSize="10">Beneficios/Facturación</text>
@@ -125,10 +132,10 @@ export default function ComercialDashboardPage() {
         {/* KPI chips */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "12px", padding: "16px 28px" }}>
           {[
-            { label: "Facturación año", value: formatCurrency(gauge.facturacion), color: ACCENT },
-            { label: "Costos año",      value: formatCurrency(gauge.costos),      color: "#f87171" },
-            { label: "Beneficios",      value: formatCurrency(gauge.beneficios),  color: GREEN },
-            { label: "Acuerdos activos",value: acuerdos.activos ?? 0,             color: AMBER },
+            { label: "Facturación año", value: formatCurrency(gauge.facturacion), color: ACCENT_T },
+            { label: "Costos año",      value: formatCurrency(gauge.costos),      color: "var(--color-negative-text)" },
+            { label: "Beneficios",      value: formatCurrency(gauge.beneficios),  color: GREEN_T },
+            { label: "Acuerdos activos",value: acuerdos.activos ?? 0,             color: AMBER_T },
           ].map((k, i) => (
             <div key={i} style={{ background: NAV2, borderRadius: "12px", padding: "14px 18px", border: `0.5px solid ${NAV3}` }}>
               <div style={{ fontSize: "11px", color: MUTED, marginBottom: "4px" }}>{k.label}</div>
@@ -151,7 +158,7 @@ export default function ComercialDashboardPage() {
                       <td style={{ padding: "4px" }}>{MONTH_LABELS[p.mes.slice(5, 7)] ?? p.mes}</td>
                       <td style={{ textAlign: "right" }}>{formatCurrency(p.proyectado)}</td>
                       <td style={{ textAlign: "right" }}>{formatCurrency(p.real)}</td>
-                      <td style={{ textAlign: "right", color: c >= 96 ? GREEN : c >= 61 ? AMBER : "#f87171" }}>{c.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%</td>
+                      <td style={{ textAlign: "right", color: c >= 96 ? GREEN_T : c >= 61 ? AMBER_T : "var(--color-negative-text)" }}>{c.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%</td>
                       <td style={{ textAlign: "right" }}>{formatCurrency(p.gastos)}</td>
                     </tr>
                   );
@@ -176,7 +183,7 @@ export default function ComercialDashboardPage() {
                   <XAxis dataKey="nombre" tick={{ fontSize: 9, fill: MUTED }} angle={-35} textAnchor="end" interval={0} />
                   <YAxis tick={{ fontSize: 9, fill: MUTED }} tickFormatter={v => `${(v / 1e6).toFixed(1)}M`} />
                   <Tooltip
-                    contentStyle={{ background: NAV3, border: "none", borderRadius: "8px", fontSize: "11px", color: TEXT }}
+                    contentStyle={{ background: "var(--c-surface-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", fontSize: "11px", color: TEXT }}
                     formatter={(v: any) => formatCurrency(v)}
                   />
                   <Bar dataKey="total_facturado" radius={[4, 4, 0, 0]}>
@@ -229,11 +236,11 @@ export default function ComercialDashboardPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px" }}>
                 <span style={{ color: MUTED }}>Costos</span>
-                <span style={{ color: "#f87171", fontFamily: "monospace" }}>{formatCurrency(gauge.costos)}</span>
+                <span style={{ color: "var(--color-negative-text)", fontFamily: "monospace" }}>{formatCurrency(gauge.costos)}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", borderTop: `0.5px solid ${NAV3}`, paddingTop: "6px" }}>
-                <span style={{ color: GREEN, fontWeight: "600" }}>Beneficios</span>
-                <span style={{ color: GREEN, fontFamily: "monospace", fontWeight: "700" }}>{formatCurrency(gauge.beneficios)}</span>
+                <span style={{ color: GREEN_T, fontWeight: "600" }}>Beneficios</span>
+                <span style={{ color: GREEN_T, fontFamily: "monospace", fontWeight: "700" }}>{formatCurrency(gauge.beneficios)}</span>
               </div>
             </div>
           </div>
@@ -260,7 +267,7 @@ export default function ComercialDashboardPage() {
                   {topVendedores.map((v: any, i: number) => (
                     <tr key={i} style={{ borderBottom: `0.5px solid ${NAV3}` }}>
                       <td style={{ padding: "7px 8px", color: TEXT }}>{v.nombre}</td>
-                      <td style={{ padding: "7px 8px", textAlign: "right", color: GREEN, fontFamily: "monospace" }}>{formatCurrency(v.total_comisiones)}</td>
+                      <td style={{ padding: "7px 8px", textAlign: "right", color: GREEN_T, fontFamily: "monospace" }}>{formatCurrency(v.total_comisiones)}</td>
                       <td style={{ padding: "7px 8px", textAlign: "right", color: MUTED }}>{v.cant_comisiones}</td>
                     </tr>
                   ))}
@@ -271,7 +278,7 @@ export default function ComercialDashboardPage() {
 
           {/* TOP acuerdos */}
           <div style={{ background: NAV2, borderRadius: "14px", padding: "18px", border: `0.5px solid ${NAV3}` }}>
-            <div style={{ fontSize: "11px", letterSpacing: "1.5px", color: MUTED, textTransform: "uppercase", marginBottom: "12px" }}>TOP Acuerdos activos · <a href="/comercial/acuerdos" style={{ color: AMBER }}>ver todos</a></div>
+            <div style={{ fontSize: "11px", letterSpacing: "1.5px", color: MUTED, textTransform: "uppercase", marginBottom: "12px" }}>TOP Acuerdos activos · <a href="/comercial/acuerdos" style={{ color: AMBER_T }}>ver todos</a></div>
             {topAcuerdos.length === 0 ? (
               <div style={{ fontSize: "12px", color: MUTED }}>Sin datos</div>
             ) : (
@@ -290,7 +297,7 @@ export default function ComercialDashboardPage() {
                     <tr key={i} style={{ borderBottom: `0.5px solid ${NAV3}` }}>
                       <td style={{ padding: "7px 8px", color: TEXT, maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.descripcion}</td>
                       <td style={{ padding: "7px 8px", color: MUTED, maxWidth: "100px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.cliente_nombre}</td>
-                      <td style={{ padding: "7px 8px", textAlign: "right", color: AMBER, fontFamily: "monospace" }}>{formatCurrency(a.importe_mensual)}</td>
+                      <td style={{ padding: "7px 8px", textAlign: "right", color: AMBER_T, fontFamily: "monospace" }}>{formatCurrency(a.importe_mensual)}</td>
                       <td style={{ padding: "7px 8px", color: MUTED, fontSize: "11px" }}>{a.responsable}</td>
                       <td style={{ padding: "7px 8px", textAlign: "right" }}><VerAcuerdo id={Number(a.id)} texto="Ver" /></td>
                     </tr>

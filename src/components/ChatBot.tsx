@@ -91,7 +91,7 @@ export function ChatBot() {
         style={{
           position: "fixed", bottom: "24px", right: "24px", zIndex: 500,
           width: "52px", height: "52px", borderRadius: "50%",
-          background: "#185fa5", color: "white", border: "none",
+          background: "var(--color-primary)", color: "white", border: "none",
           display: "flex", alignItems: "center", justifyContent: "center",
           cursor: "pointer", boxShadow: "0 4px 16px rgba(24,95,165,0.35)",
           transition: "transform 0.15s",
@@ -106,13 +106,13 @@ export function ChatBot() {
         <div style={{
           position: "fixed", bottom: "84px", right: "24px", zIndex: 499,
           width: "380px", height: "520px",
-          background: "white", borderRadius: "16px",
-          border: "0.5px solid rgba(0,0,0,0.12)",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.15)",
+          background: "var(--color-card)", borderRadius: "16px",
+          border: "0.5px solid var(--color-border-strong)",
+          boxShadow: "0 8px 32px var(--color-border-strong)",
           display: "flex", flexDirection: "column", overflow: "hidden",
         }}>
           {/* Header */}
-          <div style={{ padding: "14px 18px", background: "#185fa5", display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ padding: "14px 18px", background: "var(--color-primary)", display: "flex", alignItems: "center", gap: "10px" }}>
             <Bot size={18} color="white" />
             <div>
               <div style={{ fontSize: "14px", fontWeight: "700", color: "white" }}>Asistente ContaFlow</div>
@@ -126,15 +126,15 @@ export function ChatBot() {
               <div key={i} style={{ display: "flex", gap: "8px", alignItems: "flex-start", flexDirection: m.role === "user" ? "row-reverse" : "row" }}>
                 <div style={{
                   flexShrink: 0, width: "28px", height: "28px", borderRadius: "50%",
-                  background: m.role === "user" ? "#185fa5" : "#f3f4f6",
+                  background: m.role === "user" ? "var(--color-primary)" : "var(--c-surface-2)",
                   display: "flex", alignItems: "center", justifyContent: "center",
                 }}>
-                  {m.role === "user" ? <User size={14} color="white" /> : <Bot size={14} color="#6b7280" />}
+                  {m.role === "user" ? <User size={14} color="white" /> : <Bot size={14} color="var(--color-text-secondary)" />}
                 </div>
                 <div style={{
                   maxWidth: "82%", padding: "10px 12px",
-                  background: m.role === "user" ? "#185fa5" : "#f9fafb",
-                  color: m.role === "user" ? "white" : "#1f2937",
+                  background: m.role === "user" ? "var(--color-primary)" : "var(--c-surface)",
+                  color: m.role === "user" ? "white" : "var(--color-text)",
                   borderRadius: m.role === "user" ? "12px 4px 12px 12px" : "4px 12px 12px 12px",
                   fontSize: "13px", lineHeight: "1.5", whiteSpace: "pre-wrap", wordBreak: "break-word",
                 }}>
@@ -151,22 +151,22 @@ export function ChatBot() {
             ))}
             {loading && (
               <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                <div style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#f3f4f6", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Bot size={14} color="#6b7280" />
+                <div style={{ width: "28px", height: "28px", borderRadius: "50%", background: "var(--c-surface-2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Bot size={14} color="var(--color-text-secondary)" />
                 </div>
-                <div style={{ padding: "10px 12px", background: "#f9fafb", borderRadius: "4px 12px 12px 12px", display: "flex", gap: "4px", alignItems: "center" }}>
-                  <Loader size={13} color="#9ca3af" style={{ animation: "spin 1s linear infinite" }} />
-                  <span style={{ fontSize: "12px", color: "#9ca3af" }}>Consultando...</span>
+                <div style={{ padding: "10px 12px", background: "var(--c-surface)", borderRadius: "4px 12px 12px 12px", display: "flex", gap: "4px", alignItems: "center" }}>
+                  <Loader size={13} color="var(--c-text-muted)" style={{ animation: "spin 1s linear infinite" }} />
+                  <span style={{ fontSize: "12px", color: "var(--c-text-muted)" }}>Consultando...</span>
                 </div>
               </div>
             )}
             <div ref={bottomRef} />
           </div>
 
-          {(escuchando || avisoVoz) && <div style={{ padding: "6px 14px", fontSize: "11px", color: escuchando ? "#185fa5" : "#993C1D" }}>{escuchando ? "Escuchando… hablá y revisá el texto antes de enviarlo." : avisoVoz}</div>}
+          {(escuchando || avisoVoz) && <div style={{ padding: "6px 14px", fontSize: "11px", color: escuchando ? "var(--color-primary-text)" : "var(--color-negative-text)" }}>{escuchando ? "Escuchando… hablá y revisá el texto antes de enviarlo." : avisoVoz}</div>}
 
           {/* Input */}
-          <div style={{ padding: "12px 14px", borderTop: "0.5px solid rgba(0,0,0,0.08)", display: "flex", gap: "8px" }}>
+          <div style={{ padding: "12px 14px", borderTop: "0.5px solid var(--color-border)", display: "flex", gap: "8px" }}>
             <input
               ref={inputRef}
               value={input}
@@ -174,16 +174,16 @@ export function ChatBot() {
               onKeyDown={e => e.key === "Enter" && !e.shiftKey && send()}
               placeholder="Preguntá sobre proveedores, facturas, saldos..."
               disabled={loading}
-              style={{ flex: 1, padding: "8px 12px", fontSize: "13px", borderRadius: "8px", border: "0.5px solid #e5e7eb", outline: "none", fontFamily: "inherit" }}
+              style={{ flex: 1, padding: "8px 12px", fontSize: "13px", borderRadius: "8px", border: "0.5px solid var(--c-line)", outline: "none", fontFamily: "inherit" }}
             />
             {hayDictado && (
               <button
                 onClick={dictar}
                 disabled={loading}
                 title="Dictar (el navegador convierte el audio en texto)"
-                style={{ width: "36px", height: "36px", borderRadius: "8px", background: escuchando ? "#dc2626" : "white", border: "0.5px solid #e5e7eb", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+                style={{ width: "36px", height: "36px", borderRadius: "8px", background: escuchando ? "#dc2626" : "var(--color-card)", border: "0.5px solid var(--c-line)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
               >
-                <Mic size={15} color={escuchando ? "white" : "#6b7280"} />
+                <Mic size={15} color={escuchando ? "white" : "var(--color-text-secondary)"} />
               </button>
             )}
             <button
@@ -191,13 +191,13 @@ export function ChatBot() {
               disabled={!input.trim() || loading}
               style={{
                 width: "36px", height: "36px", borderRadius: "8px",
-                background: input.trim() && !loading ? "#185fa5" : "#e5e7eb",
+                background: input.trim() && !loading ? "var(--color-primary)" : "var(--c-line)",
                 border: "none", cursor: input.trim() && !loading ? "pointer" : "not-allowed",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 flexShrink: 0, transition: "background 0.15s",
               }}
             >
-              <Send size={15} color={input.trim() && !loading ? "white" : "#9ca3af"} />
+              <Send size={15} color={input.trim() && !loading ? "white" : "var(--c-text-muted)"} />
             </button>
           </div>
         </div>

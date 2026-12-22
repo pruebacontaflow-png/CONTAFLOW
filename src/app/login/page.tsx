@@ -47,15 +47,15 @@ export default function LoginPage() {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      background: '#f1f3f6',
+      background: 'var(--color-bg)',
     }}>
       <div style={{
-        background: 'white',
+        background: 'var(--color-card)',
         borderRadius: '12px',
         padding: '48px 40px',
         width: '100%',
         maxWidth: '400px',
-        border: '0.5px solid rgba(0,0,0,0.10)',
+        border: '0.5px solid var(--color-border)',
       }}>
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
@@ -66,7 +66,7 @@ export default function LoginPage() {
             marginBottom: '8px',
           }}>
             <div style={{
-              background: '#185fa5',
+              background: 'var(--color-primary)',
               borderRadius: '10px',
               width: '44px',
               height: '44px',
@@ -76,22 +76,22 @@ export default function LoginPage() {
             }}>
               <TrendingUp size={24} color="white" />
             </div>
-            <span style={{ fontSize: '26px', fontWeight: '700', color: '#185fa5', letterSpacing: '-0.5px' }}>
+            <span style={{ fontSize: '26px', fontWeight: '700', color: 'var(--color-primary-text)', letterSpacing: '-0.5px' }}>
               ContaFlow
             </span>
           </div>
-          <p style={{ color: '#6b7280', fontSize: '14px', margin: 0 }}>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: '14px', margin: 0 }}>
             Gestión contable para PyMEs argentinas
           </p>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--c-text-2)', marginBottom: '6px' }}>
               Usuario
             </label>
             <div style={{ position: 'relative' }}>
-              <User size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} />
+              <User size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--c-text-muted)' }} />
               <input
                 type="text"
                 value={username}
@@ -104,11 +104,11 @@ export default function LoginPage() {
           </div>
 
           <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--c-text-2)', marginBottom: '6px' }}>
               Contraseña
             </label>
             <div style={{ position: 'relative' }}>
-              <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} />
+              <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--c-text-muted)' }} />
               <input
                 type="password"
                 value={password}
@@ -125,12 +125,12 @@ export default function LoginPage() {
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              background: '#f9ece7',
-              border: '0.5px solid #993C1D',
+              background: 'var(--color-negative-light)',
+              border: '0.5px solid var(--color-negative)',
               borderRadius: '8px',
               padding: '10px 14px',
               marginBottom: '16px',
-              color: '#993C1D',
+              color: 'var(--color-negative-text)',
               fontSize: '13px',
             }}>
               <AlertCircle size={15} />
@@ -143,7 +143,7 @@ export default function LoginPage() {
             disabled={loading}
             style={{
               width: '100%',
-              background: loading ? '#6b9fd4' : '#185fa5',
+              background: loading ? 'var(--c-text-muted)' : 'var(--color-primary)',
               color: 'white',
               border: 'none',
               borderRadius: '8px',
@@ -159,7 +159,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div style={{ marginTop: '24px', fontSize: '12px', color: '#9ca3af', textAlign: 'center' }}>
+        <div style={{ marginTop: '24px', fontSize: '12px', color: 'var(--c-text-muted)', textAlign: 'center' }}>
           IT Click Video S.A. · Acceso restringido
         </div>
       </div>

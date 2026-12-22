@@ -443,3 +443,14 @@ Controles de cuadre: **7 ✅ / 10 🔴**. Lo que más pesa: 102 facturas de prov
 ## Cash Flow: proyección contra real (22/12/2026)
 
 Cambio de Mari aplicado y probado en pantalla (rama `mejora/cashflow-excel`, mergeada a `master`). Nueva tabla `cashflow_planes` (una versión por carga, la activa es la última de cada año). `db.ts` inicializa una sola vez y crea las tablas que faltaban en instalaciones nuevas; el listado de Lotes de Pagos muestra un mensaje cuando falla la carga o vence la sesión. Todavía no hay una proyección real cargada: la carga Ro o Mari con su Excel. Controles de cuadre sin cambios: **7 ✅ / 10 🔴**.
+
+## Modo claro / oscuro / automático (22/12/2026)
+
+Pedido de Ro: opción de apariencia para todo ContaFlow, con el estilo del Dashboard Comercial como modo oscuro.
+
+- **Pantalla:** Sistema → **Configuración** (`/configuracion`), sección «Apariencia» con Claro / Oscuro / Automático y vista previa. Pensada para sumar más secciones.
+- **Preferencia por usuario:** columna `usuarios.tema` ('claro' | 'oscuro' | 'auto', por defecto 'claro'), API `/api/usuario/tema` (GET/PUT, solo sobre el usuario con sesión). Se aplica al ingresar y se guarda en el navegador (`localStorage['contaflow-tema']`); un script en `<head>` (`src/lib/tema/tema.ts`) fija `data-theme` antes del primer dibujo, así que no hay parpadeo. `TemaProvider` (`src/lib/tema/TemaProvider.tsx`) mantiene el estado, escucha el esquema del sistema en modo Automático y revierte si falla el guardado.
+- **Colores:** variables en `src/app/globals.css` (`:root` = claro, `[data-theme="oscuro"]` = oscuro). Familias: `--color-*` (marca, positivo, negativo, advertencia con variantes `-light` y `-text`), `--c-*` (superficies, líneas, hover, menú lateral, overlay, campos, textos), `--tint-*`, `--chart-*`. Para colores de texto sobre fondo usar siempre las variantes `-text` (cumplen AA en los dos modos). Tailwind: `darkMode: ["selector", '[data-theme="oscuro"]']`.
+- **Migración:** 2.345 colores fijos pasados a variables en 68 archivos (script de una sola vez, no se conserva). Los gráficos (Recharts) tienen reglas propias para ejes, grillas, leyendas y tooltips en oscuro.
+- **No cambia:** PDF y Excel (siempre claros, se generan en el servidor).
+- **Prueba:** ver ítem 22 de `docs/checklist-20-12.md`.

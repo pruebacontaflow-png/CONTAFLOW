@@ -13,7 +13,7 @@ const arMonth = new Intl.DateTimeFormat("en", { month: "numeric",timeZone:"Ameri
 const planYear = Number(year)+(Number(arMonth)===12?1:0);
 const defaults: Filtros = { desde: planYear + "-01-01", hasta: planYear + "-12-31", moneda: "ARS", tc: "" };
 const hoyAR = new Date().toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"});
-const button: CSSProperties = { minHeight: 36, padding: "6px 12px", borderRadius: 6, border: "1px solid #d2dbe3", background: "white", cursor: "pointer" };
+const button: CSSProperties = { minHeight: 36, padding: "6px 12px", borderRadius: 6, border: "1px solid var(--c-line-2)", background: "var(--color-card)", cursor: "pointer" };
 
 export default function CashFlowPage() {
   const [form, setForm] = useState<Filtros>(defaults);
@@ -71,7 +71,7 @@ export default function CashFlowPage() {
         <div id="cashflow-cargar-excel" hidden={!mostrarCarga}>
           <CargarProyeccion onSaved={proyeccionGuardada} />
         </div>
-        {formError && <p role="alert" style={{ color: "#b91c1c", margin: "8px 0 0", fontSize: 13 }}>{formError}</p>}
+        {formError && <p role="alert" style={{ color: "var(--color-negative-text)", margin: "8px 0 0", fontSize: 13 }}>{formError}</p>}
       </div>
       <div className="cashflow-compacto" style={{ padding: "10px 28px 24px", flex: 1 }}>
         <ProyeccionExcel filtros={filtros} revision={revision}>

@@ -44,15 +44,15 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
     return (
       <div
         style={{
-          background: "#f7f8fa",
+          background: "var(--c-surface)",
           borderRadius: "10px",
           padding: "24px",
           textAlign: "center",
-          border: "0.5px dashed #d1d5db",
+          border: "0.5px dashed var(--c-line-2)",
         }}
       >
-        <Paperclip size={24} color="#d1d5db" style={{ margin: "0 auto 8px" }} />
-        <div style={{ fontSize: "13px", color: "#9ca3af" }}>Sin documentos adjuntos todavía</div>
+        <Paperclip size={24} color="var(--c-text-muted)" style={{ margin: "0 auto 8px" }} />
+        <div style={{ fontSize: "13px", color: "var(--c-text-muted)" }}>Sin documentos adjuntos todavía</div>
       </div>
     );
   }
@@ -129,12 +129,12 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
       {uploadError && (
         <div
           style={{
-            background: "#f9ece7",
-            border: "0.5px solid #993C1D",
+            background: "var(--color-negative-light)",
+            border: "0.5px solid var(--color-negative)",
             borderRadius: "8px",
             padding: "8px 14px",
             fontSize: "12px",
-            color: "#993C1D",
+            color: "var(--color-negative-text)",
             marginBottom: "10px",
           }}
         >
@@ -148,10 +148,10 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
           const isLoading = uploading === f.id;
           const estadoColor =
             f.estado === "pagada" || f.estado === "cobrada"
-              ? { bg: "#e6f4f0", text: "#0F6E56" }
+              ? { bg: "var(--color-positive-light)", text: "var(--color-positive-text)" }
               : f.estado === "observada" || f.estado === "vencida"
-              ? { bg: "#f9ece7", text: "#993C1D" }
-              : { bg: "#fef3e2", text: "#854F0B" };
+              ? { bg: "var(--color-negative-light)", text: "var(--color-negative-text)" }
+              : { bg: "var(--color-warning-light)", text: "var(--color-warning-text)" };
 
           return (
             <div
@@ -161,15 +161,15 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
                 alignItems: "center",
                 gap: "12px",
                 padding: "10px 14px",
-                background: hasPdf ? "#f7fbf9" : "white",
+                background: hasPdf ? "var(--tint-green)" : "var(--color-card)",
                 borderRadius: "8px",
-                border: `0.5px solid ${hasPdf ? "#c3e6d8" : "rgba(0,0,0,0.10)"}`,
+                border: `0.5px solid ${hasPdf ? "var(--c-positive-border)" : "var(--color-border)"}`,
               }}
             >
               {/* Icono */}
               <div
                 style={{
-                  background: hasPdf ? "#e6f4f0" : "#f7f8fa",
+                  background: hasPdf ? "var(--color-positive-light)" : "var(--c-surface)",
                   borderRadius: "7px",
                   width: "32px",
                   height: "32px",
@@ -179,14 +179,14 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
                   flexShrink: 0,
                 }}
               >
-                <FileText size={16} color={hasPdf ? "#0F6E56" : "#9ca3af"} />
+                <FileText size={16} color={hasPdf ? "var(--color-positive-text)" : "var(--c-text-muted)"} />
               </div>
 
               {/* Info */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                   <span
-                    style={{ fontFamily: "monospace", fontSize: "12px", fontWeight: "600", color: "#1a1a2e" }}
+                    style={{ fontFamily: "monospace", fontSize: "12px", fontWeight: "600", color: "var(--color-text)" }}
                   >
                     {f.tipo_comprobante}-{f.numero}
                   </span>
@@ -204,7 +204,7 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
                     {ESTADO_LABEL[f.estado] || f.estado}
                   </span>
                 </div>
-                <div style={{ fontSize: "11px", color: "#6b7280", marginTop: "2px" }}>
+                <div style={{ fontSize: "11px", color: "var(--color-text-secondary)", marginTop: "2px" }}>
                   {formatDate(f.fecha_emision)} · {formatCurrency(f.importe_total)}
                 </div>
               </div>
@@ -224,7 +224,7 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
                         display: "flex",
                         alignItems: "center",
                         gap: "5px",
-                        background: "#185fa5",
+                        background: "var(--color-primary)",
                         color: "white",
                         border: "none",
                         borderRadius: "7px",
@@ -241,8 +241,8 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
                       <button
                         onClick={() => handleDeletePdf(f.id)}
                         style={{
-                          background: "#f7f8fa",
-                          border: "0.5px solid rgba(0,0,0,0.12)",
+                          background: "var(--c-surface)",
+                          border: "0.5px solid var(--color-border-strong)",
                           borderRadius: "7px",
                           width: "28px",
                           height: "28px",
@@ -250,7 +250,7 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
                           alignItems: "center",
                           justifyContent: "center",
                           cursor: "pointer",
-                          color: "#993C1D",
+                          color: "var(--color-negative-text)",
                         }}
                         title="Eliminar PDF"
                       >
@@ -266,9 +266,9 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
                       display: "flex",
                       alignItems: "center",
                       gap: "5px",
-                      background: "white",
-                      color: "#185fa5",
-                      border: "0.5px solid #185fa5",
+                      background: "var(--color-card)",
+                      color: "var(--color-primary-text)",
+                      border: "0.5px solid var(--color-primary)",
                       borderRadius: "7px",
                       padding: "5px 12px",
                       fontSize: "12px",
@@ -285,7 +285,7 @@ export function DocumentosAdjuntos({ facturas, tipo, onFacturaUpdated }: Props) 
                     )}
                   </button>
                 ) : (
-                  <span style={{ fontSize: "11px", color: "#d1d5db", fontStyle: "italic" }}>
+                  <span style={{ fontSize: "11px", color: "var(--c-text-muted)", fontStyle: "italic" }}>
                     Sin PDF
                   </span>
                 )}

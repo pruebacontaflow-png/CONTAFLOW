@@ -11,8 +11,8 @@ const MEDIOS = ["transferencia", "cheque", "efectivo", "tarjeta", "otro"];
 
 const badgeSt = (color: string): React.CSSProperties => ({
   display: "inline-block", padding: "2px 8px", borderRadius: "99px",
-  fontSize: "11px", fontWeight: "600", background: color === "verde" ? "#e6f4f0" : "#f9ece7",
-  color: color === "verde" ? "#0F6E56" : "#993C1D",
+  fontSize: "11px", fontWeight: "600", background: color === "verde" ? "var(--color-positive-light)" : "var(--color-negative-light)",
+  color: color === "verde" ? "var(--color-positive-text)" : "var(--color-negative-text)",
 });
 
 export default function RecibosPage() {
@@ -107,14 +107,14 @@ export default function RecibosPage() {
     fetchRecibos();
   };
 
-  const inputSt: React.CSSProperties = { width: "100%", border: "1px solid #d1d5db", borderRadius: "8px", padding: "8px 12px", fontSize: "13px", outline: "none" };
+  const inputSt: React.CSSProperties = { width: "100%", border: "1px solid var(--c-line-2)", borderRadius: "8px", padding: "8px 12px", fontSize: "13px", outline: "none" };
   const selectSt: React.CSSProperties = { ...inputSt };
-  const labelSt: React.CSSProperties = { fontSize: "12px", fontWeight: "600", color: "#374151", marginBottom: "4px", display: "block" };
-  const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "6px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "9px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer" };
+  const labelSt: React.CSSProperties = { fontSize: "12px", fontWeight: "600", color: "var(--c-text-2)", marginBottom: "4px", display: "block" };
+  const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "6px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "9px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer" };
 
   return (
     <AppLayout>
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ fontSize: "16px", fontWeight: "600" }}>Recibos de cobro</div>
         {isAdmin && (
           <button onClick={() => { setError(""); setShowForm(true); }} style={primaryBtnSt}>
@@ -129,37 +129,37 @@ export default function RecibosPage() {
             style={{ ...inputSt, maxWidth: "400px" }} />
         </div>
 
-        <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+        <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
           {loading ? (
-            <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+            <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
           ) : recibos.length === 0 ? (
-            <div style={{ padding: "48px", textAlign: "center", color: "#9ca3af" }}>Sin recibos{search ? " que coincidan" : ""}</div>
+            <div style={{ padding: "48px", textAlign: "center", color: "var(--c-text-muted)" }}>Sin recibos{search ? " que coincidan" : ""}</div>
           ) : (
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "#f9fafb" }}>
+                <tr style={{ background: "var(--c-surface)" }}>
                   {["Nº Recibo", "FC cancelada", "Fecha", "Cliente", "Importe", "Medio", "Facturas", ""].map((h, i) => (
-                    <th key={i} style={{ padding: "10px 14px", textAlign: "left", fontSize: "11px", fontWeight: "600", color: "#6b7280", letterSpacing: "0.05em", textTransform: "uppercase", borderBottom: "0.5px solid rgba(0,0,0,0.08)" }}>{h}</th>
+                    <th key={i} style={{ padding: "10px 14px", textAlign: "left", fontSize: "11px", fontWeight: "600", color: "var(--color-text-secondary)", letterSpacing: "0.05em", textTransform: "uppercase", borderBottom: "0.5px solid var(--color-border)" }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {recibos.map((r: any) => (
-                  <tr key={r.id} style={{ borderBottom: "0.5px solid rgba(0,0,0,0.06)" }}>
+                  <tr key={r.id} style={{ borderBottom: "0.5px solid var(--c-line-soft)" }}>
                     <td style={{ ...td, fontWeight: 600, fontFamily: "monospace" }}>{r.numero}</td>
                     <td style={{ ...td, fontFamily: "monospace", fontSize: "12px" }}>{r.facturas_canceladas || "—"}</td>
                     <td style={td}>{formatDate(r.fecha)}</td>
-                    <td style={td}>{r.cliente_nombre}{r.concepto && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{r.concepto}</div>}</td>
-                    <td style={{ ...td, fontWeight: 600, color: "#0F6E56" }}>{formatCurrency(r.importe)}</td>
-                    <td style={{ ...td, fontSize: "12px", color: "#6b7280", textTransform: "capitalize" }}>{r.medio_cobro}</td>
+                    <td style={td}>{r.cliente_nombre}{r.concepto && <div style={{ fontSize: "11px", color: "var(--c-text-muted)" }}>{r.concepto}</div>}</td>
+                    <td style={{ ...td, fontWeight: 600, color: "var(--color-positive-text)" }}>{formatCurrency(r.importe)}</td>
+                    <td style={{ ...td, fontSize: "12px", color: "var(--color-text-secondary)", textTransform: "capitalize" }}>{r.medio_cobro}</td>
                     <td style={td}>{r.cant_facturas} factura{r.cant_facturas !== 1 ? "s" : ""}</td>
                     <td style={{ ...td, whiteSpace: "nowrap", textAlign: "right" }}>
-                      <a href={`/api/recibos-cobro/${r.id}/pdf`} target="_blank" rel="noopener noreferrer" style={{ ...accion, background: "#e8f0fa", color: "#185fa5", textDecoration: "none" }}>
+                      <a href={`/api/recibos-cobro/${r.id}/pdf`} target="_blank" rel="noopener noreferrer" style={{ ...accion, background: "var(--color-primary-light)", color: "var(--color-primary-text)", textDecoration: "none" }}>
                         <FileText size={12} /> Ver recibo
                       </a>
                       <VerAsiento tipo="recibo_cobro" id={Number(r.id)} />
                       {isAdmin && (
-                        <button onClick={() => handleDelete(r.id)} style={{ ...accion, background: "#f9ece7", color: "#993C1D" }}>
+                        <button onClick={() => handleDelete(r.id)} style={{ ...accion, background: "var(--color-negative-light)", color: "var(--color-negative-text)" }}>
                           <Trash2 size={12} /> Eliminar
                         </button>
                       )}
@@ -175,13 +175,13 @@ export default function RecibosPage() {
       {/* Modal nuevo recibo */}
       {showForm && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ background: "white", borderRadius: "16px", padding: "28px", width: "680px", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
+          <div style={{ background: "var(--color-card)", borderRadius: "16px", padding: "28px", width: "680px", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 20px 60px var(--color-border-strong)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
               <div style={{ fontSize: "17px", fontWeight: "700" }}>Nuevo recibo de cobro</div>
               <button onClick={() => { setShowForm(false); resetForm(); }} style={{ background: "none", border: "none", cursor: "pointer" }}><X size={20} /></button>
             </div>
 
-            {error && <div style={{ background: "#fef2f2", color: "#991b1b", padding: "10px 14px", borderRadius: "8px", marginBottom: "16px", fontSize: "13px" }}>{error}</div>}
+            {error && <div style={{ background: "var(--tint-red)", color: "var(--color-negative-text)", padding: "10px 14px", borderRadius: "8px", marginBottom: "16px", fontSize: "13px" }}>{error}</div>}
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "16px" }}>
               <div>
@@ -222,24 +222,24 @@ export default function RecibosPage() {
             <div style={{ marginBottom: "16px" }}>
               <div style={{ fontSize: "13px", fontWeight: "600", marginBottom: "8px" }}>Facturas pendientes de cobro</div>
               {facturasPend.length === 0 ? (
-                <div style={{ padding: "16px", background: "#f9fafb", borderRadius: "8px", fontSize: "13px", color: "#9ca3af", textAlign: "center" }}>
+                <div style={{ padding: "16px", background: "var(--c-surface)", borderRadius: "8px", fontSize: "13px", color: "var(--c-text-muted)", textAlign: "center" }}>
                   {clienteId ? "Sin facturas pendientes para este cliente" : "Seleccioná un cliente primero"}
                 </div>
               ) : (
-                <div style={{ border: "1px solid #e5e7eb", borderRadius: "8px", overflow: "hidden" }}>
+                <div style={{ border: "1px solid var(--c-line)", borderRadius: "8px", overflow: "hidden" }}>
                   {facturasPend.map((f: any) => {
                     const sel = selFacturas[f.id] !== undefined;
                     const vencida = new Date(f.fecha_vencimiento) < new Date();
                     return (
                       <div key={f.id} onClick={() => toggleFactura(f.id, f.importe_total)}
-                        style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 14px", cursor: "pointer", background: sel ? "#e8f0fa" : "white", borderBottom: "0.5px solid #f3f4f6" }}>
-                        <input type="checkbox" checked={sel} onChange={() => {}} style={{ accentColor: "#185fa5" }} />
+                        style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 14px", cursor: "pointer", background: sel ? "var(--color-primary-light)" : "var(--color-card)", borderBottom: "0.5px solid var(--c-line)" }}>
+                        <input type="checkbox" checked={sel} onChange={() => {}} style={{ accentColor: "var(--color-primary)" }} />
                         <div style={{ flex: 1 }}>
                           <div style={{ fontSize: "13px", fontWeight: sel ? "600" : "400" }}>
                             {f.tipo_comprobante}-{f.numero}
                             {vencida && <span style={{ marginLeft: "8px", ...badgeSt("rojo") }}>Vencida</span>}
                           </div>
-                          <div style={{ fontSize: "11px", color: "#6b7280" }}>{formatDate(f.fecha_vencimiento)} · {f.concepto}</div>
+                          <div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>{formatDate(f.fecha_vencimiento)} · {f.concepto}</div>
                         </div>
                         <div style={{ fontWeight: "600", fontSize: "13px" }}>{formatCurrency(f.importe_total)}</div>
                       </div>
@@ -250,15 +250,15 @@ export default function RecibosPage() {
             </div>
 
             {totalSeleccionado > 0 && (
-              <div style={{ background: "#e6f4f0", borderRadius: "8px", padding: "12px 16px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div style={{ fontSize: "13px", color: "#0F6E56" }}>Total a cobrar</div>
-                <div style={{ fontWeight: "700", fontSize: "17px", color: "#0F6E56" }}>{formatCurrency(totalSeleccionado)}</div>
+              <div style={{ background: "var(--color-positive-light)", borderRadius: "8px", padding: "12px 16px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ fontSize: "13px", color: "var(--color-positive-text)" }}>Total a cobrar</div>
+                <div style={{ fontWeight: "700", fontSize: "17px", color: "var(--color-positive-text)" }}>{formatCurrency(totalSeleccionado)}</div>
               </div>
             )}
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
               <button onClick={() => { setShowForm(false); resetForm(); }}
-                style={{ padding: "9px 18px", borderRadius: "8px", border: "1px solid #d1d5db", background: "white", fontSize: "13px", cursor: "pointer" }}>
+                style={{ padding: "9px 18px", borderRadius: "8px", border: "1px solid var(--c-line-2)", background: "var(--color-card)", fontSize: "13px", cursor: "pointer" }}>
                 Cancelar
               </button>
               <button onClick={handleSave} disabled={saving} style={{ ...primaryBtnSt, opacity: saving ? 0.6 : 1 }}>

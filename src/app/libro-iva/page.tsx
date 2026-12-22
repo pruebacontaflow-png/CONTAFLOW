@@ -80,42 +80,42 @@ export default function LibroIvaPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px" }}>
         <div>
           <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>Libro IVA</h1>
-          <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>Formato AFIP con desglose por alícuota</p>
+          <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "4px" }}>Formato AFIP con desglose por alícuota</p>
         </div>
-        <button onClick={exportar} disabled={!data || f.length === 0} style={{ display: "flex", alignItems: "center", gap: "7px", background: "#0F6E56", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
+        <button onClick={exportar} disabled={!data || f.length === 0} style={{ display: "flex", alignItems: "center", gap: "7px", background: "var(--color-positive)", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
           <Download size={15} /> Exportar Excel
         </button>
       </div>
 
       {/* Filtros */}
       <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "20px", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", background: "white", borderRadius: "8px", border: "0.5px solid rgba(0,0,0,0.12)", overflow: "hidden" }}>
+        <div style={{ display: "flex", background: "var(--color-card)", borderRadius: "8px", border: "0.5px solid var(--color-border-strong)", overflow: "hidden" }}>
           {(["compras","ventas"] as const).map(t => (
             <button key={t} onClick={() => setTipo(t)} style={{
               padding: "8px 18px", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: tipo === t ? "700" : "400",
-              background: tipo === t ? "#185fa5" : "white", color: tipo === t ? "white" : "#374151",
+              background: tipo === t ? "var(--color-primary)" : "var(--color-card)", color: tipo === t ? "white" : "var(--c-text-2)",
             }}>
               IVA {t === "compras" ? "Compras" : "Ventas"}
             </button>
           ))}
         </div>
-        <select value={anio} onChange={e => setAnio(e.target.value)} style={{ padding: "8px 12px", borderRadius: "8px", border: "0.5px solid rgba(0,0,0,0.15)", fontFamily: "inherit", fontSize: "13px" }}>
+        <select value={anio} onChange={e => setAnio(e.target.value)} style={{ padding: "8px 12px", borderRadius: "8px", border: "0.5px solid var(--color-border-strong)", fontFamily: "inherit", fontSize: "13px" }}>
           {[hoy.getFullYear()-1, hoy.getFullYear(), hoy.getFullYear()+1].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
-        <select value={mes} onChange={e => setMes(e.target.value)} style={{ padding: "8px 12px", borderRadius: "8px", border: "0.5px solid rgba(0,0,0,0.15)", fontFamily: "inherit", fontSize: "13px" }}>
+        <select value={mes} onChange={e => setMes(e.target.value)} style={{ padding: "8px 12px", borderRadius: "8px", border: "0.5px solid var(--color-border-strong)", fontFamily: "inherit", fontSize: "13px" }}>
           {MESES.map((m, i) => <option key={i+1} value={String(i+1).padStart(2,"0")}>{m}</option>)}
         </select>
-        <button onClick={fetchData} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#e8f0fa", color: "#185fa5", border: "none", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
+        <button onClick={fetchData} style={{ display: "flex", alignItems: "center", gap: "6px", background: "var(--color-primary-light)", color: "var(--color-primary-text)", border: "none", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
           <RefreshCw size={13} /> Actualizar
         </button>
       </div>
 
       {/* Tabla */}
-      <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+      <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
         {loading ? (
-          <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+          <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
         ) : f.length === 0 ? (
-          <div style={{ padding: "48px", textAlign: "center", color: "#9ca3af", fontSize: "14px" }}>
+          <div style={{ padding: "48px", textAlign: "center", color: "var(--c-text-muted)", fontSize: "14px" }}>
             Sin comprobantes para {MESES[parseInt(mes)-1]} {anio}
           </div>
         ) : (
@@ -129,14 +129,14 @@ export default function LibroIvaPage() {
                   <th>Número</th>
                   <th>CUIT</th>
                   <th>Razón social</th>
-                  <th style={{ textAlign: "right", background: "#f0f6ff" }}>Neto grav.</th>
-                  <th style={{ textAlign: "right", background: "#f0f6ff" }}>No grav.</th>
-                  <th style={{ textAlign: "right", background: "#f0f6ff" }}>Exento</th>
-                  <th style={{ textAlign: "right", background: "#e6f4f0" }}>IVA 21%</th>
-                  <th style={{ textAlign: "right", background: "#e6f4f0" }}>IVA 10.5%</th>
-                  <th style={{ textAlign: "right", background: "#e6f4f0" }}>IVA 2.5%</th>
-                  <th style={{ textAlign: "right", background: "#fef3e2" }}>P.IVA</th>
-                  <th style={{ textAlign: "right", background: "#fef3e2" }}>P.IIBB</th>
+                  <th style={{ textAlign: "right", background: "var(--tint-blue)" }}>Neto grav.</th>
+                  <th style={{ textAlign: "right", background: "var(--tint-blue)" }}>No grav.</th>
+                  <th style={{ textAlign: "right", background: "var(--tint-blue)" }}>Exento</th>
+                  <th style={{ textAlign: "right", background: "var(--color-positive-light)" }}>IVA 21%</th>
+                  <th style={{ textAlign: "right", background: "var(--color-positive-light)" }}>IVA 10.5%</th>
+                  <th style={{ textAlign: "right", background: "var(--color-positive-light)" }}>IVA 2.5%</th>
+                  <th style={{ textAlign: "right", background: "var(--color-warning-light)" }}>P.IVA</th>
+                  <th style={{ textAlign: "right", background: "var(--color-warning-light)" }}>P.IIBB</th>
                   <th style={{ textAlign: "right", fontWeight: "700" }}>Total</th>
                 </tr>
               </thead>
@@ -149,30 +149,30 @@ export default function LibroIvaPage() {
                     <td style={{ fontFamily: "monospace" }}>{row.numero}</td>
                     <td style={{ fontFamily: "monospace", fontSize: "10px" }}>{row.cuit || "—"}</td>
                     <td style={{ maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.razon_social}</td>
-                    <td style={{ textAlign: "right", background: "#f8fbff" }}>{row.neto_gravado > 0 ? formatCurrency(row.neto_gravado) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#f8fbff" }}>{row.neto_no_gravado > 0 ? formatCurrency(row.neto_no_gravado) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#f8fbff" }}>{row.exento > 0 ? formatCurrency(row.exento) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#f8fff8" }}>{row.iva21 > 0 ? formatCurrency(row.iva21) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#f8fff8" }}>{row.iva105 > 0 ? formatCurrency(row.iva105) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#f8fff8" }}>{row.iva25 > 0 ? formatCurrency(row.iva25) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#fffdf5" }}>{row.percepcion_iva > 0 ? formatCurrency(row.percepcion_iva) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#fffdf5" }}>{row.percepcion_iibb > 0 ? formatCurrency(row.percepcion_iibb) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-blue)" }}>{row.neto_gravado > 0 ? formatCurrency(row.neto_gravado) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-blue)" }}>{row.neto_no_gravado > 0 ? formatCurrency(row.neto_no_gravado) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-blue)" }}>{row.exento > 0 ? formatCurrency(row.exento) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-green)" }}>{row.iva21 > 0 ? formatCurrency(row.iva21) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-green)" }}>{row.iva105 > 0 ? formatCurrency(row.iva105) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-green)" }}>{row.iva25 > 0 ? formatCurrency(row.iva25) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-cream)" }}>{row.percepcion_iva > 0 ? formatCurrency(row.percepcion_iva) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-cream)" }}>{row.percepcion_iibb > 0 ? formatCurrency(row.percepcion_iibb) : "—"}</td>
                     <td style={{ textAlign: "right", fontWeight: "700" }}>{formatCurrency(row.total)}</td>
                   </tr>
                 ))}
               </tbody>
               {t && (
                 <tfoot>
-                  <tr style={{ background: "#f7f8fa", fontWeight: "700" }}>
+                  <tr style={{ background: "var(--c-surface)", fontWeight: "700" }}>
                     <td colSpan={6} style={{ textAlign: "right", paddingRight: "16px", fontSize: "12px" }}>TOTALES ({f.length} comprobantes)</td>
-                    <td style={{ textAlign: "right", background: "#e8f0fa" }}>{formatCurrency(t.neto_gravado)}</td>
-                    <td style={{ textAlign: "right", background: "#e8f0fa" }}>{t.neto_no_gravado > 0 ? formatCurrency(t.neto_no_gravado) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#e8f0fa" }}>{t.exento > 0 ? formatCurrency(t.exento) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#d4edda" }}>{t.iva21 > 0 ? formatCurrency(t.iva21) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#d4edda" }}>{t.iva105 > 0 ? formatCurrency(t.iva105) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#d4edda" }}>{t.iva25 > 0 ? formatCurrency(t.iva25) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#fef3e2" }}>{t.percepcion_iva > 0 ? formatCurrency(t.percepcion_iva) : "—"}</td>
-                    <td style={{ textAlign: "right", background: "#fef3e2" }}>{t.percepcion_iibb > 0 ? formatCurrency(t.percepcion_iibb) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--color-primary-light)" }}>{formatCurrency(t.neto_gravado)}</td>
+                    <td style={{ textAlign: "right", background: "var(--color-primary-light)" }}>{t.neto_no_gravado > 0 ? formatCurrency(t.neto_no_gravado) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--color-primary-light)" }}>{t.exento > 0 ? formatCurrency(t.exento) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-green)" }}>{t.iva21 > 0 ? formatCurrency(t.iva21) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-green)" }}>{t.iva105 > 0 ? formatCurrency(t.iva105) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--tint-green)" }}>{t.iva25 > 0 ? formatCurrency(t.iva25) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--color-warning-light)" }}>{t.percepcion_iva > 0 ? formatCurrency(t.percepcion_iva) : "—"}</td>
+                    <td style={{ textAlign: "right", background: "var(--color-warning-light)" }}>{t.percepcion_iibb > 0 ? formatCurrency(t.percepcion_iibb) : "—"}</td>
                     <td style={{ textAlign: "right" }}>{formatCurrency(t.total)}</td>
                   </tr>
                 </tfoot>

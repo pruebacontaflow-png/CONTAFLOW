@@ -98,16 +98,16 @@ export default function ImpuestosServiciosPage() {
 
   return (
     <AppLayout>
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ display: "flex", gap: "0", alignItems: "center" }}>
           {(["servicios", "ddjj", "liquidacion"] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)} style={{ padding: "6px 18px", fontSize: "13px", fontWeight: tab === t ? "700" : "500", color: tab === t ? "#185fa5" : "#6b7280", background: "transparent", border: "none", borderBottom: tab === t ? "2px solid #185fa5" : "2px solid transparent", cursor: "pointer", fontFamily: "inherit" }}>
+            <button key={t} onClick={() => setTab(t)} style={{ padding: "6px 18px", fontSize: "13px", fontWeight: tab === t ? "700" : "500", color: tab === t ? "var(--color-primary-text)" : "var(--color-text-secondary)", background: "transparent", border: "none", borderBottom: tab === t ? "2px solid var(--color-primary)" : "2px solid transparent", cursor: "pointer", fontFamily: "inherit" }}>
               {t === "servicios" ? "Servicios recurrentes" : t === "ddjj" ? "Impuestos (DDJJ y pagos)" : "Liquidación borrador"}
             </button>
           ))}
         </div>
         {isAdmin && tab !== "liquidacion" && (
-          <button onClick={() => { if (tab === "servicios") { setSrvForm({ ...emptySrv }); setEditSrvId(null); setError(""); setShowSrvForm(true); } else { setDdjjForm({ ...emptyDdjj }); setEditDdjjId(null); setError(""); setShowDdjjForm(true); } }} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>
+          <button onClick={() => { if (tab === "servicios") { setSrvForm({ ...emptySrv }); setEditSrvId(null); setError(""); setShowSrvForm(true); } else { setDdjjForm({ ...emptyDdjj }); setEditDdjjId(null); setError(""); setShowDdjjForm(true); } }} style={{ display: "flex", alignItems: "center", gap: "6px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>
             <Plus size={14} /> {tab === "servicios" ? "Nuevo servicio" : "Nueva DDJJ"}
           </button>
         )}
@@ -120,32 +120,32 @@ export default function ImpuestosServiciosPage() {
           <>
             <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
               <div style={{ position: "relative", flex: 1, maxWidth: "320px" }}>
-                <Search size={14} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }} />
+                <Search size={14} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "var(--c-text-muted)" }} />
                 <input placeholder="Buscar..." value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: "32px", fontSize: "13px" }} />
               </div>
-              <select value={tipoFilter} onChange={e => setTipoFilter(e.target.value)} style={{ padding: "5px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid #e5e7eb" }}>
+              <select value={tipoFilter} onChange={e => setTipoFilter(e.target.value)} style={{ padding: "5px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid var(--c-line)" }}>
                 <option value="">Todos los tipos</option>
                 {TIPOS_SERVICIO.map(t => <option key={t} value={t}>{TIPOS_SERVICIO_LABELS[t]}</option>)}
               </select>
             </div>
-            <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
-              {loading ? <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div> : (
+            <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
+              {loading ? <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div> : (
                 <table className="data-table">
                   <thead><tr><th>Descripción</th><th>Tipo</th><th>Día venc.</th><th>Importe est.</th><th>Estado</th>{isAdmin && <th></th>}</tr></thead>
                   <tbody>
                     {servicios.length === 0 ? (
-                      <tr><td colSpan={6} style={{ textAlign: "center", padding: "32px", color: "#9ca3af" }}>Sin servicios</td></tr>
+                      <tr><td colSpan={6} style={{ textAlign: "center", padding: "32px", color: "var(--c-text-muted)" }}>Sin servicios</td></tr>
                     ) : servicios.map(s => (
                       <tr key={s.id}>
-                        <td style={{ fontWeight: "500" }}>{s.descripcion}{s.proveedor_nombre && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{s.proveedor_nombre}</div>}</td>
+                        <td style={{ fontWeight: "500" }}>{s.descripcion}{s.proveedor_nombre && <div style={{ fontSize: "11px", color: "var(--c-text-muted)" }}>{s.proveedor_nombre}</div>}</td>
                         <td><span className="badge badge-blue">{TIPOS_SERVICIO_LABELS[s.tipo] || s.tipo}</span></td>
-                        <td style={{ color: "#6b7280" }}>{s.dia_vencimiento ? `Día ${s.dia_vencimiento}` : "—"}</td>
+                        <td style={{ color: "var(--color-text-secondary)" }}>{s.dia_vencimiento ? `Día ${s.dia_vencimiento}` : "—"}</td>
                         <td style={{ fontWeight: "600" }}>{s.importe_estimado > 0 ? formatCurrency(s.importe_estimado) : "—"}</td>
                         <td><span className={`badge ${s.activo ? "badge-green" : "badge-gray"}`}>{s.activo ? "Activo" : "Inactivo"}</span></td>
                         {isAdmin && <td>
                           <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
                             <button onClick={() => openEditSrv(s)} style={iconBtn}><Edit2 size={13} /></button>
-                            <button onClick={() => handleDeleteSrv(s.id)} style={{ ...iconBtn, color: "#993C1D" }}><Trash2 size={13} /></button>
+                            <button onClick={() => handleDeleteSrv(s.id)} style={{ ...iconBtn, color: "var(--color-negative-text)" }}><Trash2 size={13} /></button>
                           </div>
                         </td>}
                       </tr>
@@ -163,45 +163,45 @@ export default function ImpuestosServiciosPage() {
           for (const d of lista) { const r = (resumen[d.tipo] ||= { n: 0, pagado: 0, pend: 0 }); r.n++; if (d.estado === "pagada") r.pagado += d.monto || 0; else if (d.monto > 0) r.pend += d.monto; }
           return (<>
           <div style={{ display: "flex", gap: "10px", marginBottom: "14px", alignItems: "center", flexWrap: "wrap" }}>
-            <select value={ddjjAnio} onChange={e => setDdjjAnio(e.target.value)} style={{ padding: "6px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid #e5e7eb" }}>
+            <select value={ddjjAnio} onChange={e => setDdjjAnio(e.target.value)} style={{ padding: "6px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid var(--c-line)" }}>
               <option value="">Todos los años</option><option value="2025">2025</option><option value="2026">2026</option>
             </select>
-            <select value={ddjjTipo} onChange={e => setDdjjTipo(e.target.value)} style={{ padding: "6px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid #e5e7eb" }}>
+            <select value={ddjjTipo} onChange={e => setDdjjTipo(e.target.value)} style={{ padding: "6px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid var(--c-line)" }}>
               <option value="">Todos los impuestos</option>
               {TIPOS_DDJJ.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
-            <span style={{ fontSize: "12px", color: "#6b7280" }}>Declaraciones juradas presentadas (con su PDF) y pagos de impuestos del extracto bancario.</span>
+            <span style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>Declaraciones juradas presentadas (con su PDF) y pagos de impuestos del extracto bancario.</span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: "10px", marginBottom: "16px" }}>
             {Object.entries(resumen).map(([t, r]) => (
-              <div key={t} onClick={() => setDdjjTipo(ddjjTipo === t ? "" : t)} style={{ cursor: "pointer", background: "white", borderRadius: "10px", border: `0.5px solid ${ddjjTipo === t ? "#185fa5" : "rgba(0,0,0,0.10)"}`, padding: "10px 14px" }}>
-                <div style={{ fontSize: "12px", color: "#6b7280" }}>{t}</div>
+              <div key={t} onClick={() => setDdjjTipo(ddjjTipo === t ? "" : t)} style={{ cursor: "pointer", background: "var(--color-card)", borderRadius: "10px", border: `0.5px solid ${ddjjTipo === t ? "var(--color-primary)" : "var(--color-border)"}`, padding: "10px 14px" }}>
+                <div style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>{t}</div>
                 <div style={{ fontSize: "15px", fontWeight: 700 }}>{formatCurrency(r.pagado)}</div>
-                <div style={{ fontSize: "11px", color: r.pend > 0 ? "#993C1D" : "#6b7280" }}>{r.n} registro(s){r.pend > 0 ? ` · sin pago encontrado ${formatCurrency(r.pend)}` : ""}</div>
+                <div style={{ fontSize: "11px", color: r.pend > 0 ? "var(--color-negative-text)" : "var(--color-text-secondary)" }}>{r.n} registro(s){r.pend > 0 ? ` · sin pago encontrado ${formatCurrency(r.pend)}` : ""}</div>
               </div>
             ))}
           </div>
-          <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
-            {loading ? <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div> : (
+          <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
+            {loading ? <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div> : (
               <table className="data-table">
                 <thead><tr><th>Impuesto</th><th>Organismo</th><th>Período</th><th>Monto</th><th>Fecha pago</th><th>Estado</th><th>Detalle</th><th>DDJJ</th>{isAdmin && <th></th>}</tr></thead>
                 <tbody>
                   {lista.length === 0 ? (
-                    <tr><td colSpan={9} style={{ textAlign: "center", padding: "32px", color: "#9ca3af" }}>Sin declaraciones</td></tr>
+                    <tr><td colSpan={9} style={{ textAlign: "center", padding: "32px", color: "var(--c-text-muted)" }}>Sin declaraciones</td></tr>
                   ) : lista.map(d => (
                     <tr key={d.id}>
                       <td style={{ fontWeight: "600" }}>{d.tipo}</td>
-                      <td style={{ fontSize: "12px", color: "#6b7280" }}>{d.organismo || "—"}</td>
+                      <td style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>{d.organismo || "—"}</td>
                       <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{d.periodo || "—"}</td>
-                      <td style={{ fontWeight: "700" }}>{d.monto > 0 ? formatCurrency(d.monto) : d.monto === 0 ? "$ 0,00" : "—"}{d.importe_determinado > 0 ? <div style={{ fontSize: "11px", color: "#6b7280", fontWeight: 400 }}>determinado {formatCurrency(d.importe_determinado)}</div> : null}{d.saldo_a_favor > 0 ? <div style={{ fontSize: "11px", color: "#3B6D11", fontWeight: 400 }}>a favor {formatCurrency(d.saldo_a_favor)}</div> : null}</td>
+                      <td style={{ fontWeight: "700" }}>{d.monto > 0 ? formatCurrency(d.monto) : d.monto === 0 ? "$ 0,00" : "—"}{d.importe_determinado > 0 ? <div style={{ fontSize: "11px", color: "var(--color-text-secondary)", fontWeight: 400 }}>determinado {formatCurrency(d.importe_determinado)}</div> : null}{d.saldo_a_favor > 0 ? <div style={{ fontSize: "11px", color: "var(--color-positive-text)", fontWeight: 400 }}>a favor {formatCurrency(d.saldo_a_favor)}</div> : null}</td>
                       <td style={{ fontSize: "12px" }}>{d.fecha_pago ? formatDate(d.fecha_pago) : "—"}</td>
                       <td><span className={`badge ${ESTADOS_DDJJ[d.estado]?.cls || "badge-gray"}`}>{ESTADOS_DDJJ[d.estado]?.label || d.estado}</span></td>
-                      <td style={{ fontSize: "11px", color: String(d.notas || "").includes("a revisar") ? "#993C1D" : "#6b7280", maxWidth: "320px" }}>{d.notas || "—"}</td>
-                      <td>{d.archivo_path ? <a href={`/api/archivo?path=${encodeURIComponent(d.archivo_path)}`} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: "#185fa5" }}>Ver PDF</a> : "—"}{String(d.adjuntos || "").split(";").filter(Boolean).map((a: string) => <a key={a} href={`/api/archivo?path=${encodeURIComponent(a)}`} target="_blank" rel="noreferrer" title={a.split("/").pop()} style={{ display: "block", fontSize: "11px", color: "#6b7280" }}>{/acuse|present/i.test(a) ? "Acuse" : /vep|pago a cta/i.test(a) ? "VEP" : /plan/i.test(a) ? "Plan" : "Adjunto"}</a>)}</td>
+                      <td style={{ fontSize: "11px", color: String(d.notas || "").includes("a revisar") ? "var(--color-negative-text)" : "var(--color-text-secondary)", maxWidth: "320px" }}>{d.notas || "—"}</td>
+                      <td>{d.archivo_path ? <a href={`/api/archivo?path=${encodeURIComponent(d.archivo_path)}`} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: "var(--color-primary-text)" }}>Ver PDF</a> : "—"}{String(d.adjuntos || "").split(";").filter(Boolean).map((a: string) => <a key={a} href={`/api/archivo?path=${encodeURIComponent(a)}`} target="_blank" rel="noreferrer" title={a.split("/").pop()} style={{ display: "block", fontSize: "11px", color: "var(--color-text-secondary)" }}>{/acuse|present/i.test(a) ? "Acuse" : /vep|pago a cta/i.test(a) ? "VEP" : /plan/i.test(a) ? "Plan" : "Adjunto"}</a>)}</td>
                       {isAdmin && <td>
                         <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
                           <button onClick={() => openEditDdjj(d)} style={iconBtn}><Edit2 size={13} /></button>
-                          <button onClick={() => handleDeleteDdjj(d.id)} style={{ ...iconBtn, color: "#993C1D" }}><Trash2 size={13} /></button>
+                          <button onClick={() => handleDeleteDdjj(d.id)} style={{ ...iconBtn, color: "var(--color-negative-text)" }}><Trash2 size={13} /></button>
                         </div>
                       </td>}
                     </tr>
@@ -218,7 +218,7 @@ export default function ImpuestosServiciosPage() {
       {showSrvForm && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setShowSrvForm(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "520px", maxHeight: "90vh", overflowY: "auto" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "520px", maxHeight: "90vh", overflowY: "auto" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px" }}>
               <div style={{ fontSize: "15px", fontWeight: "700" }}>{editSrvId ? "Editar servicio" : "Nuevo servicio recurrente"}</div>
               <button onClick={() => setShowSrvForm(false)} style={iconBtn}><X size={18} /></button>
@@ -243,7 +243,7 @@ export default function ImpuestosServiciosPage() {
               </div>
               <div style={{ gridColumn: "span 2" }}><label style={lbl}>Notas</label><input value={srvForm.notas} onChange={e => setSrvForm(f => ({ ...f, notas: e.target.value }))} placeholder="Observaciones..." /></div>
             </div>
-            {error && <div style={{ color: "#993C1D", fontSize: "13px", marginTop: "12px", background: "#f9ece7", padding: "10px", borderRadius: "8px" }}>{error}</div>}
+            {error && <div style={{ color: "var(--color-negative-text)", fontSize: "13px", marginTop: "12px", background: "var(--color-negative-light)", padding: "10px", borderRadius: "8px" }}>{error}</div>}
             <div style={{ display: "flex", gap: "10px", marginTop: "20px", justifyContent: "flex-end" }}>
               <button onClick={() => setShowSrvForm(false)} style={cancelBtn}>Cancelar</button>
               <button onClick={handleSaveSrv} disabled={saving} style={primaryBtn}>{saving ? "Guardando..." : "Guardar"}</button>
@@ -256,7 +256,7 @@ export default function ImpuestosServiciosPage() {
       {showDdjjForm && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setShowDdjjForm(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "480px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "480px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px" }}>
               <div style={{ fontSize: "15px", fontWeight: "700" }}>{editDdjjId ? "Editar DDJJ" : "Nueva declaración jurada"}</div>
               <button onClick={() => setShowDdjjForm(false)} style={iconBtn}><X size={18} /></button>
@@ -278,7 +278,7 @@ export default function ImpuestosServiciosPage() {
               </div>
               <div style={{ gridColumn: "span 2" }}><label style={lbl}>Notas</label><input value={ddjjForm.notas} onChange={e => setDdjjForm(f => ({ ...f, notas: e.target.value }))} placeholder="Observaciones..." /></div>
             </div>
-            {error && <div style={{ color: "#993C1D", fontSize: "13px", marginTop: "12px", background: "#f9ece7", padding: "10px", borderRadius: "8px" }}>{error}</div>}
+            {error && <div style={{ color: "var(--color-negative-text)", fontSize: "13px", marginTop: "12px", background: "var(--color-negative-light)", padding: "10px", borderRadius: "8px" }}>{error}</div>}
             <div style={{ display: "flex", gap: "10px", marginTop: "20px", justifyContent: "flex-end" }}>
               <button onClick={() => setShowDdjjForm(false)} style={cancelBtn}>Cancelar</button>
               <button onClick={handleSaveDdjj} disabled={saving} style={primaryBtn}>{saving ? "Guardando..." : "Guardar"}</button>
@@ -290,7 +290,7 @@ export default function ImpuestosServiciosPage() {
   );
 }
 
-const lbl: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "#374151", marginBottom: "5px" };
-const iconBtn: React.CSSProperties = { background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.10)", borderRadius: "7px", width: "30px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6b7280" };
-const primaryBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
-const cancelBtn: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
+const lbl: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "var(--c-text-2)", marginBottom: "5px" };
+const iconBtn: React.CSSProperties = { background: "var(--c-surface)", border: "0.5px solid var(--color-border)", borderRadius: "7px", width: "30px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--color-text-secondary)" };
+const primaryBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
+const cancelBtn: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };

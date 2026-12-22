@@ -16,9 +16,9 @@ type Fila = {
 };
 type Resumen = { rows:Fila[]; moneda:MonedaFlujo; planes:Array<{ id:number; archivo:string; anio:number; moneda:string }> };
 type Filtro = { desde:string; hasta:string; moneda:MonedaFlujo; tc:string };
-const box:CSSProperties={border:"1px solid #dbe3ea",borderRadius:12,background:"white",padding:16,marginBottom:16};
-const btn:CSSProperties={padding:"8px 12px",border:"1px solid #d2dbe3",borderRadius:6,background:"white",cursor:"pointer"};
-const primary:CSSProperties={...btn,color:"white",background:"#0F6E56",borderColor:"#0F6E56"};
+const box:CSSProperties={border:"1px solid var(--color-border)",borderRadius:12,background:"var(--color-card)",padding:16,marginBottom:16};
+const btn:CSSProperties={padding:"8px 12px",border:"1px solid var(--c-line-2)",borderRadius:6,background:"var(--color-card)",cursor:"pointer"};
+const primary:CSSProperties={...btn,color:"white",background:"var(--color-positive)",borderColor:"var(--color-positive)"};
 const right:CSSProperties={textAlign:"right",whiteSpace:"nowrap"};
 
 export function CargarProyeccion({onSaved}:{onSaved:(year:number)=>void}) {
@@ -69,8 +69,8 @@ export function CargarProyeccion({onSaved}:{onSaved:(year:number)=>void}) {
         <button type="button" disabled={!archivo||busy} onClick={()=>void enviar(false)} style={primary}>Vista previa</button>
       </fieldset>
       {busy&&<div role="status">Procesando plantilla…</div>}
-      {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
-      {mensaje&&<p role="status" style={{color:"#0F6E56"}}>{mensaje}</p>}
+      {error&&<p role="alert" style={{color:"var(--color-negative-text)"}}>{error}</p>}
+      {mensaje&&<p role="status" style={{color:"var(--color-positive-text)"}}>{mensaje}</p>}
       {prev&&fmt&&<div style={{marginTop:12}}>
         <strong>{prev.hoja} · {prev.anio} · {prev.moneda}</strong>
         {prev.anterior&&<p style={{fontSize:12}}>La versión anterior queda guardada; esta pasará a ser la activa para ese año.</p>}
@@ -111,17 +111,17 @@ export function CompararFlujo({filtros,revision}:{filtros:Filtro;revision:number
   const tabla=res?.rows.map(r=>({id:r.id,mes:r.mes,proyectado:r.plan?.neto??null,real:r.real&&(r.real.cantidad===0||r.real.omitidos<r.real.cantidad)?r.real.neto:null}))??[];
   return <section style={box} aria-label="Proyección y real mensual">
     <h2 style={{fontSize:15,fontWeight:650,margin:"0 0 5px"}}>2. Proyección del Excel vs. real bancario</h2>
-    <p style={{fontSize:12,color:"#475569",margin:"0 0 8px"}}>El Excel se compara por mes completo. El real toma créditos y débitos por fecha en los extractos cargados, no facturas pendientes ni efectivo fuera del banco. Las transferencias entre cuentas incluidas se ven en los importes brutos; no se presume conciliación completa. El plan se convierte al último tipo de cambio registrado al cierre de cada mes; el real, por fecha del movimiento.</p>
-    {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
+    <p style={{fontSize:12,color:"var(--c-text-2)",margin:"0 0 8px"}}>El Excel se compara por mes completo. El real toma créditos y débitos por fecha en los extractos cargados, no facturas pendientes ni efectivo fuera del banco. Las transferencias entre cuentas incluidas se ven en los importes brutos; no se presume conciliación completa. El plan se convierte al último tipo de cambio registrado al cierre de cada mes; el real, por fecha del movimiento.</p>
+    {error&&<p role="alert" style={{color:"var(--color-negative-text)"}}>{error}</p>}
     {!error&&!res&&<p role="status">Calculando real bancario…</p>}
     {res&&<>
       <p style={{fontSize:12}}>{res.planes.length?res.planes.map(p=>p.anio+": "+p.archivo+" ("+p.moneda+")").join(" · "):"No hay una proyección de Excel guardada para el período."}</p>
-      {res.rows.some(r=>r.planSinCotizacion)&&<p role="status" style={{color:"#724c13"}}>Hay meses del plan sin cotización. Para verlos en otra moneda, aplicá un tipo de cambio de prueba.</p>}
-      {omitidos>0&&<p role="status" style={{color:"#724c13"}}>Real parcial: {omitidos} movimientos sin conversión a {res.moneda}.</p>}
+      {res.rows.some(r=>r.planSinCotizacion)&&<p role="status" style={{color:"var(--color-warning-text)"}}>Hay meses del plan sin cotización. Para verlos en otra moneda, aplicá un tipo de cambio de prueba.</p>}
+      {omitidos>0&&<p role="status" style={{color:"var(--color-warning-text)"}}>Real parcial: {omitidos} movimientos sin conversión a {res.moneda}.</p>}
       {tabla.some(p=>p.proyectado!==null||p.real!==null)&&<ResponsiveContainer width="100%" height={220}>
         <BarChart data={tabla}><XAxis dataKey="id" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}} tickFormatter={v=>new Intl.NumberFormat("es-AR",{notation:"compact"}).format(v)}/>
-        <Tooltip formatter={v=>money(Number(v))} labelFormatter={v=>tabla.find(x=>x.id===v)?.mes??v}/><Legend/><ReferenceLine y={0} stroke="#bbb"/>
-        <Bar dataKey="proyectado" name="Flujo neto proyectado" fill="#4b83bc"/><Bar dataKey="real" name="Flujo neto bancario" fill="#0F6E56"/></BarChart>
+        <Tooltip formatter={v=>money(Number(v))} labelFormatter={v=>tabla.find(x=>x.id===v)?.mes??v}/><Legend/><ReferenceLine y={0} stroke="var(--c-line-2)"/>
+        <Bar dataKey="proyectado" name="Flujo neto proyectado" fill="var(--chart-primary)"/><Bar dataKey="real" name="Flujo neto bancario" fill="var(--chart-positive)"/></BarChart>
       </ResponsiveContainer>}
       <div style={{overflowX:"auto"}}><table className="data-table">
         <thead><tr><th>Mes</th>{["Saldo inicial plan","Ingresos plan","Egresos plan","Saldo cierre plan","Ingresos real","Egresos real","Neto real","Desvío neto"].map(x=><th key={x} style={right}>{x}</th>)}<th>Cobertura real</th></tr></thead>

@@ -6,10 +6,10 @@ import { useSession } from "next-auth/react";
 import { Plus, TrendingUp, X } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
-const lbl: React.CSSProperties = { fontSize: 12, color: '#6b7280', fontWeight: 500, display: 'block', marginBottom: 4 };
-const inp: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
-const primaryBtn: React.CSSProperties = { background: '#185fa5', color: 'white', border: 'none', borderRadius: 7, padding: '8px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 };
-const cancelBtn: React.CSSProperties = { background: '#f3f4f6', color: '#374151', border: '1px solid #e5e7eb', borderRadius: 7, padding: '8px 16px', fontSize: 13, cursor: 'pointer' };
+const lbl: React.CSSProperties = { fontSize: 12, color: 'var(--color-text-secondary)', fontWeight: 500, display: 'block', marginBottom: 4 };
+const inp: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid var(--c-line-2)', borderRadius: 7, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
+const primaryBtn: React.CSSProperties = { background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: 7, padding: '8px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 };
+const cancelBtn: React.CSSProperties = { background: 'var(--c-surface-2)', color: 'var(--c-text-2)', border: '1px solid var(--c-line)', borderRadius: 7, padding: '8px 16px', fontSize: 13, cursor: 'pointer' };
 
 const TIPOS = ['plazo_fijo', 'fci', 'bono', 'accion', 'criptomoneda', 'otro'];
 const empty = { nombre: '', tipo: 'plazo_fijo', entidad: '', moneda: 'ARS', tasa_nominal: '', fecha_inicio: '', fecha_vencimiento: '', observaciones: '' };
@@ -53,8 +53,8 @@ export default function InversionesPage() {
       <div style={{ padding: '32px 40px', maxWidth: 1100 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
           <div>
-            <h1 style={{ fontSize: 22, fontWeight: 700, color: '#111827', margin: 0 }}>Inversiones</h1>
-            <p style={{ fontSize: 13, color: '#6b7280', margin: '4px 0 0' }}>Plazos fijos, FCI y otros instrumentos financieros</p>
+            <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-text)', margin: 0 }}>Inversiones</h1>
+            <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '4px 0 0' }}>Plazos fijos, FCI y otros instrumentos financieros</p>
           </div>
           {isAdmin && (
             <button style={primaryBtn} onClick={() => { setForm(empty); setError(''); setShowForm(true); }}>
@@ -66,19 +66,19 @@ export default function InversionesPage() {
         {/* KPIs */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
           {[
-            { label: 'Total ARS', value: formatCurrency(totalARS), color: '#185fa5' },
-            { label: 'Total USD', value: `USD ${totalUSD.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`, color: '#0F6E56' },
-            { label: 'Instrumentos activos', value: items.filter(i => i.estado === 'activa').length.toString(), color: '#854F0B' },
+            { label: 'Total ARS', value: formatCurrency(totalARS), color: 'var(--color-primary-text)' },
+            { label: 'Total USD', value: `USD ${totalUSD.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`, color: 'var(--color-positive-text)' },
+            { label: 'Instrumentos activos', value: items.filter(i => i.estado === 'activa').length.toString(), color: 'var(--color-warning-text)' },
           ].map(kpi => (
-            <div key={kpi.label} style={{ background: 'white', borderRadius: 10, padding: 20, border: '1px solid #e5e7eb' }}>
-              <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 6 }}>{kpi.label}</div>
+            <div key={kpi.label} style={{ background: 'var(--color-card)', borderRadius: 10, padding: 20, border: '1px solid var(--c-line)' }}>
+              <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 6 }}>{kpi.label}</div>
               <div style={{ fontSize: 22, fontWeight: 700, color: kpi.color }}>{kpi.value}</div>
             </div>
           ))}
         </div>
 
         {showForm && (
-          <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 12, padding: 24, marginBottom: 24 }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--c-line)', borderRadius: 12, padding: 24, marginBottom: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
               <span style={{ fontWeight: 600, fontSize: 15 }}>Nueva inversión</span>
               <button onClick={() => setShowForm(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
@@ -102,7 +102,7 @@ export default function InversionesPage() {
               <div><label style={lbl}>Fecha inicio</label><input type="date" style={inp} value={form.fecha_inicio} onChange={e => setForm(f => ({ ...f, fecha_inicio: e.target.value }))} /></div>
               <div><label style={lbl}>Vencimiento</label><input type="date" style={inp} value={form.fecha_vencimiento} onChange={e => setForm(f => ({ ...f, fecha_vencimiento: e.target.value }))} /></div>
             </div>
-            {error && <p style={{ color: '#993C1D', fontSize: 13, marginBottom: 12 }}>{error}</p>}
+            {error && <p style={{ color: 'var(--color-negative-text)', fontSize: 13, marginBottom: 12 }}>{error}</p>}
             <div style={{ display: 'flex', gap: 10 }}>
               <button style={primaryBtn} onClick={save} disabled={saving}>{saving ? 'Guardando...' : 'Guardar'}</button>
               <button style={cancelBtn} onClick={() => setShowForm(false)}>Cancelar</button>
@@ -111,15 +111,15 @@ export default function InversionesPage() {
         )}
 
         {loading ? (
-          <p style={{ color: '#6b7280', fontSize: 14 }}>Cargando...</p>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: 14 }}>Cargando...</p>
         ) : items.length === 0 ? (
-          <div style={{ background: 'white', borderRadius: 12, border: '1px solid #e5e7eb', padding: 48, textAlign: 'center', color: '#9ca3af' }}>
+          <div style={{ background: 'var(--color-card)', borderRadius: 12, border: '1px solid var(--c-line)', padding: 48, textAlign: 'center', color: 'var(--c-text-muted)' }}>
             <TrendingUp size={40} style={{ opacity: 0.3, marginBottom: 12 }} />
             <div style={{ fontWeight: 600, marginBottom: 4 }}>Sin datos</div>
             <div style={{ fontSize: 13 }}>Las inversiones se cargarán próximamente</div>
           </div>
         ) : (
-          <div style={{ background: 'white', borderRadius: 12, border: '1px solid #e5e7eb', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--color-card)', borderRadius: 12, border: '1px solid var(--c-line)', overflow: 'hidden' }}>
             <table className="data-table" style={{ width: '100%' }}>
               <thead>
                 <tr>

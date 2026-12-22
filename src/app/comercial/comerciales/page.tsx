@@ -5,10 +5,10 @@ import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
 import { Plus, Edit2, X, Users } from "lucide-react";
 
-const lbl: React.CSSProperties = { fontSize: 12, color: '#6b7280', fontWeight: 500, display: 'block', marginBottom: 4 };
-const inp: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
-const primaryBtn: React.CSSProperties = { background: '#185fa5', color: 'white', border: 'none', borderRadius: 7, padding: '8px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 };
-const cancelBtn: React.CSSProperties = { background: '#f3f4f6', color: '#374151', border: '1px solid #e5e7eb', borderRadius: 7, padding: '8px 16px', fontSize: 13, cursor: 'pointer' };
+const lbl: React.CSSProperties = { fontSize: 12, color: 'var(--color-text-secondary)', fontWeight: 500, display: 'block', marginBottom: 4 };
+const inp: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid var(--c-line-2)', borderRadius: 7, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
+const primaryBtn: React.CSSProperties = { background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: 7, padding: '8px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 };
+const cancelBtn: React.CSSProperties = { background: 'var(--c-surface-2)', color: 'var(--c-text-2)', border: '1px solid var(--c-line)', borderRadius: 7, padding: '8px 16px', fontSize: 13, cursor: 'pointer' };
 
 const empty = { nombre: '', proveedor_id: '', zona: '' };
 
@@ -62,8 +62,8 @@ export default function ComercialComerciales() {
       <div style={{ padding: '32px 40px', maxWidth: 900 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
           <div>
-            <h1 style={{ fontSize: 22, fontWeight: 700, color: '#111827', margin: 0 }}>Comerciales</h1>
-            <p style={{ fontSize: 13, color: '#6b7280', margin: '4px 0 0' }}>Equipo comercial — asociados a proveedores (Liquidación de Comisiones)</p>
+            <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-text)', margin: 0 }}>Comerciales</h1>
+            <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '4px 0 0' }}>Equipo comercial — asociados a proveedores (Liquidación de Comisiones)</p>
           </div>
           {isAdmin && (
             <button style={primaryBtn} onClick={openNew}>
@@ -73,7 +73,7 @@ export default function ComercialComerciales() {
         </div>
 
         {showForm && (
-          <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 12, padding: 24, marginBottom: 24 }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--c-line)', borderRadius: 12, padding: 24, marginBottom: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
               <span style={{ fontWeight: 600, fontSize: 15 }}>{editId ? 'Editar comercial' : 'Nuevo comercial'}</span>
               <button onClick={() => setShowForm(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
@@ -97,7 +97,7 @@ export default function ComercialComerciales() {
                 <input style={inp} value={form.zona} onChange={e => setForm(f => ({ ...f, zona: e.target.value }))} placeholder="A completar" />
               </div>
             </div>
-            {error && <p style={{ color: '#993C1D', fontSize: 13, marginBottom: 12 }}>{error}</p>}
+            {error && <p style={{ color: 'var(--color-negative-text)', fontSize: 13, marginBottom: 12 }}>{error}</p>}
             <div style={{ display: 'flex', gap: 10 }}>
               <button style={primaryBtn} onClick={save} disabled={saving}>{saving ? 'Guardando...' : 'Guardar'}</button>
               <button style={cancelBtn} onClick={() => setShowForm(false)}>Cancelar</button>
@@ -106,9 +106,9 @@ export default function ComercialComerciales() {
         )}
 
         {loading ? (
-          <p style={{ color: '#6b7280', fontSize: 14 }}>Cargando...</p>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: 14 }}>Cargando...</p>
         ) : (
-          <div style={{ background: 'white', borderRadius: 12, border: '1px solid #e5e7eb', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--color-card)', borderRadius: 12, border: '1px solid var(--c-line)', overflow: 'hidden' }}>
             <table className="data-table" style={{ width: '100%' }}>
               <thead>
                 <tr>
@@ -121,19 +121,19 @@ export default function ComercialComerciales() {
               </thead>
               <tbody>
                 {items.length === 0 && (
-                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32, color: '#9ca3af' }}>
+                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32, color: 'var(--c-text-muted)' }}>
                     <Users size={32} style={{ marginBottom: 8, opacity: 0.3 }} /><br />Sin comerciales
                   </td></tr>
                 )}
                 {items.map((it: any) => (
                   <tr key={it.id}>
                     <td style={{ fontWeight: 600 }}>{it.nombre}</td>
-                    <td>{it.proveedor_razon_social || <span style={{ color: '#9ca3af' }}>Sin vincular</span>}</td>
+                    <td>{it.proveedor_razon_social || <span style={{ color: 'var(--c-text-muted)' }}>Sin vincular</span>}</td>
                     <td style={{ fontFamily: 'monospace', fontSize: 12 }}>{it.proveedor_cuit || '—'}</td>
-                    <td>{it.zona || <span style={{ color: '#9ca3af', fontStyle: 'italic' }}>a completar</span>}</td>
+                    <td>{it.zona || <span style={{ color: 'var(--c-text-muted)', fontStyle: 'italic' }}>a completar</span>}</td>
                     {isAdmin && (
                       <td>
-                        <button onClick={() => openEdit(it)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#185fa5' }}>
+                        <button onClick={() => openEdit(it)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary-text)' }}>
                           <Edit2 size={14} />
                         </button>
                       </td>

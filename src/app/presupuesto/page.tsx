@@ -46,10 +46,10 @@ export default function PresupuestoPage() {
 
   // En ingresos conviene superar el presupuesto; en egresos, no superarlo
   const desvio = (tipo: string, real: number, presu: number) => {
-    if (!presu) return { texto: "—", pct: "—", color: "#9ca3af" };
+    if (!presu) return { texto: "—", pct: "—", color: "var(--c-text-muted)" };
     const d = real - presu;
     const malo = tipo === "egreso" ? d > 0 : d < 0;
-    return { texto: formatCurrency(d), pct: `${Math.round((real / presu) * 100)}%`, color: Math.abs(d) < 0.01 ? "#6b7280" : malo ? "#993C1D" : "#0F6E56" };
+    return { texto: formatCurrency(d), pct: `${Math.round((real / presu) * 100)}%`, color: Math.abs(d) < 0.01 ? "var(--color-text-secondary)" : malo ? "var(--color-negative-text)" : "var(--color-positive-text)" };
   };
 
   const seccion = (tipo: "ingreso" | "egreso", titulo: string) => {
@@ -58,7 +58,7 @@ export default function PresupuestoPage() {
     const t = desvio(tipo, tr, tp);
     return (
       <>
-        <tr style={{ background: "#f7f8fa", fontWeight: 700 }}>
+        <tr style={{ background: "var(--c-surface)", fontWeight: 700 }}>
           <td>{titulo}</td><td style={td}>{formatCurrency(tp)}</td><td style={td}>{formatCurrency(tr)}</td>
           <td style={{ ...td, color: t.color }}>{t.texto}</td><td style={{ ...td, color: t.color }}>{t.pct}</td>
         </tr>
@@ -66,7 +66,7 @@ export default function PresupuestoPage() {
           const real = valor(c, "real"), presu = valor(c, "presupuesto"), d = desvio(tipo, real, presu);
           return (
             <tr key={c.id}>
-              <td style={{ paddingLeft: "22px" }}><span style={{ fontFamily: "monospace", color: "#9ca3af", marginRight: "8px" }}>{c.codigo}</span>{c.nombre}</td>
+              <td style={{ paddingLeft: "22px" }}><span style={{ fontFamily: "monospace", color: "var(--c-text-muted)", marginRight: "8px" }}>{c.codigo}</span>{c.nombre}</td>
               <td style={td}>
                 {mes && admin ? (
                   <input key={`${anio}-${mes}-${c.id}-${presu}`} type="number" min={0} step="0.01" defaultValue={presu || ""} placeholder="0"
@@ -87,7 +87,7 @@ export default function PresupuestoPage() {
 
   return (
     <AppLayout>
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: 600 }}>Presupuesto vs real</div>
         <div style={{ display: "flex", gap: "8px" }}>
           <select value={vista} onChange={e => setVista(e.target.value as "cuentas" | "linea")} style={{ width: "200px" }}>
@@ -105,19 +105,19 @@ export default function PresupuestoPage() {
       </div>
 
       <div style={{ padding: "24px 28px", overflow: "auto" }}>
-        {vista === "linea" ? <VistaLinea anio={anio} mes={mes} /> : !datos ? <div style={{ color: "#6b7280" }}>Cargando...</div> : (
+        {vista === "linea" ? <VistaLinea anio={anio} mes={mes} /> : !datos ? <div style={{ color: "var(--color-text-secondary)" }}>Cargando...</div> : (
           <>
-            <div style={{ fontSize: "12px", color: "#6b7280", marginBottom: "12px" }}>
+            <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "12px" }}>
               {mes ? "El presupuesto se guarda al salir de cada casilla." : "Para cargar o corregir el presupuesto elegí un mes."} El real sale de los asientos.
             </div>
-            {error && <div style={{ color: "#993C1D", fontSize: "13px", marginBottom: "10px" }}>{error}</div>}
+            {error && <div style={{ color: "var(--color-negative-text)", fontSize: "13px", marginBottom: "10px" }}>{error}</div>}
             {admin && mes > 0 && (
               <select value="" onChange={e => e.target.value && setAgregadas(a => [...a, Number(e.target.value)])} style={{ maxWidth: "460px", marginBottom: "12px" }}>
                 <option value="">+ Agregar otra cuenta al presupuesto…</option>
                 {plan.filter(p => !yaEstan.includes(Number(p.id))).map(p => <option key={p.id} value={p.id}>{p.codigo} · {p.nombre} ({p.tipo})</option>)}
               </select>
             )}
-            <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflowX: "auto" }}>
+            <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflowX: "auto" }}>
               <table className="data-table">
                 <thead><tr><th>Cuenta</th><th style={td}>Presupuesto</th><th style={td}>Real</th><th style={td}>Desvío</th><th style={td}>Real / presupuesto</th></tr></thead>
                 <tbody>

@@ -21,18 +21,18 @@ function clasificar(desc: string): string {
 
 function badgeCategoria(cat: string) {
   const map: Record<string, string> = {
-    "Viático comida":     "#0F6E56",
-    "Viático transporte": "#185fa5",
-    "Viático celular":    "#7c3aed",
-    "Otro":               "#6b7280",
+    "Viático comida":     "var(--color-positive-text)",
+    "Viático transporte": "var(--color-primary-text)",
+    "Viático celular":    "var(--c-purple-text)",
+    "Otro":               "var(--color-text-secondary)",
   };
-  return <span style={{ background: map[cat] + "18", color: map[cat], fontSize: "11px", fontWeight: 600, padding: "2px 7px", borderRadius: "10px", whiteSpace: "nowrap" }}>{cat}</span>;
+  return <span style={{ background: `color-mix(in srgb, ${map[cat]} 14%, transparent)`, color: map[cat], fontSize: "11px", fontWeight: 600, padding: "2px 7px", borderRadius: "10px", whiteSpace: "nowrap" }}>{cat}</span>;
 }
 
 function medioPagoLabel(mp: string) {
-  if (mp === "efectivo") return <span style={{ color: "#854F0B", fontWeight: 500 }}>Efectivo</span>;
-  if (mp === "transferencia") return <span style={{ color: "#185fa5", fontWeight: 500 }}>Transferencia</span>;
-  return <span style={{ color: "#9ca3af" }}>—</span>;
+  if (mp === "efectivo") return <span style={{ color: "var(--color-warning-text)", fontWeight: 500 }}>Efectivo</span>;
+  if (mp === "transferencia") return <span style={{ color: "var(--color-primary-text)", fontWeight: 500 }}>Transferencia</span>;
+  return <span style={{ color: "var(--c-text-muted)" }}>—</span>;
 }
 
 export default function RendicionesPage() {
@@ -102,9 +102,9 @@ export default function RendicionesPage() {
   return (
     <AppLayout>
       {/* Header */}
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: "600" }}>Rendiciones</div>
-        <div style={{ fontSize: "13px", color: "#6b7280" }}>{grupos.length} rendiciones</div>
+        <div style={{ fontSize: "13px", color: "var(--color-text-secondary)" }}>{grupos.length} rendiciones</div>
       </div>
 
       <div style={{ padding: "24px 28px", flex: 1, overflowY: "auto" }}>
@@ -112,34 +112,34 @@ export default function RendicionesPage() {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "16px", marginBottom: "24px" }}>
           <div style={tileStyle}>
             <div style={tileLabel}>Total rendido</div>
-            <div style={{ ...tileValue, color: "#111827" }}>{formatCurrency(totalGeneral)}</div>
+            <div style={{ ...tileValue, color: "var(--color-text)" }}>{formatCurrency(totalGeneral)}</div>
           </div>
           <div style={tileStyle}>
             <div style={tileLabel}>Rendiciones</div>
-            <div style={{ ...tileValue, color: "#185fa5" }}>{grupos.length}</div>
+            <div style={{ ...tileValue, color: "var(--color-primary-text)" }}>{grupos.length}</div>
           </div>
           <div style={tileStyle}>
             <div style={tileLabel}>Aprobadas sin OP</div>
-            <div style={{ ...tileValue, color: sinOp > 0 ? "#854F0B" : "#0F6E56" }}>{sinOp}</div>
+            <div style={{ ...tileValue, color: sinOp > 0 ? "var(--color-warning-text)" : "var(--color-positive-text)" }}>{sinOp}</div>
           </div>
         </div>
 
         {/* Buscador */}
         <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
           <div style={{ position: "relative", flex: 1, maxWidth: "380px" }}>
-            <Search size={14} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }} />
+            <Search size={14} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "var(--c-text-muted)" }} />
             <input placeholder="Buscar por empleado, archivo..." value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: "32px", fontSize: "13px", width: "100%" }} />
           </div>
         </div>
 
-        {error && <div style={{ background: "#f9ece7", color: "#993C1D", padding: "10px 16px", borderRadius: "8px", fontSize: "13px", marginBottom: "16px" }}>{error}</div>}
+        {error && <div style={{ background: "var(--color-negative-light)", color: "var(--color-negative-text)", padding: "10px 16px", borderRadius: "8px", fontSize: "13px", marginBottom: "16px" }}>{error}</div>}
 
         {/* Tabla agrupada */}
-        <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+        <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
           {loading ? (
-            <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+            <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
           ) : grupos.length === 0 ? (
-            <div style={{ padding: "40px", textAlign: "center", color: "#9ca3af" }}>Sin rendiciones</div>
+            <div style={{ padding: "40px", textAlign: "center", color: "var(--c-text-muted)" }}>Sin rendiciones</div>
           ) : (
             <table className="data-table" style={{ tableLayout: "fixed", width: "100%" }}>
               <colgroup>
@@ -175,32 +175,32 @@ export default function RendicionesPage() {
                     // Fila del grupo
                     <tr
                       key={g.clave}
-                      style={{ cursor: "pointer", background: exp ? "#f8f9fb" : undefined }}
+                      style={{ cursor: "pointer", background: exp ? "var(--c-surface)" : undefined }}
                       onDoubleClick={() => toggleExpand(g.clave)}
                       onClick={() => toggleExpand(g.clave)}
                     >
                       <td style={{ padding: "0 6px", width: "28px" }}>
                         {exp
-                          ? <ChevronDown size={14} style={{ color: "#6b7280" }} />
-                          : <ChevronRight size={14} style={{ color: "#6b7280" }} />
+                          ? <ChevronDown size={14} style={{ color: "var(--color-text-secondary)" }} />
+                          : <ChevronRight size={14} style={{ color: "var(--color-text-secondary)" }} />
                         }
                       </td>
                       <td style={{ fontWeight: 600 }}>{g.empleado}</td>
                       <td style={{ fontSize: "12px" }}>{g.fecha_rendicion ? formatDate(g.fecha_rendicion) : "—"}</td>
                       <td style={{ fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-                          <FileText size={12} style={{ color: "#9ca3af", flexShrink: 0 }} />
+                          <FileText size={12} style={{ color: "var(--c-text-muted)", flexShrink: 0 }} />
                           {g.archivo_adjunto ? (
                             <a
                               href={`/api/archivo?path=${encodeURIComponent(g.archivo_adjunto)}`}
                               target="_blank" rel="noreferrer"
                               onClick={e => e.stopPropagation()}
-                              style={{ color: "#185fa5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                              style={{ color: "var(--color-primary-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                             >
                               {g.archivo_nombre}
                             </a>
-                          ) : <span style={{ color: "#9ca3af" }}>—</span>}
-                          <span style={{ color: "#9ca3af", fontSize: "11px", flexShrink: 0 }}>({g.items.length})</span>
+                          ) : <span style={{ color: "var(--c-text-muted)" }}>—</span>}
+                          <span style={{ color: "var(--c-text-muted)", fontSize: "11px", flexShrink: 0 }}>({g.items.length})</span>
                         </div>
                       </td>
                       <td>{medioPagoLabel(g.medio_pago)}</td>
@@ -219,7 +219,7 @@ export default function RendicionesPage() {
                           <a
                             href={`/ordenes-pago`}
                             onClick={e => e.stopPropagation()}
-                            style={{ fontSize: "12px", color: "#185fa5", display: "flex", alignItems: "center", justifyContent: "center", gap: "3px" }}
+                            style={{ fontSize: "12px", color: "var(--color-primary-text)", display: "flex", alignItems: "center", justifyContent: "center", gap: "3px" }}
                           >
                             {g.op_numero} <ExternalLink size={10} />
                           </a>
@@ -229,40 +229,40 @@ export default function RendicionesPage() {
                           <button
                             onClick={e => { e.stopPropagation(); generarOp(g); }}
                             disabled={generando === g.clave}
-                            style={{ fontSize: "11px", background: g.medio_pago === "efectivo" ? "#854F0B" : "#185fa5", color: "white", border: "none", borderRadius: "6px", padding: "4px 8px", cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}
+                            style={{ fontSize: "11px", background: g.medio_pago === "efectivo" ? "var(--color-warning)" : "var(--color-primary)", color: "white", border: "none", borderRadius: "6px", padding: "4px 8px", cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}
                           >
                             {generando === g.clave ? "..." : g.medio_pago === "efectivo" ? "Generar OPE" : "Generar OP"}
                           </button>
-                        ) : <span style={{ color: "#9ca3af", fontSize: "12px" }}>—</span>}
+                        ) : <span style={{ color: "var(--c-text-muted)", fontSize: "12px" }}>—</span>}
                       </td>
                     </tr>,
 
                     // Detalle expandido
                     exp && (
                       <tr key={`${g.clave}-detail`}>
-                        <td colSpan={8} style={{ padding: 0, background: "#f8f9fb", borderBottom: "1.5px solid #e5e7eb" }}>
+                        <td colSpan={8} style={{ padding: 0, background: "var(--c-surface)", borderBottom: "1.5px solid var(--c-line)" }}>
                           <div style={{ padding: "0 20px 12px 48px" }}>
                             {g.observacion && (
-                              <div style={{ fontSize: "12px", color: "#854F0B", padding: "8px 12px", background: "#fef3cd", borderRadius: "6px", marginBottom: "10px", marginTop: "8px" }}>
+                              <div style={{ fontSize: "12px", color: "var(--color-warning-text)", padding: "8px 12px", background: "var(--color-warning-light)", borderRadius: "6px", marginBottom: "10px", marginTop: "8px" }}>
                                 {g.observacion}
                               </div>
                             )}
                             <table style={{ width: "100%", fontSize: "12px", borderCollapse: "collapse" }}>
                               <thead>
-                                <tr style={{ background: "#f3f4f6" }}>
-                                  <th style={{ padding: "5px 8px", textAlign: "left", fontWeight: 600, color: "#6b7280", fontSize: "11px" }}>FECHA</th>
-                                  <th style={{ padding: "5px 8px", textAlign: "left", fontWeight: 600, color: "#6b7280", fontSize: "11px" }}>DESCRIPCIÓN</th>
-                                  <th style={{ padding: "5px 8px", textAlign: "left", fontWeight: 600, color: "#6b7280", fontSize: "11px" }}>CATEGORÍA</th>
-                                  <th style={{ padding: "5px 8px", textAlign: "right", fontWeight: 600, color: "#6b7280", fontSize: "11px" }}>IMPORTE</th>
+                                <tr style={{ background: "var(--c-surface-2)" }}>
+                                  <th style={{ padding: "5px 8px", textAlign: "left", fontWeight: 600, color: "var(--color-text-secondary)", fontSize: "11px" }}>FECHA</th>
+                                  <th style={{ padding: "5px 8px", textAlign: "left", fontWeight: 600, color: "var(--color-text-secondary)", fontSize: "11px" }}>DESCRIPCIÓN</th>
+                                  <th style={{ padding: "5px 8px", textAlign: "left", fontWeight: 600, color: "var(--color-text-secondary)", fontSize: "11px" }}>CATEGORÍA</th>
+                                  <th style={{ padding: "5px 8px", textAlign: "right", fontWeight: 600, color: "var(--color-text-secondary)", fontSize: "11px" }}>IMPORTE</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {g.items.map((it: any, idx: number) => {
                                   const cat = clasificar(it.descripcion);
                                   return (
-                                    <tr key={it.id} style={{ background: idx % 2 === 1 ? "#f9fafb" : "white", borderTop: "0.5px solid #e5e7eb" }}>
+                                    <tr key={it.id} style={{ background: idx % 2 === 1 ? "var(--c-surface)" : "var(--color-card)", borderTop: "0.5px solid var(--c-line)" }}>
                                       <td style={{ padding: "5px 8px" }}>{it.fecha ? formatDate(it.fecha) : "—"}</td>
-                                      <td style={{ padding: "5px 8px", color: "#374151" }}>{it.descripcion || it.tipo || "—"}</td>
+                                      <td style={{ padding: "5px 8px", color: "var(--c-text-2)" }}>{it.descripcion || it.tipo || "—"}</td>
                                       <td style={{ padding: "5px 8px" }}>{badgeCategoria(cat)}</td>
                                       <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: 600 }}>{formatCurrency(it.importe)}</td>
                                     </tr>
@@ -270,9 +270,9 @@ export default function RendicionesPage() {
                                 })}
                               </tbody>
                               <tfoot>
-                                <tr style={{ borderTop: "1.5px solid #d1d5db" }}>
-                                  <td colSpan={3} style={{ padding: "6px 8px", fontWeight: 600, color: "#374151", fontSize: "12px" }}>Total rendición</td>
-                                  <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 700, color: "#111827" }}>
+                                <tr style={{ borderTop: "1.5px solid var(--c-line-2)" }}>
+                                  <td colSpan={3} style={{ padding: "6px 8px", fontWeight: 600, color: "var(--c-text-2)", fontSize: "12px" }}>Total rendición</td>
+                                  <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 700, color: "var(--color-text)" }}>
                                     {formatCurrency(Number(g.total_rendicion) || g.total)}
                                   </td>
                                 </tr>
@@ -291,7 +291,7 @@ export default function RendicionesPage() {
       </div>
       {cajaModal && (
         <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.5)" }}>
-          <div style={{ background: "white", borderRadius: "14px", padding: "24px", width: "420px" }}>
+          <div style={{ background: "var(--color-card)", borderRadius: "14px", padding: "24px", width: "420px" }}>
             <div style={{ fontSize: "15px", fontWeight: 700, marginBottom: "10px" }}>OPE en efectivo — {cajaModal.empleado}</div>
             <label style={{ display: "block", fontSize: "12px", fontWeight: 500, marginBottom: "5px" }}>Caja de fondo fijo *</label>
             <select value={cajaId} onChange={e => setCajaId(e.target.value)}>
@@ -299,8 +299,8 @@ export default function RendicionesPage() {
               {cajas.map((c: any) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
-              <button onClick={() => setCajaModal(null)} style={{ background: "white", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "8px 16px", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
-              <button onClick={() => generarOp(cajaModal, cajaId)} disabled={!cajaId} style={{ background: "#854F0B", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", opacity: cajaId ? 1 : 0.5 }}>Generar OPE</button>
+              <button onClick={() => setCajaModal(null)} style={{ background: "var(--color-card)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "8px 16px", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
+              <button onClick={() => generarOp(cajaModal, cajaId)} disabled={!cajaId} style={{ background: "var(--color-warning)", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", opacity: cajaId ? 1 : 0.5 }}>Generar OPE</button>
             </div>
           </div>
         </div>
@@ -310,8 +310,8 @@ export default function RendicionesPage() {
 }
 
 const tileStyle: React.CSSProperties = {
-  background: "white", borderRadius: "12px", padding: "16px 20px",
-  border: "0.5px solid rgba(0,0,0,0.10)",
+  background: "var(--color-card)", borderRadius: "12px", padding: "16px 20px",
+  border: "0.5px solid var(--color-border)",
 };
-const tileLabel: React.CSSProperties = { fontSize: "12px", color: "#6b7280", marginBottom: "6px" };
+const tileLabel: React.CSSProperties = { fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px" };
 const tileValue: React.CSSProperties = { fontSize: "22px", fontWeight: 700 };

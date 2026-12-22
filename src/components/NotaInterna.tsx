@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { X, Loader2 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
-const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: 500, color: "#374151", marginBottom: "5px" };
+const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: 500, color: "var(--c-text-2)", marginBottom: "5px" };
 
 /** Alta de una nota de débito (ndi) o de crédito (nci) interna. Queda en borrador hasta que se aprueba. */
 export function NotaInterna({ clase, proveedores, onClose, onSaved }: {
@@ -43,12 +43,12 @@ export function NotaInterna({ clase, proveedores, onClose, onSaved }: {
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)" }} />
-      <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "520px", maxHeight: "90vh", overflowY: "auto" }}>
+      <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "520px", maxHeight: "90vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
           <div style={{ fontSize: "16px", fontWeight: 700 }}>Nueva nota de {credito ? "crédito" : "débito"} interna</div>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: "#6b7280" }}><X size={18} /></button>
+          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-text-secondary)" }}><X size={18} /></button>
         </div>
-        <div style={{ background: "#fef3e2", borderRadius: "8px", padding: "10px 14px", marginBottom: "16px", fontSize: "12px", color: "#854F0B" }}>
+        <div style={{ background: "var(--color-warning-light)", borderRadius: "8px", padding: "10px 14px", marginBottom: "16px", fontSize: "12px", color: "var(--color-warning-text)" }}>
           Ajuste sin valor fiscal. Queda en borrador; al aprobarla genera el asiento{credito ? " y descuenta el saldo de la factura" : " y la obligación de pago"}.
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
@@ -84,10 +84,10 @@ export function NotaInterna({ clase, proveedores, onClose, onSaved }: {
           <div><label style={labelSt}>Importe *</label><input type="number" step="0.01" min="0" value={form.importe} onChange={e => set({ importe: e.target.value })} /></div>
           <div><label style={labelSt}>Número (opcional)</label><input value={form.numero} onChange={e => set({ numero: e.target.value })} placeholder="Automático" /></div>
         </div>
-        {error && <div style={{ color: "#993C1D", background: "#f9ece7", borderRadius: "8px", padding: "10px", fontSize: "13px", marginTop: "12px" }}>{error}</div>}
+        {error && <div style={{ color: "var(--color-negative-text)", background: "var(--color-negative-light)", borderRadius: "8px", padding: "10px", fontSize: "13px", marginTop: "12px" }}>{error}</div>}
         <div style={{ display: "flex", gap: "10px", marginTop: "20px", justifyContent: "flex-end" }}>
-          <button onClick={onClose} style={{ background: "white", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
-          <button onClick={guardar} disabled={saving || !listo} style={{ display: "flex", gap: "6px", alignItems: "center", background: "#854F0B", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", opacity: listo ? 1 : 0.5 }}>
+          <button onClick={onClose} style={{ background: "var(--color-card)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
+          <button onClick={guardar} disabled={saving || !listo} style={{ display: "flex", gap: "6px", alignItems: "center", background: "var(--color-warning)", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", opacity: listo ? 1 : 0.5 }}>
             {saving && <Loader2 size={13} />} Guardar borrador
           </button>
         </div>

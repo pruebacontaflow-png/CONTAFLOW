@@ -26,15 +26,15 @@ export default function PyLPage() {
   const resultado = tIng.map((n, i) => n - tEgr[i]);
 
   const filaTotal = (titulo: string, meses: number[], color: string) => (
-    <tr style={{ background: "#f7f8fa", fontWeight: 700 }}>
+    <tr style={{ background: "var(--c-surface)", fontWeight: 700 }}>
       <td style={{ color }}>{titulo}</td>
-      {meses.map((n, i) => <td key={i} style={{ ...td, color: n < 0 ? "#993C1D" : color }}>{corto(n)}</td>)}
-      <td style={{ ...td, color: suma(meses) < 0 ? "#993C1D" : color }}>{corto(suma(meses))}</td>
+      {meses.map((n, i) => <td key={i} style={{ ...td, color: n < 0 ? "var(--color-negative-text)" : color }}>{corto(n)}</td>)}
+      <td style={{ ...td, color: suma(meses) < 0 ? "var(--color-negative-text)" : color }}>{corto(suma(meses))}</td>
     </tr>
   );
   const filas = (lista: any[]) => lista.map((c: any) => (
     <tr key={c.id}>
-      <td style={{ paddingLeft: "22px", whiteSpace: "nowrap" }}><span style={{ fontFamily: "monospace", color: "#9ca3af", marginRight: "8px" }}>{c.codigo}</span>{c.nombre}</td>
+      <td style={{ paddingLeft: "22px", whiteSpace: "nowrap" }}><span style={{ fontFamily: "monospace", color: "var(--c-text-muted)", marginRight: "8px" }}>{c.codigo}</span>{c.nombre}</td>
       {c.real.map((n: number, i: number) => <td key={i} style={td}>{corto(n)}</td>)}
       <td style={{ ...td, fontWeight: 600 }}>{corto(suma(c.real))}</td>
     </tr>
@@ -42,7 +42,7 @@ export default function PyLPage() {
 
   return (
     <AppLayout>
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: 600 }}>P&amp;L — Estado de resultados</div>
         <select value={anio} onChange={e => setAnio(Number(e.target.value))} style={{ width: "120px" }}>
           {Array.from(new Set([anio, ...(datos?.anios ?? [])])).sort().reverse().map((a: any) => <option key={a} value={a}>{a}</option>)}
@@ -50,28 +50,28 @@ export default function PyLPage() {
       </div>
 
       <div style={{ padding: "24px 28px", overflow: "auto" }}>
-        {!datos ? <div style={{ color: "#6b7280" }}>Cargando...</div> : (
+        {!datos ? <div style={{ color: "var(--color-text-secondary)" }}>Cargando...</div> : (
           <>
             <div style={{ display: "flex", gap: "14px", marginBottom: "16px", flexWrap: "wrap" }}>
-              {([["Ingresos", suma(tIng), "#0F6E56"], ["Egresos", suma(tEgr), "#854F0B"], ["Resultado", suma(resultado), suma(resultado) < 0 ? "#993C1D" : "#0F6E56"]] as const).map(([k, v, color]) => (
-                <div key={k} style={{ background: "white", border: "0.5px solid rgba(0,0,0,0.10)", borderRadius: "10px", padding: "12px 18px", minWidth: "210px" }}>
-                  <div style={{ fontSize: "11px", color: "#6b7280" }}>{k} {anio}</div>
+              {([["Ingresos", suma(tIng), "var(--color-positive-text)"], ["Egresos", suma(tEgr), "var(--color-warning-text)"], ["Resultado", suma(resultado), suma(resultado) < 0 ? "var(--color-negative-text)" : "var(--color-positive-text)"]] as const).map(([k, v, color]) => (
+                <div key={k} style={{ background: "var(--color-card)", border: "0.5px solid var(--color-border)", borderRadius: "10px", padding: "12px 18px", minWidth: "210px" }}>
+                  <div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>{k} {anio}</div>
                   <div style={{ fontSize: "18px", fontWeight: 700, color }}>{formatCurrency(v)}</div>
                 </div>
               ))}
             </div>
-            <div style={{ fontSize: "12px", color: "#854F0B", marginBottom: "12px" }}>
+            <div style={{ fontSize: "12px", color: "var(--color-warning-text)", marginBottom: "12px" }}>
               Sale de los asientos por fecha. {datos.borradores > 0 && `Incluye ${datos.borradores} asientos en borrador (sin confirmar por contabilidad).`} Importes en pesos, sin centavos.
             </div>
-            <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflowX: "auto" }}>
+            <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflowX: "auto" }}>
               <table className="data-table" style={{ fontSize: "12px" }}>
                 <thead><tr><th>Cuenta</th>{MESES.map(m => <th key={m} style={th}>{m}</th>)}<th style={th}>Total año</th></tr></thead>
                 <tbody>
-                  {filaTotal("Ingresos", tIng, "#0F6E56")}
+                  {filaTotal("Ingresos", tIng, "var(--color-positive-text)")}
                   {filas(ing)}
-                  {filaTotal("Egresos", tEgr, "#854F0B")}
+                  {filaTotal("Egresos", tEgr, "var(--color-warning-text)")}
                   {filas(egr)}
-                  {filaTotal("Resultado", resultado, "#0F6E56")}
+                  {filaTotal("Resultado", resultado, "var(--color-positive-text)")}
                 </tbody>
               </table>
             </div>

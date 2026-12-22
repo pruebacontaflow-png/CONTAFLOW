@@ -32,11 +32,11 @@ export function Topbar({ title }: { title?: string }) {
       alignItems: 'center',
       justifyContent: 'space-between',
       padding: '0 28px',
-      background: 'white',
-      borderBottom: '0.5px solid rgba(0,0,0,0.10)',
+      background: 'var(--color-card)',
+      borderBottom: '0.5px solid var(--color-border)',
       flexShrink: 0,
     }}>
-      <div style={{ fontSize: '16px', fontWeight: '600', color: '#1a1a2e' }}>
+      <div style={{ fontSize: '16px', fontWeight: '600', color: 'var(--color-text)' }}>
         {title}
       </div>
     </header>

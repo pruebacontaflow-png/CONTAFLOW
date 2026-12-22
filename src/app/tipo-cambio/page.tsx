@@ -10,8 +10,8 @@ const fmt = (n: number) => Number(n).toLocaleString("es-AR", { minimumFractionDi
 const aplicado = (t: any) => (t.usar === "compra" ? Number(t.compra) : t.usar === "promedio" ? (Number(t.compra) + Number(t.venta)) / 2 : Number(t.venta));
 const USOS: Record<string, string> = { venta: "Venta", compra: "Compra", promedio: "Promedio" };
 
-const btn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" };
-const lbl: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: 600, color: "#374151", marginBottom: "4px" };
+const btn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" };
+const lbl: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: 600, color: "var(--c-text-2)", marginBottom: "4px" };
 
 export default function TipoCambioPage() {
   const { data: session } = useSession();
@@ -64,41 +64,41 @@ export default function TipoCambioPage() {
 
   return (
     <AppLayout>
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
           <div style={{ fontSize: "16px", fontWeight: 600 }}>Tipo de cambio</div>
-          <div style={{ fontSize: "11px", color: "#6b7280" }}>Cotización del día del Banco Nación, editable a mano</div>
+          <div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>Cotización del día del Banco Nación, editable a mano</div>
         </div>
         {isAdmin && (
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={traer} disabled={trayendo} style={{ ...btn, background: "#0F6E56" }}><RefreshCw size={14} /> {trayendo ? "Consultando..." : "Traer cotización del día"}</button>
+            <button onClick={traer} disabled={trayendo} style={{ ...btn, background: "var(--color-positive)" }}><RefreshCw size={14} /> {trayendo ? "Consultando..." : "Traer cotización del día"}</button>
             <button onClick={() => abrir()} style={btn}><Plus size={15} /> Cargar a mano</button>
           </div>
         )}
       </div>
 
       <div style={{ padding: "24px 28px" }}>
-        {aviso && <div style={{ background: "#e8f0fa", color: "#185fa5", borderRadius: "8px", padding: "9px 14px", fontSize: "13px", marginBottom: "14px" }}>{aviso}</div>}
+        {aviso && <div style={{ background: "var(--color-primary-light)", color: "var(--color-primary-text)", borderRadius: "8px", padding: "9px 14px", fontSize: "13px", marginBottom: "14px" }}>{aviso}</div>}
 
         <div style={{ display: "flex", gap: "16px", marginBottom: "20px", flexWrap: "wrap" }}>
           {ultimos.map((t: any) => (
-            <div key={t.moneda} style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", padding: "18px 22px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px", fontSize: "14px", fontWeight: 600 }}><DollarSign size={18} color="#185fa5" /> {t.moneda} · {formatDate(t.fecha)}</div>
-              <div style={{ fontSize: "11px", color: "#9ca3af", marginBottom: "8px" }}>{t.fuente}</div>
+            <div key={t.moneda} style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", padding: "18px 22px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px", fontSize: "14px", fontWeight: 600 }}><DollarSign size={18} color="var(--color-primary-text)" /> {t.moneda} · {formatDate(t.fecha)}</div>
+              <div style={{ fontSize: "11px", color: "var(--c-text-muted)", marginBottom: "8px" }}>{t.fuente}</div>
               <div style={{ display: "flex", gap: "22px" }}>
                 {([["Compra", t.compra], ["Venta", t.venta], ["Promedio", (Number(t.compra) + Number(t.venta)) / 2]] as const).map(([k, v]) => (
-                  <div key={k}><div style={{ fontSize: "11px", color: "#6b7280" }}>{k}</div><div style={{ fontSize: "19px", fontWeight: 700, color: USOS[t.usar || "venta"] === k ? "#185fa5" : "#111827" }}>$ {fmt(Number(v))}</div></div>
+                  <div key={k}><div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>{k}</div><div style={{ fontSize: "19px", fontWeight: 700, color: USOS[t.usar || "venta"] === k ? "var(--color-primary-text)" : "var(--color-text)" }}>$ {fmt(Number(v))}</div></div>
                 ))}
               </div>
             </div>
           ))}
         </div>
 
-        <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflowX: "auto" }}>
+        <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflowX: "auto" }}>
           {cargando ? (
-            <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+            <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
           ) : tipos.length === 0 ? (
-            <div style={{ padding: "48px", textAlign: "center", color: "#9ca3af" }}>Sin registros. No se pudo traer la cotización: cargala a mano.</div>
+            <div style={{ padding: "48px", textAlign: "center", color: "var(--c-text-muted)" }}>Sin registros. No se pudo traer la cotización: cargala a mano.</div>
           ) : (
             <table className="data-table">
               <thead><tr><th>Fecha</th><th>Moneda</th><th>Compra</th><th>Venta</th><th>Promedio</th><th>Se usa</th><th>Fuente</th><th>Modificado por</th><th /></tr></thead>
@@ -110,10 +110,10 @@ export default function TipoCambioPage() {
                     <td>$ {fmt(t.compra)}</td>
                     <td>$ {fmt(t.venta)}</td>
                     <td>$ {fmt((Number(t.compra) + Number(t.venta)) / 2)}</td>
-                    <td style={{ fontWeight: 700, color: "#185fa5" }}>$ {fmt(aplicado(t))} <span style={{ fontSize: "11px", fontWeight: 500, color: "#6b7280" }}>({USOS[t.usar || "venta"].toLowerCase()})</span></td>
-                    <td style={{ fontSize: "12px", color: "#6b7280" }}>{t.fuente}</td>
-                    <td style={{ fontSize: "12px", color: "#6b7280" }}>{t.modificado_por ? `${t.modificado_por} · ${formatDate(String(t.modificado_en).slice(0, 10))}` : "—"}</td>
-                    <td>{isAdmin && <button onClick={() => abrir(t)} title="Editar" style={{ background: "none", border: "none", cursor: "pointer", color: "#185fa5" }}><Edit2 size={14} /></button>}</td>
+                    <td style={{ fontWeight: 700, color: "var(--color-primary-text)" }}>$ {fmt(aplicado(t))} <span style={{ fontSize: "11px", fontWeight: 500, color: "var(--color-text-secondary)" }}>({USOS[t.usar || "venta"].toLowerCase()})</span></td>
+                    <td style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>{t.fuente}</td>
+                    <td style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>{t.modificado_por ? `${t.modificado_por} · ${formatDate(String(t.modificado_en).slice(0, 10))}` : "—"}</td>
+                    <td>{isAdmin && <button onClick={() => abrir(t)} title="Editar" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-primary-text)" }}><Edit2 size={14} /></button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -124,7 +124,7 @@ export default function TipoCambioPage() {
 
       {form && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ background: "white", borderRadius: "16px", padding: "24px", width: "420px" }}>
+          <div style={{ background: "var(--color-card)", borderRadius: "16px", padding: "24px", width: "420px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px" }}>
               <div style={{ fontSize: "16px", fontWeight: 700 }}>Cotización</div>
               <button onClick={() => setForm(null)} style={{ background: "none", border: "none", cursor: "pointer" }}><X size={20} /></button>
@@ -138,9 +138,9 @@ export default function TipoCambioPage() {
                 <select value={form.usar} onChange={e => setForm({ ...form, usar: e.target.value })}><option value="venta">Venta</option><option value="compra">Compra</option><option value="promedio">Promedio compra/venta</option></select>
               </div>
             </div>
-            {error && <div style={{ color: "#993C1D", fontSize: "13px", marginTop: "10px" }}>{error}</div>}
+            {error && <div style={{ color: "var(--color-negative-text)", fontSize: "13px", marginTop: "10px" }}>{error}</div>}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "18px" }}>
-              <button onClick={() => setForm(null)} style={{ ...btn, background: "white", color: "#374151", border: "1px solid #d1d5db" }}>Cancelar</button>
+              <button onClick={() => setForm(null)} style={{ ...btn, background: "var(--color-card)", color: "var(--c-text-2)", border: "1px solid var(--c-line-2)" }}>Cancelar</button>
               <button onClick={guardar} style={btn}>Guardar</button>
             </div>
           </div>

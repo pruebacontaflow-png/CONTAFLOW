@@ -78,13 +78,13 @@ export default function ImportacionPage() {
 
   return (
     <AppLayout>
-      <div style={{ background: 'white', borderBottom: '0.5px solid rgba(0,0,0,0.10)', padding: '0 28px', height: '56px', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+      <div style={{ background: 'var(--color-card)', borderBottom: '0.5px solid var(--color-border)', padding: '0 28px', height: '56px', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         <div style={{ fontSize: '16px', fontWeight: '600' }}>Importación desde Excel / CSV</div>
       </div>
 
       <div style={{ padding: '24px 28px', flex: 1 }}>
         {/* Panel de configuración */}
-        <div style={{ background: 'white', borderRadius: '12px', padding: '24px', border: '0.5px solid rgba(0,0,0,0.10)', marginBottom: '20px' }}>
+        <div style={{ background: 'var(--color-card)', borderRadius: '12px', padding: '24px', border: '0.5px solid var(--color-border)', marginBottom: '20px' }}>
           <div style={{ fontSize: '14px', fontWeight: '600', marginBottom: '16px' }}>Configuración de importación</div>
 
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -101,21 +101,21 @@ export default function ImportacionPage() {
           </div>
 
           {/* Columnas esperadas */}
-          <div style={{ marginTop: '16px', padding: '12px 16px', background: '#f7f8fa', borderRadius: '8px', fontSize: '12px' }}>
-            <strong style={{ color: '#374151' }}>Columnas esperadas:</strong>{' '}
-            <span style={{ color: '#6b7280', fontFamily: 'monospace' }}>{tipoActual.columnas.join(' · ')}</span>
+          <div style={{ marginTop: '16px', padding: '12px 16px', background: 'var(--c-surface)', borderRadius: '8px', fontSize: '12px' }}>
+            <strong style={{ color: 'var(--c-text-2)' }}>Columnas esperadas:</strong>{' '}
+            <span style={{ color: 'var(--color-text-secondary)', fontFamily: 'monospace' }}>{tipoActual.columnas.join(' · ')}</span>
           </div>
 
           {/* Upload */}
           <div style={{ marginTop: '16px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#f7f8fa', border: '0.5px dashed #c1c7d0', borderRadius: '8px', padding: '14px 20px', cursor: 'pointer', width: 'fit-content' }}>
-              <Upload size={18} color="#185fa5" />
+            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'var(--c-surface)', border: '0.5px dashed var(--c-line-2)', borderRadius: '8px', padding: '14px 20px', cursor: 'pointer', width: 'fit-content' }}>
+              <Upload size={18} color="var(--color-primary-text)" />
               <div>
-                <div style={{ fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                <div style={{ fontSize: '13px', fontWeight: '500', color: 'var(--c-text-2)' }}>
                   {archivo ? archivo.name : 'Seleccionar archivo Excel o CSV'}
                 </div>
                 {filasParsed.length > 0 && (
-                  <div style={{ fontSize: '11px', color: '#0F6E56', marginTop: '2px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--color-positive-text)', marginTop: '2px' }}>
                     {filasParsed.length} filas detectadas
                   </div>
                 )}
@@ -125,7 +125,7 @@ export default function ImportacionPage() {
           </div>
 
           {error && (
-            <div style={{ marginTop: '12px', background: '#f9ece7', border: '0.5px solid #993C1D', borderRadius: '8px', padding: '10px 14px', color: '#993C1D', fontSize: '13px' }}>
+            <div style={{ marginTop: '12px', background: 'var(--color-negative-light)', border: '0.5px solid var(--color-negative)', borderRadius: '8px', padding: '10px 14px', color: 'var(--color-negative-text)', fontSize: '13px' }}>
               {error}
             </div>
           )}
@@ -135,7 +135,7 @@ export default function ImportacionPage() {
               <button onClick={handleImportar} disabled={procesando} style={primaryBtn}>
                 {procesando ? 'Importando...' : `Importar ${filasParsed.length} registros`}
               </button>
-              <span style={{ fontSize: '12px', color: '#6b7280' }}>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
                 Se importarán {filasParsed.length} filas del archivo
               </span>
             </div>
@@ -144,8 +144,8 @@ export default function ImportacionPage() {
 
         {/* Preview filas */}
         {filasParsed.length > 0 && !resultado && (
-          <div style={{ background: 'white', borderRadius: '12px', border: '0.5px solid rgba(0,0,0,0.10)', overflow: 'hidden', marginBottom: '20px' }}>
-            <div style={{ padding: '14px 20px', borderBottom: '0.5px solid rgba(0,0,0,0.08)', fontSize: '13px', fontWeight: '600' }}>
+          <div style={{ background: 'var(--color-card)', borderRadius: '12px', border: '0.5px solid var(--color-border)', overflow: 'hidden', marginBottom: '20px' }}>
+            <div style={{ padding: '14px 20px', borderBottom: '0.5px solid var(--color-border)', fontSize: '13px', fontWeight: '600' }}>
               Vista previa — primeras 5 filas
             </div>
             <div style={{ overflowX: 'auto' }}>
@@ -167,29 +167,29 @@ export default function ImportacionPage() {
 
         {/* Resultado */}
         {resultado && (
-          <div style={{ background: 'white', borderRadius: '12px', border: '0.5px solid rgba(0,0,0,0.10)', overflow: 'hidden' }}>
-            <div style={{ padding: '20px 24px', borderBottom: '0.5px solid rgba(0,0,0,0.08)' }}>
+          <div style={{ background: 'var(--color-card)', borderRadius: '12px', border: '0.5px solid var(--color-border)', overflow: 'hidden' }}>
+            <div style={{ padding: '20px 24px', borderBottom: '0.5px solid var(--color-border)' }}>
               <div style={{ fontSize: '14px', fontWeight: '600', marginBottom: '16px' }}>Resultado de la importación</div>
               <div style={{ display: 'flex', gap: '16px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#e6f4f0', padding: '10px 16px', borderRadius: '8px' }}>
-                  <CheckCircle size={18} color="#0F6E56" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-positive-light)', padding: '10px 16px', borderRadius: '8px' }}>
+                  <CheckCircle size={18} color="var(--color-positive-text)" />
                   <div>
-                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#0F6E56' }}>{resultado.importados}</div>
-                    <div style={{ fontSize: '11px', color: '#6b7280' }}>Importados</div>
+                    <div style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-positive-text)' }}>{resultado.importados}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Importados</div>
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#fef3e2', padding: '10px 16px', borderRadius: '8px' }}>
-                  <AlertTriangle size={18} color="#854F0B" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-warning-light)', padding: '10px 16px', borderRadius: '8px' }}>
+                  <AlertTriangle size={18} color="var(--color-warning-text)" />
                   <div>
-                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#854F0B' }}>{resultado.observaciones.length}</div>
-                    <div style={{ fontSize: '11px', color: '#6b7280' }}>Con observaciones</div>
+                    <div style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-warning-text)' }}>{resultado.observaciones.length}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Con observaciones</div>
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f9ece7', padding: '10px 16px', borderRadius: '8px' }}>
-                  <XCircle size={18} color="#993C1D" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-negative-light)', padding: '10px 16px', borderRadius: '8px' }}>
+                  <XCircle size={18} color="var(--color-negative-text)" />
                   <div>
-                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#993C1D' }}>{resultado.rechazados.length}</div>
-                    <div style={{ fontSize: '11px', color: '#6b7280' }}>Rechazados</div>
+                    <div style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-negative-text)' }}>{resultado.rechazados.length}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Rechazados</div>
                   </div>
                 </div>
               </div>
@@ -199,12 +199,12 @@ export default function ImportacionPage() {
               <div style={{ padding: '20px 24px' }}>
                 {resultado.observaciones.length > 0 && (
                   <>
-                    <div style={{ fontSize: '13px', fontWeight: '600', color: '#854F0B', marginBottom: '10px' }}>Con observaciones</div>
+                    <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-warning-text)', marginBottom: '10px' }}>Con observaciones</div>
                     <table className="data-table" style={{ marginBottom: '16px' }}>
                       <thead><tr><th>Fila</th><th>Motivo</th></tr></thead>
                       <tbody>
                         {resultado.observaciones.map((o: any, i: number) => (
-                          <tr key={i}><td>{o.fila}</td><td style={{ color: '#854F0B' }}>{o.motivo}</td></tr>
+                          <tr key={i}><td>{o.fila}</td><td style={{ color: 'var(--color-warning-text)' }}>{o.motivo}</td></tr>
                         ))}
                       </tbody>
                     </table>
@@ -212,12 +212,12 @@ export default function ImportacionPage() {
                 )}
                 {resultado.rechazados.length > 0 && (
                   <>
-                    <div style={{ fontSize: '13px', fontWeight: '600', color: '#993C1D', marginBottom: '10px' }}>Rechazados</div>
+                    <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-negative-text)', marginBottom: '10px' }}>Rechazados</div>
                     <table className="data-table">
                       <thead><tr><th>Fila</th><th>Motivo</th></tr></thead>
                       <tbody>
                         {resultado.rechazados.map((r: any, i: number) => (
-                          <tr key={i}><td>{r.fila}</td><td style={{ color: '#993C1D' }}>{r.motivo}</td></tr>
+                          <tr key={i}><td>{r.fila}</td><td style={{ color: 'var(--color-negative-text)' }}>{r.motivo}</td></tr>
                         ))}
                       </tbody>
                     </table>
@@ -232,6 +232,6 @@ export default function ImportacionPage() {
   );
 }
 
-const labelStyle: React.CSSProperties = { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '5px' };
-const primaryBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '7px', background: '#185fa5', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit' };
-const cancelBtn: React.CSSProperties = { background: 'white', color: '#374151', border: '0.5px solid rgba(0,0,0,0.15)', borderRadius: '8px', padding: '9px 20px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit' };
+const labelStyle: React.CSSProperties = { display: 'block', fontSize: '12px', fontWeight: '500', color: 'var(--c-text-2)', marginBottom: '5px' };
+const primaryBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '7px', background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit' };
+const cancelBtn: React.CSSProperties = { background: 'var(--color-card)', color: 'var(--c-text-2)', border: '0.5px solid var(--color-border-strong)', borderRadius: '8px', padding: '9px 20px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit' };

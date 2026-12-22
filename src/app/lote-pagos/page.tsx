@@ -18,11 +18,11 @@ const TABS = [
 ];
 
 const BADGE_ESTADO: Record<string, { label: string; color: string; bg: string }> = {
-  borrador:  { label: "Borrador",           color: "#854F0B", bg: "#fef3e2" },
-  pendiente: { label: "Pend. aprobación",   color: "#6b21a8", bg: "#f3e8ff" },
-  aprobado:  { label: "Aprobado",           color: "#185fa5", bg: "#e8f0fa" },
-  ejecutado: { label: "Ejecutado",          color: "#0F6E56", bg: "#e6f4f0" },
-  cancelado: { label: "Rechazado",          color: "#6b7280", bg: "#f3f4f6" },
+  borrador:  { label: "Borrador",           color: "var(--color-warning-text)", bg: "var(--color-warning-light)" },
+  pendiente: { label: "Pend. aprobación",   color: "var(--c-purple-text)", bg: "var(--tint-purple)" },
+  aprobado:  { label: "Aprobado",           color: "var(--color-primary-text)", bg: "var(--color-primary-light)" },
+  ejecutado: { label: "Ejecutado",          color: "var(--color-positive-text)", bg: "var(--color-positive-light)" },
+  cancelado: { label: "Rechazado",          color: "var(--color-text-secondary)", bg: "var(--c-surface-2)" },
 };
 
 export default function LotePagosPage() {
@@ -230,7 +230,7 @@ export default function LotePagosPage() {
   return (
     <AppLayout>
       {/* Topbar */}
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: "600" }}>Lote de Pagos</div>
         {puedeArmar && (
           <button className="btn-primary" onClick={() => { resetForm(); setShowForm(true); }} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
@@ -241,14 +241,14 @@ export default function LotePagosPage() {
 
       <div style={{ flex: 1, overflowY: "auto", padding: "24px 28px" }}>
         {/* Tabs */}
-        <div style={{ display: "flex", borderBottom: "0.5px solid #e5e7eb", marginBottom: "20px" }}>
+        <div style={{ display: "flex", borderBottom: "0.5px solid var(--c-line)", marginBottom: "20px" }}>
           {TABS.map(t => (
             <button key={t.key} onClick={() => { setTab(t.key); setSelected(null); }} style={{
               background: "none", border: "none", cursor: "pointer", fontFamily: "inherit",
               fontSize: "14px", fontWeight: tab === t.key ? "700" : "500",
-              color: tab === t.key ? "#111827" : "#6b7280",
+              color: tab === t.key ? "var(--color-text)" : "var(--color-text-secondary)",
               padding: "10px 20px",
-              borderBottom: tab === t.key ? "2px solid #111827" : "2px solid transparent",
+              borderBottom: tab === t.key ? "2px solid var(--color-text)" : "2px solid transparent",
               marginBottom: "-0.5px",
             }}>
               {t.label}
@@ -258,33 +258,33 @@ export default function LotePagosPage() {
 
         {/* Search */}
         <div style={{ position: "relative", maxWidth: "480px", marginBottom: "16px" }}>
-          <Search size={14} style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }} />
-          <input placeholder="Buscar por proveedor o monto..." value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: "36px", width: "100%", fontSize: "13px", border: "0.5px solid #e5e7eb", borderRadius: "8px", padding: "9px 12px 9px 36px" }} />
+          <Search size={14} style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--c-text-muted)" }} />
+          <input placeholder="Buscar por proveedor o monto..." value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: "36px", width: "100%", fontSize: "13px", border: "0.5px solid var(--c-line)", borderRadius: "8px", padding: "9px 12px 9px 36px" }} />
         </div>
 
         {/* Tabla */}
-        <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+        <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
           {loading ? (
-            <div style={{ padding: "60px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+            <div style={{ padding: "60px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
           ) : lotesError ? (
-            <div role="alert" style={{ padding: "36px", textAlign: "center", color: "#b91c1c" }}>
+            <div role="alert" style={{ padding: "36px", textAlign: "center", color: "var(--color-negative-text)" }}>
               {lotesError}{" "}
               <button type="button" onClick={fetchLotes}>Reintentar</button>
             </div>
           ) : lotes.length === 0 ? (
             <div style={{ padding: "60px", textAlign: "center" }}>
-              <Building2 size={40} color="#e5e7eb" style={{ margin: "0 auto 12px" }} />
-              <div style={{ fontSize: "14px", color: "#9ca3af" }}>{search ? "Sin resultados" : `No hay lotes ${tab}`}</div>
+              <Building2 size={40} color="var(--c-line-2)" style={{ margin: "0 auto 12px" }} />
+              <div style={{ fontSize: "14px", color: "var(--c-text-muted)" }}>{search ? "Sin resultados" : `No hay lotes ${tab}`}</div>
             </div>
           ) : (
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "#f9fafb", borderBottom: "0.5px solid #e5e7eb" }}>
+                <tr style={{ background: "var(--c-surface)", borderBottom: "0.5px solid var(--c-line)" }}>
                   <th style={{ width: "32px", padding: "10px 8px 10px 16px" }} />
-                  <th style={{ textAlign: "left", padding: "10px 12px", fontSize: "12px", fontWeight: "600", color: "#6b7280" }}>Lote</th>
-                  <th style={{ textAlign: "left", padding: "10px 12px", fontSize: "12px", fontWeight: "600", color: "#6b7280" }}>Fecha pago</th>
-                  <th style={{ textAlign: "right", padding: "10px 12px", fontSize: "12px", fontWeight: "600", color: "#6b7280" }}>Total</th>
-                  <th style={{ textAlign: "left", padding: "10px 12px", fontSize: "12px", fontWeight: "600", color: "#6b7280" }}>Estado</th>
+                  <th style={{ textAlign: "left", padding: "10px 12px", fontSize: "12px", fontWeight: "600", color: "var(--color-text-secondary)" }}>Lote</th>
+                  <th style={{ textAlign: "left", padding: "10px 12px", fontSize: "12px", fontWeight: "600", color: "var(--color-text-secondary)" }}>Fecha pago</th>
+                  <th style={{ textAlign: "right", padding: "10px 12px", fontSize: "12px", fontWeight: "600", color: "var(--color-text-secondary)" }}>Total</th>
+                  <th style={{ textAlign: "left", padding: "10px 12px", fontSize: "12px", fontWeight: "600", color: "var(--color-text-secondary)" }}>Estado</th>
                   <th style={{ width: "80px" }} />
                 </tr>
               </thead>
@@ -296,20 +296,20 @@ export default function LotePagosPage() {
                   const cant = Number(l.cant_items) || 0;
 
                   return [
-                    <tr key={l.id} onClick={() => isOpen ? setSelected(null) : openDetail(l.id)} style={{ borderBottom: "0.5px solid #f3f4f6", cursor: "pointer", background: isOpen ? "#f8fbff" : undefined }}>
+                    <tr key={l.id} onClick={() => isOpen ? setSelected(null) : openDetail(l.id)} style={{ borderBottom: "0.5px solid var(--c-line)", cursor: "pointer", background: isOpen ? "var(--tint-blue)" : undefined }}>
                       <td style={{ padding: "14px 8px 14px 16px" }} onClick={e => { e.stopPropagation(); toggleCheck(l.id); }}>
                         <input type="checkbox" checked={checkedIds.has(l.id)} onChange={() => {}} style={{ cursor: "pointer" }} />
                       </td>
                       <td style={{ padding: "14px 12px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <span style={{ fontSize: "14px", fontWeight: "600", color: "#111827" }}>{l.nombre}</span>
-                          {prioritario && <span style={{ display: "flex", alignItems: "center", gap: "3px", background: "#fee2e2", color: "#dc2626", fontSize: "10px", fontWeight: "700", padding: "2px 7px", borderRadius: "12px" }}><AlertTriangle size={9} /> Prioritario</span>}
+                          <span style={{ fontSize: "14px", fontWeight: "600", color: "var(--color-text)" }}>{l.nombre}</span>
+                          {prioritario && <span style={{ display: "flex", alignItems: "center", gap: "3px", background: "var(--tint-red)", color: "var(--color-negative-text)", fontSize: "10px", fontWeight: "700", padding: "2px 7px", borderRadius: "12px" }}><AlertTriangle size={9} /> Prioritario</span>}
                         </div>
-                        <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "2px" }}>
+                        <div style={{ fontSize: "12px", color: "var(--c-text-muted)", marginTop: "2px" }}>
                           Creado {formatDate(l.fecha)} · {Number(l.cant_proveedores) || cant} pago{(Number(l.cant_proveedores) || cant) !== 1 ? "s" : ""}
                         </div>
                       </td>
-                      <td style={{ padding: "14px 12px", fontSize: "13px", color: "#374151" }}>
+                      <td style={{ padding: "14px 12px", fontSize: "13px", color: "var(--c-text-2)" }}>
                         {l.fecha_pago ? formatDate(l.fecha_pago) : "—"}
                       </td>
                       <td style={{ padding: "14px 12px", textAlign: "right", fontSize: "14px", fontWeight: "700" }}>
@@ -319,15 +319,15 @@ export default function LotePagosPage() {
                         <span style={{ background: est.bg, color: est.color, fontSize: "11px", fontWeight: "600", padding: "3px 10px", borderRadius: "12px" }}>{est.label}</span>
                       </td>
                       <td style={{ padding: "14px 12px", textAlign: "right" }}>
-                        {isOpen ? <ChevronDown size={14} color="#9ca3af" /> : <ChevronRight size={14} color="#9ca3af" />}
+                        {isOpen ? <ChevronDown size={14} color="var(--c-text-muted)" /> : <ChevronRight size={14} color="var(--c-text-muted)" />}
                       </td>
                     </tr>,
 
                     isOpen && (
                       <tr key={`det-${l.id}`}>
-                        <td colSpan={6} style={{ padding: 0, background: "#f8fbff", borderBottom: "0.5px solid #e8f0fa" }}>
+                        <td colSpan={6} style={{ padding: 0, background: "var(--tint-blue)", borderBottom: "0.5px solid var(--color-primary-light)" }}>
                           {loadingDetail ? (
-                            <div style={{ padding: "24px", textAlign: "center", color: "#6b7280", fontSize: "13px" }}>Cargando...</div>
+                            <div style={{ padding: "24px", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "13px" }}>Cargando...</div>
                           ) : (
                             <div style={{ padding: "16px 24px 20px 56px" }}>
                               {/* Actions */}
@@ -351,38 +351,38 @@ export default function LotePagosPage() {
                                   </button>
                                 )}
                                 {/* Legajo PDF: siempre disponible */}
-                                <a href={`/api/lotes-pagos/${selected.id}/legajo`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "#f9ece7", color: "#993C1D", border: "0.5px solid #f8b4a0", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
+                                <a href={`/api/lotes-pagos/${selected.id}/legajo`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "var(--color-negative-light)", color: "var(--color-negative-text)", border: "0.5px solid var(--c-negative-border)", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
                                   📄 Legajo PDF
                                 </a>
                                 {/* Archivo banco: aprobado o ejecutado */}
                                 {["aprobado","ejecutado"].includes(selected?.estado) && (
-                                  <a href={`/api/lotes-pagos/${selected.id}/archivo-banco`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "#f0fdf4", color: "#0F6E56", border: "0.5px solid #bbf7d0", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
+                                  <a href={`/api/lotes-pagos/${selected.id}/archivo-banco`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "var(--tint-green)", color: "var(--color-positive-text)", border: "0.5px solid var(--c-positive-border)", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
                                     <FileSpreadsheet size={13} /> Archivo para banco
                                   </a>
                                 )}
                                 {/* Rechazar: borrador o pendiente (permiso aprobar_lotes) */}
                                 {puedeAprobar && ["borrador","pendiente"].includes(selected?.estado) && (
-                                  <button onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "cancelado"); }} style={{ ...btnSec, color: "#993C1D" }}>
+                                  <button onClick={e => { e.stopPropagation(); cambiarEstado(selected.id, "cancelado"); }} style={{ ...btnSec, color: "var(--color-negative-text)" }}>
                                     <XCircle size={13} /> Rechazar
                                   </button>
                                 )}
                                 {/* Eliminar: borrador o cancelado (solo admin) */}
                                 {isAdmin && ["borrador", "cancelado"].includes(selected?.estado) && (
-                                  <button onClick={e => { e.stopPropagation(); handleDelete(selected.id); }} style={{ ...btnSec, color: "#6b7280" }}>
+                                  <button onClick={e => { e.stopPropagation(); handleDelete(selected.id); }} style={{ ...btnSec, color: "var(--color-text-secondary)" }}>
                                     <Trash2 size={12} /> Eliminar
                                   </button>
                                 )}
                               </div>
                               {/* Info de aprobación */}
                               {selected?.aprobado_por && (
-                                <div style={{ fontSize: "11px", color: "#6b7280", marginBottom: "10px" }}>
+                                <div style={{ fontSize: "11px", color: "var(--color-text-secondary)", marginBottom: "10px" }}>
                                   Aprobado por {selected.aprobado_por} el {selected.aprobado_en ? new Date(selected.aprobado_en).toLocaleDateString("es-AR") : "—"}
                                 </div>
                               )}
 
                               {/* Items agrupados: una línea por proveedor, con el detalle desplegable */}
                               {(!selected?.items || selected.items.length === 0) ? (
-                                <div style={{ color: "#9ca3af", fontSize: "13px" }}>Este lote no tiene ítems.</div>
+                                <div style={{ color: "var(--c-text-muted)", fontSize: "13px" }}>Este lote no tiene ítems.</div>
                               ) : (() => {
                                 const ejecutado = selected.estado === "ejecutado";
                                 const grupos = new Map<string, any>();
@@ -400,7 +400,7 @@ export default function LotePagosPage() {
                                 return (
                                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
                                   <thead>
-                                    <tr style={{ background: "#f3f4f6", borderBottom: "0.5px solid #e5e7eb" }}>
+                                    <tr style={{ background: "var(--c-surface-2)", borderBottom: "0.5px solid var(--c-line)" }}>
                                       <th style={{ ...thStyle, width: "24px" }} />
                                       <th style={thStyle}>Proveedor</th>
                                       <th style={thStyle}>Comprobantes</th>
@@ -415,43 +415,43 @@ export default function LotePagosPage() {
                                       const abierto = abiertos.has(selected.id + ":" + g.key);
                                       const toggle = () => setAbiertos(prev => { const n = new Set(prev); const k = selected.id + ":" + g.key; if (n.has(k)) n.delete(k); else n.add(k); return n; });
                                       return [
-                                        <tr key={g.key} onClick={e => { e.stopPropagation(); toggle(); }} style={{ borderBottom: "0.5px solid #f3f4f6", background: idx % 2 === 1 ? "#fafbfc" : "white", cursor: "pointer" }}>
-                                          <td style={{ padding: "7px 6px 7px 10px" }}>{abierto ? <ChevronDown size={13} color="#9ca3af" /> : <ChevronRight size={13} color="#9ca3af" />}</td>
+                                        <tr key={g.key} onClick={e => { e.stopPropagation(); toggle(); }} style={{ borderBottom: "0.5px solid var(--c-line)", background: idx % 2 === 1 ? "var(--c-surface)" : "var(--color-card)", cursor: "pointer" }}>
+                                          <td style={{ padding: "7px 6px 7px 10px" }}>{abierto ? <ChevronDown size={13} color="var(--c-text-muted)" /> : <ChevronRight size={13} color="var(--c-text-muted)" />}</td>
                                           <td style={{ padding: "7px 10px", fontWeight: 500 }}>{g.nombre}</td>
-                                          <td style={{ padding: "7px 10px", color: "#6b7280", fontSize: "12px" }}>
-                                            {g.facturas} factura{g.facturas !== 1 ? "s" : ""}{g.nc > 0 && <span style={{ color: "#0F6E56", fontWeight: 600 }}> · {g.nc} NC a favor</span>}
+                                          <td style={{ padding: "7px 10px", color: "var(--color-text-secondary)", fontSize: "12px" }}>
+                                            {g.facturas} factura{g.facturas !== 1 ? "s" : ""}{g.nc > 0 && <span style={{ color: "var(--color-positive-text)", fontWeight: 600 }}> · {g.nc} NC a favor</span>}
                                           </td>
                                           <td style={{ padding: "7px 10px", textAlign: "right", fontWeight: 700 }}>{formatCurrency(g.total)}</td>
                                           {ejecutado && (
                                             <td style={{ padding: "7px 10px", textAlign: "right", fontWeight: 700 }}>
                                               {g.op_neto != null ? formatCurrency(g.op_neto) : "—"}
-                                              {Number(g.op_ret) > 0 && <div style={{ fontSize: "10px", color: "#9ca3af", fontWeight: 400 }}>ret. {formatCurrency(g.op_ret)}</div>}
+                                              {Number(g.op_ret) > 0 && <div style={{ fontSize: "10px", color: "var(--c-text-muted)", fontWeight: 400 }}>ret. {formatCurrency(g.op_ret)}</div>}
                                             </td>
                                           )}
                                           <td style={{ padding: "7px 10px", textAlign: "center" }} onClick={e => e.stopPropagation()}>
                                             {g.op_numero
-                                              ? <a href={`/api/ordenes-pago/${g.op_id}/pdf`} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: "#0F6E56", fontWeight: 600 }}>{g.op_numero}</a>
-                                              : <span style={{ color: "#d1d5db" }}>—</span>}
+                                              ? <a href={`/api/ordenes-pago/${g.op_id}/pdf`} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: "var(--color-positive-text)", fontWeight: 600 }}>{g.op_numero}</a>
+                                              : <span style={{ color: "var(--c-text-muted)" }}>—</span>}
                                           </td>
                                           {colAcc && <td />}
                                         </tr>,
                                         ...(abierto ? g.items.map((item: any) => {
                                           const esNc = Number(item.importe) < 0;
                                           return (
-                                            <tr key={"i" + item.id} style={{ borderBottom: "0.5px solid #f3f4f6", background: "#f8fbff" }}>
+                                            <tr key={"i" + item.id} style={{ borderBottom: "0.5px solid var(--c-line)", background: "var(--tint-blue)" }}>
                                               <td />
-                                              <td style={{ padding: "5px 10px", fontFamily: "monospace", fontSize: "12px", color: "#374151" }}>
+                                              <td style={{ padding: "5px 10px", fontFamily: "monospace", fontSize: "12px", color: "var(--c-text-2)" }}>
                                                 {item.tipo_comprobante ? `${item.tipo_comprobante} ${item.numero}` : item.comprobante || "—"}
                                               </td>
-                                              <td style={{ padding: "5px 10px", color: "#6b7280", fontSize: "12px" }}>
-                                                {esNc ? <span style={{ background: "#e6f4f0", color: "#0F6E56", fontWeight: 600, fontSize: "10px", padding: "1px 7px", borderRadius: "8px" }}>NC a favor</span> : (item.descripcion || "—")}
+                                              <td style={{ padding: "5px 10px", color: "var(--color-text-secondary)", fontSize: "12px" }}>
+                                                {esNc ? <span style={{ background: "var(--color-positive-light)", color: "var(--color-positive-text)", fontWeight: 600, fontSize: "10px", padding: "1px 7px", borderRadius: "8px" }}>NC a favor</span> : (item.descripcion || "—")}
                                               </td>
-                                              <td style={{ padding: "5px 10px", textAlign: "right", fontWeight: 600, color: esNc ? "#0F6E56" : undefined }}>{formatCurrency(item.importe)}</td>
+                                              <td style={{ padding: "5px 10px", textAlign: "right", fontWeight: 600, color: esNc ? "var(--color-positive-text)" : undefined }}>{formatCurrency(item.importe)}</td>
                                               {ejecutado && <td />}
                                               <td />
                                               {colAcc && (
                                                 <td style={{ padding: "5px 10px", textAlign: "right" }}>
-                                                  <button onClick={e => { e.stopPropagation(); quitarItem(selected.id, item.id); }} style={{ ...btnSec, color: "#993C1D", fontSize: "11px", padding: "3px 8px" }}>
+                                                  <button onClick={e => { e.stopPropagation(); quitarItem(selected.id, item.id); }} style={{ ...btnSec, color: "var(--color-negative-text)", fontSize: "11px", padding: "3px 8px" }}>
                                                     <XCircle size={11} /> Sacar
                                                   </button>
                                                 </td>
@@ -463,7 +463,7 @@ export default function LotePagosPage() {
                                     })}
                                   </tbody>
                                   <tfoot>
-                                    <tr style={{ borderTop: "1.5px solid #e5e7eb" }}>
+                                    <tr style={{ borderTop: "1.5px solid var(--c-line)" }}>
                                       <td colSpan={3} style={{ padding: "8px 10px", fontWeight: 600, fontSize: "13px" }}>Total</td>
                                       <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700, fontSize: "14px" }}>
                                         {formatCurrency(selected.items.reduce((s: number, i: any) => s + (Number(i.importe) || 0), 0))}
@@ -495,7 +495,7 @@ export default function LotePagosPage() {
 
       {/* Selection bar */}
       {checkedIds.size > 0 && (
-        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "#111827", borderRadius: "12px", padding: "12px 20px", display: "flex", alignItems: "center", gap: "16px", boxShadow: "0 8px 30px rgba(0,0,0,0.3)", zIndex: 100 }}>
+        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "var(--c-toast)", borderRadius: "12px", padding: "12px 20px", display: "flex", alignItems: "center", gap: "16px", boxShadow: "0 8px 30px var(--color-border-strong)", zIndex: 100 }}>
           <span style={{ color: "white", fontSize: "13px", fontWeight: "600" }}>{checkedIds.size} seleccionado{checkedIds.size !== 1 ? "s" : ""}</span>
           <button onClick={() => setCheckedIds(new Set())} style={{ background: "rgba(255,255,255,0.1)", border: "none", borderRadius: "7px", padding: "6px 12px", color: "white", fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>Deseleccionar</button>
         </div>
@@ -504,16 +504,16 @@ export default function LotePagosPage() {
       {/* ── Modal nuevo lote ────────────────────────────────────────────────── */}
       {showForm && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 200, display: "flex", alignItems: "flex-start", justifyContent: "center", paddingTop: "60px" }}>
-          <div style={{ background: "white", borderRadius: "14px", width: paso === 1 ? "380px" : "740px", maxHeight: "80vh", display: "flex", flexDirection: "column", boxShadow: "0 24px 60px rgba(0,0,0,0.18)" }}>
+          <div style={{ background: "var(--color-card)", borderRadius: "14px", width: paso === 1 ? "380px" : "740px", maxHeight: "80vh", display: "flex", flexDirection: "column", boxShadow: "0 24px 60px var(--color-border-strong)" }}>
             {/* Modal header */}
-            <div style={{ padding: "20px 24px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "0.5px solid #e5e7eb" }}>
+            <div style={{ padding: "20px 24px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "0.5px solid var(--c-line)" }}>
               <div>
                 <div style={{ fontSize: "15px", fontWeight: "700" }}>Nuevo lote de pagos</div>
-                <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "2px" }}>
+                <div style={{ fontSize: "12px", color: "var(--c-text-muted)", marginTop: "2px" }}>
                   {paso === 1 ? "Paso 1 de 2: Fecha de pago" : `Paso 2 de 2: ${candidatos.length} facturas encontradas`}
                 </div>
               </div>
-              <button onClick={() => { setShowForm(false); resetForm(); }} style={{ background: "none", border: "none", cursor: "pointer", color: "#6b7280" }}><X size={18} /></button>
+              <button onClick={() => { setShowForm(false); resetForm(); }} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-text-secondary)" }}><X size={18} /></button>
             </div>
 
             {/* Modal body */}
@@ -524,7 +524,7 @@ export default function LotePagosPage() {
                     <label style={lblStyle}>Fecha de pago</label>
                     <input type="date" value={fechaPago} onChange={e => setFechaPago(e.target.value)} style={{ width: "100%" }} />
                   </div>
-                  <p style={{ fontSize: "12px", color: "#6b7280", margin: "0 0 16px" }}>
+                  <p style={{ fontSize: "12px", color: "var(--color-text-secondary)", margin: "0 0 16px" }}>
                     Se cargarán todas las facturas con vencimiento hasta esa fecha que aún no fueron pagadas.
                   </p>
                   {formError && <div style={errStyle}>{formError}</div>}
@@ -533,7 +533,7 @@ export default function LotePagosPage() {
                 <div>
                   {/* Acciones selección */}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-                    <div style={{ fontSize: "13px", color: "#374151" }}>
+                    <div style={{ fontSize: "13px", color: "var(--c-text-2)" }}>
                       <strong>{selItems.size}</strong> de {candidatos.length} seleccionadas
                     </div>
                     <div style={{ display: "flex", gap: "8px" }}>
@@ -543,13 +543,13 @@ export default function LotePagosPage() {
                   </div>
 
                   {candidatos.length === 0 ? (
-                    <div style={{ padding: "32px", textAlign: "center", color: "#9ca3af", fontSize: "13px" }}>
+                    <div style={{ padding: "32px", textAlign: "center", color: "var(--c-text-muted)", fontSize: "13px" }}>
                       No hay facturas pendientes con vencimiento hasta el {formatDate(fechaPago)}.
                     </div>
                   ) : (
                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                       <thead>
-                        <tr style={{ background: "#f3f4f6" }}>
+                        <tr style={{ background: "var(--c-surface-2)" }}>
                           <th style={{ width: "32px", padding: "6px 8px" }}></th>
                           <th style={{ ...thStyle, fontSize: "11px" }}>Proveedor</th>
                           <th style={{ ...thStyle, fontSize: "11px" }}>Comprobante</th>
@@ -560,7 +560,7 @@ export default function LotePagosPage() {
                       </thead>
                       <tbody>
                         {candidatos.map((c, idx) => (
-                          <tr key={c.id} style={{ borderBottom: "0.5px solid #f3f4f6", background: idx % 2 === 1 ? "#fafbfc" : "white" }} onClick={() => toggleSelItem(c.id)}>
+                          <tr key={c.id} style={{ borderBottom: "0.5px solid var(--c-line)", background: idx % 2 === 1 ? "var(--c-surface)" : "var(--color-card)" }} onClick={() => toggleSelItem(c.id)}>
                             <td style={{ padding: "6px 8px" }}>
                               <input type="checkbox" checked={selItems.has(c.id)} onChange={() => {}} style={{ cursor: "pointer" }} />
                             </td>
@@ -571,7 +571,7 @@ export default function LotePagosPage() {
                               {c.tipo_comprobante} {c.numero ? String(c.numero).padStart(8,"0") : ""}
                             </td>
                             <td style={{ padding: "5px 8px", whiteSpace: "nowrap" }}>
-                              <span style={{ color: c.vencida ? "#993C1D" : "#374151" }}>
+                              <span style={{ color: c.vencida ? "var(--color-negative-text)" : "var(--c-text-2)" }}>
                                 {formatDate(c.fecha_vencimiento)}
                                 {c.vencida ? " ⚠" : ""}
                               </span>
@@ -581,8 +581,8 @@ export default function LotePagosPage() {
                             </td>
                             <td style={{ padding: "5px 8px" }}>
                               {c.vencida
-                                ? <span style={{ fontSize: "10px", fontWeight: 600, color: "#993C1D", background: "#f9ece7", padding: "2px 6px", borderRadius: "8px" }}>Vencida</span>
-                                : <span style={{ fontSize: "10px", fontWeight: 600, color: "#854F0B", background: "#fef3e2", padding: "2px 6px", borderRadius: "8px" }}>Por vencer</span>
+                                ? <span style={{ fontSize: "10px", fontWeight: 600, color: "var(--color-negative-text)", background: "var(--color-negative-light)", padding: "2px 6px", borderRadius: "8px" }}>Vencida</span>
+                                : <span style={{ fontSize: "10px", fontWeight: 600, color: "var(--color-warning-text)", background: "var(--color-warning-light)", padding: "2px 6px", borderRadius: "8px" }}>Por vencer</span>
                               }
                             </td>
                           </tr>
@@ -593,21 +593,21 @@ export default function LotePagosPage() {
 
                   {/* Notas de crédito a favor */}
                   {notasCredito.length > 0 && (
-                    <div style={{ marginTop: "14px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "10px 14px" }}>
-                      <div style={{ fontSize: "12px", fontWeight: 600, color: "#0F6E56", marginBottom: "6px" }}>
+                    <div style={{ marginTop: "14px", background: "var(--tint-green)", border: "1px solid var(--c-positive-border)", borderRadius: "8px", padding: "10px 14px" }}>
+                      <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--color-positive-text)", marginBottom: "6px" }}>
                         {notasCredito.length} Nota{notasCredito.length !== 1 ? "s" : ""} de crédito a favor (no se pagan: restan del pago del proveedor)
                       </div>
                       {notasCredito.map((nc: any) => {
                         const aplica = provsSel.has(nc.proveedor_id);
                         const marcada = ncSel.has(nc.id) && aplica;
                         return (
-                          <label key={nc.id} style={{ fontSize: "12px", color: aplica ? "#374151" : "#9ca3af", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", padding: "2px 0", cursor: aplica ? "pointer" : "default" }}>
+                          <label key={nc.id} style={{ fontSize: "12px", color: aplica ? "var(--c-text-2)" : "var(--c-text-muted)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", padding: "2px 0", cursor: aplica ? "pointer" : "default" }}>
                             <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                               <input type="checkbox" checked={marcada} disabled={!aplica} onChange={() => toggleNc(nc.id)} />
                               {nc.proveedor} — {nc.tipo_comprobante} {nc.numero}
                               {!aplica && <em style={{ fontSize: "11px" }}> (sin facturas de este proveedor en el lote: queda a favor)</em>}
                             </span>
-                            <span style={{ color: marcada ? "#0F6E56" : "#9ca3af", fontWeight: 600, whiteSpace: "nowrap" }}>− {formatCurrency(Math.abs(Number(nc.importe_total) || 0))}</span>
+                            <span style={{ color: marcada ? "var(--color-positive-text)" : "var(--c-text-muted)", fontWeight: 600, whiteSpace: "nowrap" }}>− {formatCurrency(Math.abs(Number(nc.importe_total) || 0))}</span>
                           </label>
                         );
                       })}
@@ -620,11 +620,11 @@ export default function LotePagosPage() {
             </div>
 
             {/* Modal footer */}
-            <div style={{ padding: "16px 24px", borderTop: "0.5px solid #e5e7eb", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ padding: "16px 24px", borderTop: "0.5px solid var(--c-line)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               {paso === 2 ? (
                 <>
                   <div style={{ fontSize: "14px", fontWeight: "700" }}>
-                    Total seleccionado: <span style={{ color: "#185fa5" }}>{formatCurrency(totalSel)}</span>
+                    Total seleccionado: <span style={{ color: "var(--color-primary-text)" }}>{formatCurrency(totalSel)}</span>
                   </div>
                   <div style={{ display: "flex", gap: "10px" }}>
                     <button onClick={() => setPaso(1)} style={btnCancelStyle}>← Volver</button>
@@ -652,10 +652,10 @@ export default function LotePagosPage() {
   );
 }
 
-const thStyle: React.CSSProperties = { textAlign: "left", padding: "7px 10px", fontWeight: 600, color: "#6b7280", fontSize: "12px" };
-const btnSec: React.CSSProperties = { display: "flex", alignItems: "center", gap: "5px", background: "none", border: "0.5px solid #e5e7eb", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", fontFamily: "inherit" };
-const lblStyle: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: 600, color: "#374151", marginBottom: "5px" };
-const errStyle: React.CSSProperties = { background: "#f9ece7", color: "#993C1D", padding: "10px 14px", borderRadius: "8px", fontSize: "13px" };
-const btnLinkStyle: React.CSSProperties = { background: "none", border: "none", cursor: "pointer", fontSize: "12px", color: "#185fa5", fontFamily: "inherit", textDecoration: "underline", padding: "0" };
-const btnCancelStyle: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: 500, cursor: "pointer", fontFamily: "inherit" };
-const btnPrimaryStyle: React.CSSProperties = { display: "flex", alignItems: "center", gap: "6px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" };
+const thStyle: React.CSSProperties = { textAlign: "left", padding: "7px 10px", fontWeight: 600, color: "var(--color-text-secondary)", fontSize: "12px" };
+const btnSec: React.CSSProperties = { display: "flex", alignItems: "center", gap: "5px", background: "none", border: "0.5px solid var(--c-line)", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", fontFamily: "inherit" };
+const lblStyle: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: 600, color: "var(--c-text-2)", marginBottom: "5px" };
+const errStyle: React.CSSProperties = { background: "var(--color-negative-light)", color: "var(--color-negative-text)", padding: "10px 14px", borderRadius: "8px", fontSize: "13px" };
+const btnLinkStyle: React.CSSProperties = { background: "none", border: "none", cursor: "pointer", fontSize: "12px", color: "var(--color-primary-text)", fontFamily: "inherit", textDecoration: "underline", padding: "0" };
+const btnCancelStyle: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: 500, cursor: "pointer", fontFamily: "inherit" };
+const btnPrimaryStyle: React.CSSProperties = { display: "flex", alignItems: "center", gap: "6px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" };

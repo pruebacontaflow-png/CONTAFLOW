@@ -181,7 +181,7 @@ export default function TarjetasPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "24px" }}>
         <div>
           <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>Tarjetas corporativas</h1>
-          <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>
+          <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "4px" }}>
             Consumos mensuales por persona · carga manual · match con facturas de proveedores
           </p>
         </div>
@@ -196,11 +196,11 @@ export default function TarjetasPage() {
         {/* Panel izquierdo — lista de tarjetas */}
         <div style={{ width: "260px", flexShrink: 0 }}>
           {loading ? (
-            <div style={{ padding: "24px", textAlign: "center", color: "#9ca3af" }}>Cargando…</div>
+            <div style={{ padding: "24px", textAlign: "center", color: "var(--c-text-muted)" }}>Cargando…</div>
           ) : tarjetas.length === 0 ? (
-            <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", padding: "32px", textAlign: "center" }}>
-              <CreditCard size={36} color="#e5e7eb" style={{ margin: "0 auto 10px" }} />
-              <div style={{ fontSize: "13px", color: "#9ca3af" }}>No hay tarjetas registradas</div>
+            <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", padding: "32px", textAlign: "center" }}>
+              <CreditCard size={36} color="var(--c-line-2)" style={{ margin: "0 auto 10px" }} />
+              <div style={{ fontSize: "13px", color: "var(--c-text-muted)" }}>No hay tarjetas registradas</div>
             </div>
           ) : tarjetas.map(t => {
             const gMes = Number(t.gasto_mes_actual || 0);
@@ -212,27 +212,27 @@ export default function TarjetasPage() {
                 key={t.id}
                 onClick={() => setSelTarjeta(t)}
                 style={{
-                  background: isSelected ? "#eef3fa" : "white",
+                  background: isSelected ? "var(--color-primary-light)" : "var(--color-card)",
                   borderRadius: "10px",
-                  border: `1px solid ${isSelected ? "#185fa5" : "rgba(0,0,0,0.10)"}`,
+                  border: `1px solid ${isSelected ? "var(--color-primary)" : "var(--color-border)"}`,
                   padding: "14px",
                   marginBottom: "8px",
                   cursor: "pointer",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-                  <CreditCard size={14} color="#185fa5" />
+                  <CreditCard size={14} color="var(--color-primary-text)" />
                   <span style={{ fontWeight: "700", fontSize: "13px" }}>{t.titular}</span>
                 </div>
-                {t.banco_emisor && <div style={{ fontSize: "11px", color: "#6b7280" }}>{t.banco_emisor}{t.numero_ultimos4 ? ` ····${t.numero_ultimos4}` : ""}</div>}
+                {t.banco_emisor && <div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>{t.banco_emisor}{t.numero_ultimos4 ? ` ····${t.numero_ultimos4}` : ""}</div>}
                 {lim > 0 && (
                   <div style={{ marginTop: "8px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10px", color: "#6b7280", marginBottom: "3px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10px", color: "var(--color-text-secondary)", marginBottom: "3px" }}>
                       <span>{fmtMoneda(gMes)}</span>
                       <span>límite {fmtMoneda(lim)}</span>
                     </div>
-                    <div style={{ background: "#f3f4f6", borderRadius: "4px", height: "5px" }}>
-                      <div style={{ background: pctT > 90 ? "#993C1D" : pctT > 70 ? "#f59e0b" : "#0F6E56", borderRadius: "4px", height: "5px", width: `${pctT}%` }} />
+                    <div style={{ background: "var(--c-surface-2)", borderRadius: "4px", height: "5px" }}>
+                      <div style={{ background: pctT > 90 ? "var(--color-negative)" : pctT > 70 ? "var(--chart-warning)" : "var(--color-positive)", borderRadius: "4px", height: "5px", width: `${pctT}%` }} />
                     </div>
                   </div>
                 )}
@@ -244,30 +244,30 @@ export default function TarjetasPage() {
         {/* Panel derecho — gastos del mes */}
         <div style={{ flex: 1 }}>
           {!selTarjeta ? (
-            <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", padding: "60px", textAlign: "center", color: "#9ca3af", fontSize: "13px" }}>
+            <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", padding: "60px", textAlign: "center", color: "var(--c-text-muted)", fontSize: "13px" }}>
               Seleccioná una tarjeta para ver sus consumos
             </div>
           ) : (
-            <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+            <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
               {/* Header del panel */}
-              <div style={{ padding: "16px 20px", borderBottom: "0.5px solid rgba(0,0,0,0.08)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ padding: "16px 20px", borderBottom: "0.5px solid var(--color-border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div>
                   <div style={{ fontSize: "15px", fontWeight: "700" }}>{selTarjeta.titular}</div>
-                  <div style={{ fontSize: "12px", color: "#6b7280" }}>
+                  <div style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>
                     {selTarjeta.banco_emisor && `${selTarjeta.banco_emisor} · `}
                     {selTarjeta.numero_ultimos4 && `····${selTarjeta.numero_ultimos4} · `}
                     {limite > 0 ? `Límite ${fmtMoneda(limite)}/mes` : "Sin límite configurado"}
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                  <input type="month" value={mes} onChange={e => setMes(e.target.value)} style={{ fontSize: "13px", padding: "5px 8px", borderRadius: "6px", border: "0.5px solid rgba(0,0,0,0.15)" }} />
+                  <input type="month" value={mes} onChange={e => setMes(e.target.value)} style={{ fontSize: "13px", padding: "5px 8px", borderRadius: "6px", border: "0.5px solid var(--color-border-strong)" }} />
                   <button onClick={abrirNuevoGasto} style={primaryBtnSt}>
                     <Plus size={14} /> Cargar gasto
                   </button>
                   {isAdmin && (
                     <>
                       <button onClick={() => abrirEditarTarjeta(selTarjeta)} style={{ ...iconBtnSt, width: "auto", padding: "6px 10px", fontSize: "12px", display: "flex", alignItems: "center", gap: "4px" }}><Edit2 size={12} /> Editar tarjeta</button>
-                      <button onClick={() => handleDesactivarTarjeta(selTarjeta)} style={{ ...iconBtnSt, width: "auto", padding: "6px 10px", fontSize: "12px", color: "#993C1D" }}>Desactivar</button>
+                      <button onClick={() => handleDesactivarTarjeta(selTarjeta)} style={{ ...iconBtnSt, width: "auto", padding: "6px 10px", fontSize: "12px", color: "var(--color-negative-text)" }}>Desactivar</button>
                     </>
                   )}
                 </div>
@@ -275,21 +275,21 @@ export default function TarjetasPage() {
 
               {/* Resumen del mes */}
               {!loadingGastos && gastos.length > 0 && (
-                <div style={{ padding: "12px 20px", borderBottom: "0.5px solid rgba(0,0,0,0.08)", display: "flex", gap: "24px" }}>
+                <div style={{ padding: "12px 20px", borderBottom: "0.5px solid var(--color-border)", display: "flex", gap: "24px" }}>
                   <div>
-                    <div style={{ fontSize: "10px", color: "#6b7280", fontWeight: "600" }}>TOTAL MES</div>
-                    <div style={{ fontSize: "15px", fontWeight: "700", color: "#185fa5" }}>{fmtMoneda(totalGastos)}</div>
+                    <div style={{ fontSize: "10px", color: "var(--color-text-secondary)", fontWeight: "600" }}>TOTAL MES</div>
+                    <div style={{ fontSize: "15px", fontWeight: "700", color: "var(--color-primary-text)" }}>{fmtMoneda(totalGastos)}</div>
                   </div>
                   {limite > 0 && (
                     <div>
-                      <div style={{ fontSize: "10px", color: "#6b7280", fontWeight: "600" }}>USO LÍMITE</div>
-                      <div style={{ fontSize: "15px", fontWeight: "700", color: pct > 90 ? "#993C1D" : pct > 70 ? "#f59e0b" : "#0F6E56" }}>{pct.toFixed(0)}%</div>
+                      <div style={{ fontSize: "10px", color: "var(--color-text-secondary)", fontWeight: "600" }}>USO LÍMITE</div>
+                      <div style={{ fontSize: "15px", fontWeight: "700", color: pct > 90 ? "var(--color-negative-text)" : pct > 70 ? "var(--color-warning-text)" : "var(--color-positive-text)" }}>{pct.toFixed(0)}%</div>
                     </div>
                   )}
                   {sinComp > 0 && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "5px", background: "#fef3e2", borderRadius: "8px", padding: "6px 12px" }}>
-                      <AlertTriangle size={13} color="#854F0B" />
-                      <span style={{ fontSize: "12px", color: "#854F0B", fontWeight: "600" }}>{sinComp} sin comprobante</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "5px", background: "var(--color-warning-light)", borderRadius: "8px", padding: "6px 12px" }}>
+                      <AlertTriangle size={13} color="var(--color-warning-text)" />
+                      <span style={{ fontSize: "12px", color: "var(--color-warning-text)", fontWeight: "600" }}>{sinComp} sin comprobante</span>
                     </div>
                   )}
                 </div>
@@ -297,9 +297,9 @@ export default function TarjetasPage() {
 
               {/* Tabla de gastos */}
               {loadingGastos ? (
-                <div style={{ padding: "32px", textAlign: "center", color: "#9ca3af" }}>Cargando…</div>
+                <div style={{ padding: "32px", textAlign: "center", color: "var(--c-text-muted)" }}>Cargando…</div>
               ) : gastos.length === 0 ? (
-                <div style={{ padding: "48px", textAlign: "center", color: "#9ca3af", fontSize: "13px" }}>
+                <div style={{ padding: "48px", textAlign: "center", color: "var(--c-text-muted)", fontSize: "13px" }}>
                   Sin gastos en {mes}
                 </div>
               ) : (
@@ -320,35 +320,35 @@ export default function TarjetasPage() {
                       <tr key={g.id}>
                         <td style={{ fontSize: "12px", whiteSpace: "nowrap" }}>{g.fecha?.slice(8,10)}/{g.fecha?.slice(5,7)}/{g.fecha?.slice(0,4)}</td>
                         <td>{g.descripcion}</td>
-                        <td><span style={{ fontSize: "11px", background: "#f3f4f6", borderRadius: "8px", padding: "1px 7px" }}>{g.categoria || "—"}</span></td>
+                        <td><span style={{ fontSize: "11px", background: "var(--c-surface-2)", borderRadius: "8px", padding: "1px 7px" }}>{g.categoria || "—"}</span></td>
                         <td>
                           {g.sin_comprobante ? (
-                            <span style={{ fontSize: "11px", background: "#fef3e2", color: "#854F0B", borderRadius: "8px", padding: "1px 7px", fontWeight: "600" }}>Sin comprobante</span>
+                            <span style={{ fontSize: "11px", background: "var(--color-warning-light)", color: "var(--color-warning-text)", borderRadius: "8px", padding: "1px 7px", fontWeight: "600" }}>Sin comprobante</span>
                           ) : g.comprobante_path ? (
-                            <span style={{ fontSize: "11px", color: "#0F6E56" }}>✓ Adjunto</span>
+                            <span style={{ fontSize: "11px", color: "var(--color-positive-text)" }}>✓ Adjunto</span>
                           ) : (
-                            <span style={{ fontSize: "11px", color: "#9ca3af" }}>—</span>
+                            <span style={{ fontSize: "11px", color: "var(--c-text-muted)" }}>—</span>
                           )}
                         </td>
                         <td>
                           {g.factura_id ? (
                             <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                              <Link2 size={11} color="#185fa5" />
-                              <span style={{ fontSize: "11px", color: "#185fa5" }}>{g.factura_tipo || ""} {g.factura_numero || ""}</span>
+                              <Link2 size={11} color="var(--color-primary-text)" />
+                              <span style={{ fontSize: "11px", color: "var(--color-primary-text)" }}>{g.factura_tipo || ""} {g.factura_numero || ""}</span>
                             </div>
                           ) : g.proveedor_nombre ? (
-                            <span style={{ fontSize: "11px", color: "#6b7280" }}>{g.proveedor_nombre}</span>
+                            <span style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>{g.proveedor_nombre}</span>
                           ) : (
-                            <span style={{ fontSize: "11px", color: "#9ca3af" }}>Sin match</span>
+                            <span style={{ fontSize: "11px", color: "var(--c-text-muted)" }}>Sin match</span>
                           )}
                         </td>
                         <td style={{ textAlign: "right", fontFamily: "monospace", fontWeight: "600" }}>{fmtMoneda(Number(g.importe))}</td>
                         {isAdmin && (
                           <td style={{ whiteSpace: "nowrap" }}>
-                            <button onClick={() => abrirEditarGasto(g)} title="Editar gasto" style={{ background: "none", border: "none", cursor: "pointer", color: "#185fa5", padding: "2px 4px" }}>
+                            <button onClick={() => abrirEditarGasto(g)} title="Editar gasto" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-primary-text)", padding: "2px 4px" }}>
                               <Edit2 size={12} />
                             </button>
-                            <button onClick={() => handleDeleteGasto(g.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", padding: "2px 4px" }}>
+                            <button onClick={() => handleDeleteGasto(g.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--c-text-muted)", padding: "2px 4px" }}>
                               <X size={12} />
                             </button>
                           </td>
@@ -367,7 +367,7 @@ export default function TarjetasPage() {
       {modalTarjeta && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setModalTarjeta(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "28px", width: "420px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "14px", padding: "28px", width: "420px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
               <div style={{ fontSize: "16px", fontWeight: "700" }}>{editTarjetaId ? "Editar tarjeta corporativa" : "Nueva tarjeta corporativa"}</div>
               <button onClick={() => setModalTarjeta(false)} style={iconBtnSt}><X size={18} /></button>
@@ -396,7 +396,7 @@ export default function TarjetasPage() {
                 <input value={ftNotas} onChange={e => setFtNotas(e.target.value)} placeholder="Uso, restricciones, etc." />
               </div>
             </div>
-            {error && <div style={{ background: "#f9ece7", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", color: "#993C1D", marginTop: "12px" }}>{error}</div>}
+            {error && <div style={{ background: "var(--color-negative-light)", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", color: "var(--color-negative-text)", marginTop: "12px" }}>{error}</div>}
             <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end", marginTop: "20px" }}>
               <button onClick={() => setModalTarjeta(false)} style={cancelBtnSt}>Cancelar</button>
               <button onClick={handleCrearTarjeta} disabled={saving} style={primaryBtnSt}>
@@ -411,7 +411,7 @@ export default function TarjetasPage() {
       {modalGasto && selTarjeta && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setModalGasto(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "28px", width: "480px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "14px", padding: "28px", width: "480px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <div style={{ fontSize: "16px", fontWeight: "700" }}>{editGastoId ? "Editar gasto" : "Cargar gasto"} — {selTarjeta.titular}</div>
               <button onClick={() => setModalGasto(false)} style={iconBtnSt}><X size={18} /></button>
@@ -451,7 +451,7 @@ export default function TarjetasPage() {
               <div>
                 <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", fontSize: "13px" }}>
                   <input type="checkbox" checked={fgSinComp} onChange={e => setFgSinComp(e.target.checked)} />
-                  <span style={{ color: fgSinComp ? "#993C1D" : "#374151", fontWeight: fgSinComp ? "600" : "400" }}>
+                  <span style={{ color: fgSinComp ? "var(--color-negative-text)" : "var(--c-text-2)", fontWeight: fgSinComp ? "600" : "400" }}>
                     Sin comprobante (marcar cuando no hay factura ni ticket)
                   </span>
                 </label>
@@ -463,7 +463,7 @@ export default function TarjetasPage() {
                 </div>
               )}
             </div>
-            {error && <div style={{ background: "#f9ece7", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", color: "#993C1D", marginTop: "12px" }}>{error}</div>}
+            {error && <div style={{ background: "var(--color-negative-light)", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", color: "var(--color-negative-text)", marginTop: "12px" }}>{error}</div>}
             <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end", marginTop: "20px" }}>
               <button onClick={() => setModalGasto(false)} style={cancelBtnSt}>Cancelar</button>
               <button onClick={handleCrearGasto} disabled={saving} style={primaryBtnSt}>
@@ -478,7 +478,7 @@ export default function TarjetasPage() {
   );
 }
 
-const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "#374151", marginBottom: "5px" };
-const iconBtnSt: React.CSSProperties = { background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.12)", borderRadius: "6px", width: "26px", height: "26px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6b7280" };
-const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
-const cancelBtnSt: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
+const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "var(--c-text-2)", marginBottom: "5px" };
+const iconBtnSt: React.CSSProperties = { background: "var(--c-surface)", border: "0.5px solid var(--color-border-strong)", borderRadius: "6px", width: "26px", height: "26px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--color-text-secondary)" };
+const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
+const cancelBtnSt: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };

@@ -14,8 +14,8 @@ type TabKey = "compras" | "ventas";
 type EstadoBandeja = "pendiente_revision" | "requiere_revision";
 
 const ESTADO_INFO: Record<EstadoBandeja, { label: string; color: string; bg: string }> = {
-  pendiente_revision: { label: "Pendiente revisión", color: "#185fa5", bg: "#e8f0fa" },
-  requiere_revision:  { label: "Requiere revisión", color: "#854F0B", bg: "#fef3e2" },
+  pendiente_revision: { label: "Pendiente revisión", color: "var(--color-primary-text)", bg: "var(--color-primary-light)" },
+  requiere_revision:  { label: "Requiere revisión", color: "var(--color-warning-text)", bg: "var(--color-warning-light)" },
 };
 
 interface Comprobante {
@@ -193,11 +193,11 @@ export default function BandejaPage() {
   return (
     <AppLayout>
       <div style={{
-        background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)",
+        background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)",
         padding: "0 28px", height: "56px",
         display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0,
       }}>
-        <div style={{ fontSize: "16px", fontWeight: "600", color: "#1a1a2e" }}>Bandeja de revisión</div>
+        <div style={{ fontSize: "16px", fontWeight: "600", color: "var(--color-text)" }}>Bandeja de revisión</div>
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
           {selectedIds.size > 0 && (
             <button
@@ -217,23 +217,23 @@ export default function BandejaPage() {
 
       <div style={{ padding: "24px 28px", flex: 1, display: "flex", flexDirection: "column", gap: "16px" }}>
         {/* Tabs */}
-        <div style={{ display: "flex", gap: "4px", borderBottom: "1px solid #e5e7eb", paddingBottom: "0" }}>
+        <div style={{ display: "flex", gap: "4px", borderBottom: "1px solid var(--c-line)", paddingBottom: "0" }}>
           {(["compras", "ventas"] as TabKey[]).map(t => {
             const count = (t === "compras" ? compras : ventas).length;
             return (
               <button key={t} onClick={() => { setTab(t); setSelected(null); setSelectedIds(new Set()); }}
                 style={{
                   padding: "8px 16px", fontSize: "13px", fontWeight: tab === t ? "600" : "400",
-                  color: tab === t ? "#185fa5" : "#6b7280",
+                  color: tab === t ? "var(--color-primary-text)" : "var(--color-text-secondary)",
                   background: "transparent", border: "none",
-                  borderBottom: tab === t ? "2px solid #185fa5" : "2px solid transparent",
+                  borderBottom: tab === t ? "2px solid var(--color-primary)" : "2px solid transparent",
                   cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: "6px",
                   marginBottom: "-1px",
                 }}
               >
                 {t === "compras" ? "Compras" : "Ventas"}
                 {count > 0 && (
-                  <span style={{ background: "#e8f0fa", color: "#185fa5", borderRadius: "10px", padding: "1px 7px", fontSize: "11px", fontWeight: "700" }}>
+                  <span style={{ background: "var(--color-primary-light)", color: "var(--color-primary-text)", borderRadius: "10px", padding: "1px 7px", fontSize: "11px", fontWeight: "700" }}>
                     {count}
                   </span>
                 )}
@@ -243,10 +243,10 @@ export default function BandejaPage() {
         </div>
 
         {loading ? (
-          <div style={{ textAlign: "center", padding: "60px", color: "#6b7280" }}>Cargando bandeja...</div>
+          <div style={{ textAlign: "center", padding: "60px", color: "var(--color-text-secondary)" }}>Cargando bandeja...</div>
         ) : items.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px", color: "#9ca3af" }}>
-            <CheckCircle2 size={36} style={{ margin: "0 auto 12px", display: "block", color: "#0F6E56" }} />
+          <div style={{ textAlign: "center", padding: "60px", color: "var(--c-text-muted)" }}>
+            <CheckCircle2 size={36} style={{ margin: "0 auto 12px", display: "block", color: "var(--color-positive-text)" }} />
             Bandeja vacía — no hay comprobantes pendientes de revisión
           </div>
         ) : (
@@ -255,8 +255,8 @@ export default function BandejaPage() {
             <div style={{ width: selected ? "400px" : "100%", minWidth: "320px", display: "flex", flexDirection: "column", gap: "8px", overflowY: "auto" }}>
               {/* Aprobación masiva rápida */}
               {pendientes.length > 1 && !selected && (
-                <div style={{ background: "#e8f0fa", border: "0.5px solid #c3d9f4", borderRadius: "10px", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <span style={{ fontSize: "13px", color: "#185fa5" }}>
+                <div style={{ background: "var(--color-primary-light)", border: "0.5px solid var(--c-primary-border)", borderRadius: "10px", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <span style={{ fontSize: "13px", color: "var(--color-primary-text)" }}>
                     {pendientes.length} comprobantes sin observaciones
                   </span>
                   <button
@@ -274,8 +274,8 @@ export default function BandejaPage() {
                 return (
                   <div key={c.id}
                     style={{
-                      background: isSelected ? "#f0f7ff" : "white",
-                      border: isSelected ? "1px solid #c3d9f4" : "0.5px solid rgba(0,0,0,0.10)",
+                      background: isSelected ? "var(--tint-blue)" : "var(--color-card)",
+                      border: isSelected ? "1px solid var(--c-primary-border)" : "0.5px solid var(--color-border)",
                       borderRadius: "10px", padding: "14px 16px",
                       cursor: "pointer", transition: "all 0.1s",
                     }}
@@ -293,32 +293,32 @@ export default function BandejaPage() {
                             <span style={{ fontFamily: "monospace", fontSize: "13px", fontWeight: "700" }}>
                               {c.tipo_comprobante}-{c.numero}
                             </span>
-                            <span style={{ marginLeft: "8px", fontSize: "11px", background: "#f0f2f5", color: "#6b7280", padding: "1px 6px", borderRadius: "8px" }}>
+                            <span style={{ marginLeft: "8px", fontSize: "11px", background: "var(--c-surface-2)", color: "var(--color-text-secondary)", padding: "1px 6px", borderRadius: "8px" }}>
                               {c.origen}
                             </span>
                           </div>
-                          <span style={{ fontSize: "14px", fontWeight: "700", color: "#993C1D" }}>
+                          <span style={{ fontSize: "14px", fontWeight: "700", color: "var(--color-negative-text)" }}>
                             {formatCurrency(c.importe_total)}
                           </span>
                         </div>
-                        <div style={{ fontSize: "12px", color: "#374151", marginTop: "4px" }}>
+                        <div style={{ fontSize: "12px", color: "var(--c-text-2)", marginTop: "4px" }}>
                           {tab === "compras" ? c.proveedor_nombre : c.cliente_nombre}
-                          <span style={{ color: "#9ca3af", marginLeft: "6px" }}>
+                          <span style={{ color: "var(--c-text-muted)", marginLeft: "6px" }}>
                             {tab === "compras" ? c.proveedor_cuit : c.cliente_cuit}
                           </span>
                         </div>
                         <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "6px", flexWrap: "wrap" }}>
-                          <span style={{ fontSize: "11px", color: "#6b7280" }}>{formatDate(c.fecha_emision)}</span>
+                          <span style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>{formatDate(c.fecha_emision)}</span>
                           <span style={{ background: info.bg, color: info.color, fontSize: "10px", fontWeight: "600", padding: "2px 7px", borderRadius: "8px" }}>
                             {info.label}
                           </span>
                           {c.confianza_extraccion < 1 && (
-                            <span style={{ fontSize: "10px", color: "#854F0B", background: "#fef3e2", padding: "2px 6px", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "10px", color: "var(--color-warning-text)", background: "var(--color-warning-light)", padding: "2px 6px", borderRadius: "8px" }}>
                               Conf. {Math.round(c.confianza_extraccion * 100)}%
                             </span>
                           )}
                           {c.motivo_revision && (
-                            <span style={{ fontSize: "10px", color: "#993C1D", background: "#f9ece7", padding: "2px 6px", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "10px", color: "var(--color-negative-text)", background: "var(--color-negative-light)", padding: "2px 6px", borderRadius: "8px" }}>
                               {c.motivo_revision.length > 50 ? c.motivo_revision.slice(0, 50) + "…" : c.motivo_revision}
                             </span>
                           )}
@@ -336,14 +336,14 @@ export default function BandejaPage() {
             {/* Panel detalle */}
             {selected && editForm && (
               <div style={{
-                flex: 1, background: "white", border: "0.5px solid rgba(0,0,0,0.10)",
+                flex: 1, background: "var(--color-card)", border: "0.5px solid var(--color-border)",
                 borderRadius: "12px", display: "flex", flexDirection: "column", overflow: "hidden",
               }}>
                 {/* Cabecera */}
-                <div style={{ padding: "14px 18px", borderBottom: "0.5px solid #e5e7eb", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ padding: "14px 18px", borderBottom: "0.5px solid var(--c-line)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div style={{ fontSize: "14px", fontWeight: "700" }}>
                     {selected.tipo_comprobante}-{selected.numero}
-                    <span style={{ marginLeft: "10px", fontSize: "12px", fontWeight: "400", color: "#6b7280" }}>
+                    <span style={{ marginLeft: "10px", fontSize: "12px", fontWeight: "400", color: "var(--color-text-secondary)" }}>
                       {tab === "compras" ? selected.proveedor_nombre : selected.cliente_nombre}
                     </span>
                   </div>
@@ -352,20 +352,20 @@ export default function BandejaPage() {
 
                 <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
                   {/* PDF */}
-                  <div style={{ flex: 1, background: "#f7f8fa", borderRight: "0.5px solid #e5e7eb", display: "flex", flexDirection: "column" }}>
+                  <div style={{ flex: 1, background: "var(--c-surface)", borderRight: "0.5px solid var(--c-line)", display: "flex", flexDirection: "column" }}>
                     {pdfUrl ? (
                       <iframe src={pdfUrl} style={{ flex: 1, border: "none" }} title="PDF" />
                     ) : selected.drive_url ? (
                       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "12px" }}>
-                        <FileText size={40} style={{ color: "#9ca3af" }} />
-                        <div style={{ fontSize: "12px", color: "#6b7280", textAlign: "center" }}>PDF en Google Drive</div>
+                        <FileText size={40} style={{ color: "var(--c-text-muted)" }} />
+                        <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", textAlign: "center" }}>PDF en Google Drive</div>
                         <a href={selected.drive_url} target="_blank" rel="noreferrer"
                           style={{ ...primaryBtn, textDecoration: "none", padding: "6px 14px", fontSize: "12px" }}>
                           Ver en Drive
                         </a>
                       </div>
                     ) : (
-                      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: "13px" }}>
+                      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-muted)", fontSize: "13px" }}>
                         Sin PDF adjunto
                       </div>
                     )}
@@ -374,7 +374,7 @@ export default function BandejaPage() {
                   {/* Formulario editable */}
                   <div style={{ width: "340px", overflowY: "auto", padding: "16px" }}>
                     {selected.motivo_revision && (
-                      <div style={{ background: "#fef3e2", border: "0.5px solid #fde68a", borderRadius: "8px", padding: "10px 12px", marginBottom: "14px", fontSize: "12px", color: "#854F0B" }}>
+                      <div style={{ background: "var(--color-warning-light)", border: "0.5px solid var(--c-warning-border)", borderRadius: "8px", padding: "10px 12px", marginBottom: "14px", fontSize: "12px", color: "var(--color-warning-text)" }}>
                         <AlertTriangle size={12} style={{ display: "inline", marginRight: "5px" }} />
                         {selected.motivo_revision}
                       </div>
@@ -466,7 +466,7 @@ export default function BandejaPage() {
                       <Field label="Total">
                         <input type="number" value={editForm.importe_total}
                           onChange={e => setEditForm(f => f ? { ...f, importe_total: e.target.value } : f)}
-                          style={{ fontSize: "13px", fontWeight: "700", color: "#185fa5" }} />
+                          style={{ fontSize: "13px", fontWeight: "700", color: "var(--color-primary-text)" }} />
                       </Field>
                       <Field label="Concepto">
                         <input value={editForm.concepto}
@@ -480,14 +480,14 @@ export default function BandejaPage() {
                       <button
                         onClick={() => handleAprobar([selected.id], "pendiente_pago", editForm ?? undefined)}
                         disabled={saving}
-                        style={{ ...primaryBtn, background: "#0F6E56", justifyContent: "center" }}
+                        style={{ ...primaryBtn, background: "var(--color-positive)", justifyContent: "center" }}
                       >
                         <CheckCircle2 size={15} />
                         {saving ? "Procesando..." : "Aprobar y guardar"}
                       </button>
                       <button
                         onClick={() => { setRechazandoId(selected.id); setRechazandoMotivo(""); }}
-                        style={{ ...primaryBtn, background: "#993C1D", justifyContent: "center" }}
+                        style={{ ...primaryBtn, background: "var(--color-negative)", justifyContent: "center" }}
                       >
                         <XCircle size={15} />
                         Rechazar
@@ -505,7 +505,7 @@ export default function BandejaPage() {
       {rechazandoId !== null && (
         <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setRechazandoId(null)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.45)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "440px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "440px" }}>
             <div style={{ fontSize: "16px", fontWeight: "700", marginBottom: "16px" }}>Rechazar comprobante</div>
             <Field label="Motivo del rechazo *">
               <textarea
@@ -521,7 +521,7 @@ export default function BandejaPage() {
               <button
                 onClick={() => handleRechazar(rechazandoId, rechazandoMotivo)}
                 disabled={saving || !rechazandoMotivo.trim()}
-                style={{ ...primaryBtn, background: "#993C1D" }}
+                style={{ ...primaryBtn, background: "var(--color-negative)" }}
               >
                 {saving ? "Procesando..." : "Confirmar rechazo"}
               </button>
@@ -536,7 +536,7 @@ export default function BandejaPage() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label style={{ display: "block", fontSize: "10px", fontWeight: "600", color: "#6b7280", marginBottom: "3px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+      <label style={{ display: "block", fontSize: "10px", fontWeight: "600", color: "var(--color-text-secondary)", marginBottom: "3px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
         {label}
       </label>
       {children}
@@ -546,18 +546,18 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const primaryBtn: React.CSSProperties = {
   display: "flex", alignItems: "center", gap: "7px",
-  background: "#185fa5", color: "white", border: "none",
+  background: "var(--color-primary)", color: "white", border: "none",
   borderRadius: "8px", padding: "8px 16px",
   fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit",
 };
 const cancelBtn: React.CSSProperties = {
-  background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)",
+  background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)",
   borderRadius: "8px", padding: "9px 20px",
   fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit",
 };
 const iconBtn: React.CSSProperties = {
-  background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.10)",
+  background: "var(--c-surface)", border: "0.5px solid var(--color-border)",
   borderRadius: "7px", width: "30px", height: "30px",
   display: "flex", alignItems: "center", justifyContent: "center",
-  cursor: "pointer", color: "#6b7280",
+  cursor: "pointer", color: "var(--color-text-secondary)",
 };

@@ -92,7 +92,7 @@ export default function ExtractosPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "24px" }}>
         <div>
           <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>Extractos bancarios</h1>
-          <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>Importá extractos CSV/Excel y conciliá movimientos con órdenes de pago y cobros</p>
+          <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "4px" }}>Importá extractos CSV/Excel y conciliá movimientos con órdenes de pago y cobros</p>
         </div>
         {["admin","contador"].includes(role) && (
           <button onClick={() => { setError(""); setShowForm(true); }} style={primaryBtnSt}>
@@ -101,14 +101,14 @@ export default function ExtractosPage() {
         )}
       </div>
 
-      <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+      <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
         {loading ? (
-          <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+          <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
         ) : extractos.length === 0 ? (
           <div style={{ padding: "60px", textAlign: "center" }}>
-            <FileText size={40} style={{ color: "#d1d5db", marginBottom: "12px" }} />
-            <div style={{ fontSize: "15px", fontWeight: "600", color: "#6b7280" }}>Sin extractos importados</div>
-            <div style={{ fontSize: "13px", color: "#9ca3af", marginTop: "6px" }}>Importá el primer extracto bancario para comenzar la conciliación</div>
+            <FileText size={40} style={{ color: "var(--c-text-muted)", marginBottom: "12px" }} />
+            <div style={{ fontSize: "15px", fontWeight: "600", color: "var(--color-text-secondary)" }}>Sin extractos importados</div>
+            <div style={{ fontSize: "13px", color: "var(--c-text-muted)", marginTop: "6px" }}>Importá el primer extracto bancario para comenzar la conciliación</div>
           </div>
         ) : (
           <table className="data-table">
@@ -131,30 +131,30 @@ export default function ExtractosPage() {
                   <tr key={e.id}>
                     <td>
                       <div style={{ fontWeight: "600" }}>{e.banco}</div>
-                      <div style={{ fontSize: "11px", color: "#9ca3af" }}>{e.tipo_cuenta} · {e.moneda}</div>
+                      <div style={{ fontSize: "11px", color: "var(--c-text-muted)" }}>{e.tipo_cuenta} · {e.moneda}</div>
                     </td>
                     <td style={{ fontSize: "12px" }}>
                       {formatDate(e.fecha_desde)} – {formatDate(e.fecha_hasta)}
                     </td>
                     <td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(e.saldo_inicial)}</td>
                     <td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(e.saldo_final)}</td>
-                    <td style={{ textAlign: "right", fontFamily: "monospace", color: "#993C1D" }}>{formatCurrency(e.total_debitos)}</td>
-                    <td style={{ textAlign: "right", fontFamily: "monospace", color: "#0F6E56" }}>{formatCurrency(e.total_creditos)}</td>
+                    <td style={{ textAlign: "right", fontFamily: "monospace", color: "var(--color-negative-text)" }}>{formatCurrency(e.total_debitos)}</td>
+                    <td style={{ textAlign: "right", fontFamily: "monospace", color: "var(--color-positive-text)" }}>{formatCurrency(e.total_creditos)}</td>
                     <td style={{ textAlign: "center" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px", justifyContent: "center" }}>
-                        <div style={{ width: "80px", height: "6px", background: "#f0f2f5", borderRadius: "3px", overflow: "hidden" }}>
-                          <div style={{ width: `${pct}%`, height: "100%", background: pct === 100 ? "#0F6E56" : "#185fa5", borderRadius: "3px" }} />
+                        <div style={{ width: "80px", height: "6px", background: "var(--c-surface-2)", borderRadius: "3px", overflow: "hidden" }}>
+                          <div style={{ width: `${pct}%`, height: "100%", background: pct === 100 ? "var(--color-positive)" : "var(--color-primary)", borderRadius: "3px" }} />
                         </div>
-                        <span style={{ fontSize: "11px", color: "#6b7280" }}>{e.lineas_conciliadas}/{e.total_lineas}</span>
+                        <span style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>{e.lineas_conciliadas}/{e.total_lineas}</span>
                       </div>
                     </td>
                     <td>
                       <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-                        <Link href={`/extractos/${e.id}`} style={{ display: "flex", alignItems: "center", gap: "4px", background: "#e8f0fa", color: "#185fa5", borderRadius: "7px", padding: "5px 10px", fontSize: "12px", fontWeight: "600", textDecoration: "none" }}>
+                        <Link href={`/extractos/${e.id}`} style={{ display: "flex", alignItems: "center", gap: "4px", background: "var(--color-primary-light)", color: "var(--color-primary-text)", borderRadius: "7px", padding: "5px 10px", fontSize: "12px", fontWeight: "600", textDecoration: "none" }}>
                           Ver <ChevronRight size={12} />
                         </Link>
                         {role === "admin" && (
-                          <button onClick={() => handleDelete(e.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", padding: "4px" }}><Trash2 size={13} /></button>
+                          <button onClick={() => handleDelete(e.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--c-text-muted)", padding: "4px" }}><Trash2 size={13} /></button>
                         )}
                       </div>
                     </td>
@@ -170,7 +170,7 @@ export default function ExtractosPage() {
       {showForm && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setShowForm(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.45)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "500px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "500px" }}>
             <div style={{ fontSize: "16px", fontWeight: "700", marginBottom: "20px" }}>Importar extracto bancario</div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
@@ -183,8 +183,8 @@ export default function ExtractosPage() {
               </div>
               <div>
                 <label style={labelSt}>Archivo CSV o XLSX *</label>
-                <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" style={{ fontSize: "13px", padding: "6px", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", width: "100%", boxSizing: "border-box" }} />
-                <div style={{ fontSize: "11px", color: "#9ca3af", marginTop: "4px" }}>
+                <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" style={{ fontSize: "13px", padding: "6px", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", width: "100%", boxSizing: "border-box" }} />
+                <div style={{ fontSize: "11px", color: "var(--c-text-muted)", marginTop: "4px" }}>
                   Lee todas las hojas del archivo (por ejemplo una por mes). Columnas: Fecha, Concepto, Débito/Crédito (o Importe), Saldo; y si están, Cód., Detalle, Empresa y Cta. Tango.
                 </div>
               </div>
@@ -205,7 +205,7 @@ export default function ExtractosPage() {
             </div>
 
             {error && (
-              <div style={{ background: "#f9ece7", border: "0.5px solid #993C1D", borderRadius: "8px", padding: "9px 14px", color: "#993C1D", fontSize: "13px", marginTop: "14px", display: "flex", gap: "8px" }}>
+              <div style={{ background: "var(--color-negative-light)", border: "0.5px solid var(--color-negative)", borderRadius: "8px", padding: "9px 14px", color: "var(--color-negative-text)", fontSize: "13px", marginTop: "14px", display: "flex", gap: "8px" }}>
                 <AlertTriangle size={15} />{error}
               </div>
             )}
@@ -223,6 +223,6 @@ export default function ExtractosPage() {
   );
 }
 
-const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "#374151", marginBottom: "5px" };
-const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
-const cancelBtnSt: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
+const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "var(--c-text-2)", marginBottom: "5px" };
+const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
+const cancelBtnSt: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };

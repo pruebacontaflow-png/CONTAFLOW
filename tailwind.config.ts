@@ -1,6 +1,8 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  // El modo oscuro se activa con data-theme="oscuro" en <html> (ver src/lib/tema).
+  darkMode: ["selector", '[data-theme="oscuro"]'],
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",

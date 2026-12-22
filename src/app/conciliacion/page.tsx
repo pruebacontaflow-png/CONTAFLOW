@@ -114,11 +114,11 @@ function ModalCargarAhora({
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
-      <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "600px", maxHeight: "90vh", overflowY: "auto" }}>
+      <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "600px", maxHeight: "90vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
           <div>
             <div style={{ fontSize: "16px", fontWeight: "700" }}>Cargar factura desde ARCA</div>
-            <div style={{ fontSize: "12px", color: "#6b7280", marginTop: "2px" }}>
+            <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginTop: "2px" }}>
               Completá los datos — número y fecha pre-cargados desde el TXT
             </div>
           </div>
@@ -126,9 +126,9 @@ function ModalCargarAhora({
         </div>
 
         {/* Datos pre-llenados de ARCA */}
-        <div style={{ background: "#f0f7ff", border: "0.5px solid #c3d9f4", borderRadius: "8px", padding: "12px 14px", marginBottom: "18px", fontSize: "12px" }}>
-          <div style={{ fontWeight: "600", color: "#185fa5", marginBottom: "6px" }}>Datos del TXT ARCA:</div>
-          <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", color: "#374151" }}>
+        <div style={{ background: "var(--tint-blue)", border: "0.5px solid var(--c-primary-border)", borderRadius: "8px", padding: "12px 14px", marginBottom: "18px", fontSize: "12px" }}>
+          <div style={{ fontWeight: "600", color: "var(--color-primary-text)", marginBottom: "6px" }}>Datos del TXT ARCA:</div>
+          <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", color: "var(--c-text-2)" }}>
             <span>CUIT: <strong>{registro.cuit}</strong></span>
             <span>Tipo: <strong>{registro.tipo}</strong></span>
             <span>Número: <strong>{registro.numeroRaw}</strong></span>
@@ -138,7 +138,7 @@ function ModalCargarAhora({
         </div>
 
         {!loaded ? (
-          <div style={{ textAlign: "center", padding: "20px", color: "#6b7280" }}>Cargando...</div>
+          <div style={{ textAlign: "center", padding: "20px", color: "var(--color-text-secondary)" }}>Cargando...</div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
             <div style={{ gridColumn: "span 2" }}>
@@ -152,7 +152,7 @@ function ModalCargarAhora({
                 ))}
               </select>
               {registro.razon_social && (
-                <div style={{ fontSize: "11px", color: "#0F6E56", marginTop: "4px" }}>
+                <div style={{ fontSize: "11px", color: "var(--color-positive-text)", marginTop: "4px" }}>
                   ✓ Encontrado en sistema: {registro.razon_social}
                 </div>
               )}
@@ -185,12 +185,12 @@ function ModalCargarAhora({
             </div>
             <div>
               <label style={labelStyle}>IVA calculado</label>
-              <input readOnly value={form.importe_iva} style={{ background: "#f7f8fa", color: "#6b7280" }} />
+              <input readOnly value={form.importe_iva} style={{ background: "var(--c-surface)", color: "var(--color-text-secondary)" }} />
             </div>
             <div>
               <label style={labelStyle}>Total</label>
               <input type="number" value={form.importe_total} onChange={e => setForm(f => ({ ...f, importe_total: e.target.value }))}
-                style={{ fontWeight: "700", color: "#185fa5" }} />
+                style={{ fontWeight: "700", color: "var(--color-primary-text)" }} />
             </div>
             <div style={{ gridColumn: "span 2" }}>
               <label style={labelStyle}>Concepto</label>
@@ -200,7 +200,7 @@ function ModalCargarAhora({
         )}
 
         {error && (
-          <div style={{ background: "#f9ece7", border: "0.5px solid #993C1D", borderRadius: "8px", padding: "8px 14px", color: "#993C1D", fontSize: "13px", marginTop: "12px" }}>
+          <div style={{ background: "var(--color-negative-light)", border: "0.5px solid var(--color-negative)", borderRadius: "8px", padding: "8px 14px", color: "var(--color-negative-text)", fontSize: "13px", marginTop: "12px" }}>
             {error}
           </div>
         )}
@@ -309,11 +309,11 @@ export default function ConciliacionPage() {
   return (
     <AppLayout>
       {/* Header */}
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: "600" }}>Conciliación ARCA</div>
         <div style={{ display: "flex", gap: "10px" }}>
           <a href="/api/arca-reporte?export=excel" download
-            style={{ display: "flex", alignItems: "center", gap: "6px", background: "#e8f0fa", color: "#185fa5", border: "0.5px solid #c3d8f4", borderRadius: "7px", padding: "7px 14px", fontSize: "13px", fontWeight: "600", textDecoration: "none" }}>
+            style={{ display: "flex", alignItems: "center", gap: "6px", background: "var(--color-primary-light)", color: "var(--color-primary-text)", border: "0.5px solid var(--c-primary-border)", borderRadius: "7px", padding: "7px 14px", fontSize: "13px", fontWeight: "600", textDecoration: "none" }}>
             <Download size={13} /> Reporte CAE (Excel)
           </a>
           {resultado && (
@@ -332,10 +332,10 @@ export default function ConciliacionPage() {
       <div style={{ padding: "24px 28px", flex: 1 }}>
         {/* Panel de configuración */}
         {!resultado && (
-          <div style={{ background: "white", borderRadius: "12px", padding: "24px", border: "0.5px solid rgba(0,0,0,0.10)", marginBottom: "20px" }}>
+          <div style={{ background: "var(--color-card)", borderRadius: "12px", padding: "24px", border: "0.5px solid var(--color-border)", marginBottom: "20px" }}>
             {/* Selector de modo */}
             <div style={{ marginBottom: "20px" }}>
-              <div style={{ fontSize: "13px", fontWeight: "600", color: "#374151", marginBottom: "10px" }}>
+              <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--c-text-2)", marginBottom: "10px" }}>
                 Modo de conciliación
               </div>
               <div style={{ display: "flex", gap: "10px" }}>
@@ -346,9 +346,9 @@ export default function ConciliacionPage() {
                     style={{
                       padding: "8px 20px",
                       borderRadius: "8px",
-                      border: `1.5px solid ${modo === m ? "#185fa5" : "rgba(0,0,0,0.12)"}`,
-                      background: modo === m ? "#185fa5" : "white",
-                      color: modo === m ? "white" : "#374151",
+                      border: `1.5px solid ${modo === m ? "var(--color-primary)" : "var(--color-border-strong)"}`,
+                      background: modo === m ? "var(--color-primary)" : "var(--color-card)",
+                      color: modo === m ? "white" : "var(--c-text-2)",
                       fontSize: "13px",
                       fontWeight: modo === m ? "600" : "400",
                       cursor: "pointer",
@@ -362,23 +362,23 @@ export default function ConciliacionPage() {
             </div>
 
             {/* Upload */}
-            <div style={{ fontSize: "13px", fontWeight: "600", color: "#374151", marginBottom: "8px" }}>
+            <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--c-text-2)", marginBottom: "8px" }}>
               Archivo TXT de ARCA
             </div>
-            <div style={{ fontSize: "12px", color: "#9ca3af", marginBottom: "12px" }}>
+            <div style={{ fontSize: "12px", color: "var(--c-text-muted)", marginBottom: "12px" }}>
               Exportá desde AFIP/ARCA → {modo === "compras" ? "IVA Compras" : "IVA Ventas"} → Exportar TXT.<br />
               Formato de ancho fijo: Fecha (pos 1-8), Tipo (9-10), Número (11-21), CUIT (30-41), Importe (42-56, 2 decimales implícitos).
             </div>
 
             <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: "10px", background: "#f7f8fa", border: "0.5px dashed #c1c7d0", borderRadius: "8px", padding: "12px 20px", cursor: "pointer" }}>
-                <Upload size={18} color="#185fa5" />
+              <label style={{ display: "flex", alignItems: "center", gap: "10px", background: "var(--c-surface)", border: "0.5px dashed var(--c-line-2)", borderRadius: "8px", padding: "12px 20px", cursor: "pointer" }}>
+                <Upload size={18} color="var(--color-primary-text)" />
                 <div>
-                  <div style={{ fontSize: "13px", fontWeight: "500", color: "#374151" }}>
+                  <div style={{ fontSize: "13px", fontWeight: "500", color: "var(--c-text-2)" }}>
                     {archivo ? archivo.name : "Seleccionar archivo TXT"}
                   </div>
                   {archivo && (
-                    <div style={{ fontSize: "11px", color: "#6b7280", marginTop: "2px" }}>
+                    <div style={{ fontSize: "11px", color: "var(--color-text-secondary)", marginTop: "2px" }}>
                       {(archivo.size / 1024).toFixed(1)} KB
                     </div>
                   )}
@@ -396,7 +396,7 @@ export default function ConciliacionPage() {
             </div>
 
             {errorGlobal && (
-              <div style={{ marginTop: "14px", background: "#f9ece7", border: "0.5px solid #993C1D", borderRadius: "8px", padding: "10px 14px", color: "#993C1D", fontSize: "13px", display: "flex", gap: "8px", alignItems: "flex-start" }}>
+              <div style={{ marginTop: "14px", background: "var(--color-negative-light)", border: "0.5px solid var(--color-negative)", borderRadius: "8px", padding: "10px 14px", color: "var(--color-negative-text)", fontSize: "13px", display: "flex", gap: "8px", alignItems: "flex-start" }}>
                 <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
                 {errorGlobal}
               </div>
@@ -406,20 +406,20 @@ export default function ConciliacionPage() {
 
         {/* Errores de parseo */}
         {resultado && parseErrors && parseErrors.length > 0 && (
-          <div style={{ background: "#fef3e2", border: "0.5px solid #f59e0b", borderRadius: "12px", padding: "16px 20px", marginBottom: "20px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "600", color: "#854F0B", marginBottom: "10px" }}>
+          <div style={{ background: "var(--color-warning-light)", border: "0.5px solid var(--color-warning)", borderRadius: "12px", padding: "16px 20px", marginBottom: "20px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "600", color: "var(--color-warning-text)", marginBottom: "10px" }}>
               <AlertTriangle size={16} />
               {parseErrors.length} línea{parseErrors.length > 1 ? "s" : ""} con errores de formato (omitidas)
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
               {parseErrors.slice(0, 10).map((e, i) => (
-                <div key={i} style={{ fontSize: "12px", color: "#92400e" }}>
+                <div key={i} style={{ fontSize: "12px", color: "var(--color-warning-text)" }}>
                   <strong>Línea {e.linea} · {e.campo}:</strong> {e.mensaje}
-                  {e.contenido && <code style={{ marginLeft: "6px", background: "#fff3cd", padding: "1px 5px", borderRadius: "4px", fontSize: "11px" }}>&quot;{e.contenido}&quot;</code>}
+                  {e.contenido && <code style={{ marginLeft: "6px", background: "var(--color-warning-light)", padding: "1px 5px", borderRadius: "4px", fontSize: "11px" }}>&quot;{e.contenido}&quot;</code>}
                 </div>
               ))}
               {parseErrors.length > 10 && (
-                <div style={{ fontSize: "11px", color: "#92400e" }}>... y {parseErrors.length - 10} errores más</div>
+                <div style={{ fontSize: "11px", color: "var(--color-warning-text)" }}>... y {parseErrors.length - 10} errores más</div>
               )}
             </div>
           </div>
@@ -428,7 +428,7 @@ export default function ConciliacionPage() {
         {/* Resumen */}
         {resultado && resumen && (
           <>
-            <div style={{ marginBottom: "8px", fontSize: "13px", color: "#6b7280" }}>
+            <div style={{ marginBottom: "8px", fontSize: "13px", color: "var(--color-text-secondary)" }}>
               Conciliación: <strong>{modoLabel}</strong> · archivo: <strong>{archivo?.name}</strong>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "14px", marginBottom: "20px" }}>
@@ -436,8 +436,8 @@ export default function ConciliacionPage() {
                 label="Conciliadas"
                 count={resumen.conciliadas.count}
                 total={resumen.conciliadas.total}
-                color="#0F6E56"
-                bg="#e6f4f0"
+                color="var(--color-positive-text)"
+                bg="var(--color-positive-light)"
                 icon={<CheckCircle2 size={20} />}
                 onClick={() => setTab("conciliadas")}
                 active={tab === "conciliadas"}
@@ -446,8 +446,8 @@ export default function ConciliacionPage() {
                 label="Falta cargar en sistema"
                 count={resumen.soloARCA.count}
                 total={resumen.soloARCA.total}
-                color="#b45309"
-                bg="#fef3e2"
+                color="var(--color-warning-text)"
+                bg="var(--color-warning-light)"
                 icon={<AlertTriangle size={20} />}
                 onClick={() => setTab("soloARCA")}
                 active={tab === "soloARCA"}
@@ -456,8 +456,8 @@ export default function ConciliacionPage() {
                 label="Verificar (solo en sistema)"
                 count={resumen.soloSistema.count}
                 total={resumen.soloSistema.total}
-                color="#993C1D"
-                bg="#f9ece7"
+                color="var(--color-negative-text)"
+                bg="var(--color-negative-light)"
                 icon={<XCircle size={20} />}
                 onClick={() => setTab("soloSistema")}
                 active={tab === "soloSistema"}
@@ -465,12 +465,12 @@ export default function ConciliacionPage() {
             </div>
 
             {/* Tabs */}
-            <div style={{ display: "flex", background: "white", borderRadius: "12px 12px 0 0", border: "0.5px solid rgba(0,0,0,0.10)", borderBottom: "none", overflow: "hidden" }}>
+            <div style={{ display: "flex", background: "var(--color-card)", borderRadius: "12px 12px 0 0", border: "0.5px solid var(--color-border)", borderBottom: "none", overflow: "hidden" }}>
               {(["conciliadas", "soloARCA", "soloSistema"] as const).map((key) => {
                 const info = {
-                  conciliadas: { label: `✓ Conciliadas (${resultado.conciliadas.length})`, color: "#0F6E56" },
-                  soloARCA: { label: `! Falta cargar (${resultado.soloARCA.length})`, color: "#b45309" },
-                  soloSistema: { label: `× Verificar (${resultado.soloSistema.length})`, color: "#993C1D" },
+                  conciliadas: { label: `✓ Conciliadas (${resultado.conciliadas.length})`, color: "var(--color-positive-text)" },
+                  soloARCA: { label: `! Falta cargar (${resultado.soloARCA.length})`, color: "var(--color-warning-text)" },
+                  soloSistema: { label: `× Verificar (${resultado.soloSistema.length})`, color: "var(--color-negative-text)" },
                 }[key];
                 return (
                   <button
@@ -480,8 +480,8 @@ export default function ConciliacionPage() {
                       flex: 1, padding: "12px 8px", border: "none", cursor: "pointer",
                       fontSize: "12px", fontWeight: tab === key ? "600" : "400",
                       fontFamily: "inherit",
-                      background: tab === key ? "white" : "#f7f8fa",
-                      color: tab === key ? info.color : "#6b7280",
+                      background: tab === key ? "var(--color-card)" : "var(--c-surface)",
+                      color: tab === key ? info.color : "var(--color-text-secondary)",
                       borderBottom: tab === key ? `2px solid ${info.color}` : "2px solid transparent",
                     }}
                   >
@@ -492,7 +492,7 @@ export default function ConciliacionPage() {
             </div>
 
             {/* Contenido de tab */}
-            <div style={{ background: "white", borderRadius: "0 0 12px 12px", border: "0.5px solid rgba(0,0,0,0.10)", borderTop: "none", overflow: "hidden" }}>
+            <div style={{ background: "var(--color-card)", borderRadius: "0 0 12px 12px", border: "0.5px solid var(--color-border)", borderTop: "none", overflow: "hidden" }}>
               {tab === "conciliadas" && (
                 <TabConciliadas rows={resultado.conciliadas} />
               )}
@@ -548,7 +548,7 @@ function TabConciliadas({ rows }: { rows: any[] }) {
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} style={{ background: Math.abs(r.dif_importe || 0) > 1 ? "#fdf1e3" : "#f7fdf9" }}>
+          <tr key={i} style={{ background: Math.abs(r.dif_importe || 0) > 1 ? "var(--color-warning-light)" : "var(--tint-green)" }}>
             <td style={{ fontSize: "12px" }}>{r.arca.fecha ? formatDate(r.arca.fecha) : "—"}</td>
             <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{r.arca.tipo}</td>
             <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{r.arca.numeroRaw}</td>
@@ -556,14 +556,14 @@ function TabConciliadas({ rows }: { rows: any[] }) {
             <td style={{ fontSize: "12px" }}>{r.sistema?.razon_social || "—"}</td>
             <td style={{ textAlign: "right", fontSize: "12px" }}>{formatCurrency(r.arca.importe)}</td>
             <td>
-              <span style={{ background: "#e6f4f0", color: "#0F6E56", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "600", textTransform: "uppercase" }}>
+              <span style={{ background: "var(--color-positive-light)", color: "var(--color-positive-text)", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "600", textTransform: "uppercase" }}>
                 {r.sistema?.estado || "—"}
               </span>
             </td>
             <td style={{ textAlign: "right", fontWeight: "600", fontSize: "12px" }}>
               {r.sistema ? formatCurrency(r.sistema.importe_total) : "—"}
               {Math.abs(r.dif_importe || 0) > 1 && (
-                <div style={{ color: "#b45309", fontSize: "10px", fontWeight: 600 }}>Difiere {formatCurrency(Math.abs(r.dif_importe))}</div>
+                <div style={{ color: "var(--color-warning-text)", fontSize: "10px", fontWeight: 600 }}>Difiere {formatCurrency(Math.abs(r.dif_importe))}</div>
               )}
             </td>
           </tr>
@@ -591,22 +591,22 @@ function TabSoloARCA({ rows, modo, onCargarAhora }: { rows: any[]; modo: string;
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} style={{ background: "#fffbf0" }}>
+          <tr key={i} style={{ background: "var(--tint-cream)" }}>
             <td style={{ fontSize: "12px" }}>{r.fecha ? formatDate(r.fecha) : "—"}</td>
             <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{r.tipo}</td>
             <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{r.numeroRaw}</td>
             <td style={{ fontFamily: "monospace", fontSize: "11px" }}>{r.cuit}</td>
-            <td style={{ fontSize: "12px" }}>{r.razon_social || <span style={{ color: "#d1d5db" }}>No encontrado</span>}</td>
+            <td style={{ fontSize: "12px" }}>{r.razon_social || <span style={{ color: "var(--c-text-muted)" }}>No encontrado</span>}</td>
             <td style={{ textAlign: "right", fontWeight: "600", fontSize: "12px" }}>{formatCurrency(r.importe)}</td>
             <td>
-              <span style={{ background: "#fef3e2", color: "#b45309", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "600" }}>
+              <span style={{ background: "var(--color-warning-light)", color: "var(--color-warning-text)", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "600" }}>
                 FALTA EN SISTEMA
               </span>
             </td>
             <td>
               <button
                 onClick={() => onCargarAhora(r)}
-                style={{ display: "flex", alignItems: "center", gap: "5px", background: "#185fa5", color: "white", border: "none", borderRadius: "6px", padding: "4px 10px", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}
+                style={{ display: "flex", alignItems: "center", gap: "5px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "6px", padding: "4px 10px", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}
               >
                 <Plus size={11} /> Cargar ahora
               </button>
@@ -636,7 +636,7 @@ function TabSoloSistema({ rows }: { rows: any[] }) {
       </thead>
       <tbody>
         {rows.map((f, i) => (
-          <tr key={i} style={{ background: "#fff8f7" }}>
+          <tr key={i} style={{ background: "var(--tint-red)" }}>
             <td style={{ fontSize: "12px" }}>{f.fecha_emision ? formatDate(f.fecha_emision) : "—"}</td>
             <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{f.tipo_comprobante}</td>
             <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{f.numero}</td>
@@ -644,12 +644,12 @@ function TabSoloSistema({ rows }: { rows: any[] }) {
             <td style={{ fontSize: "12px" }}>{f.razon_social}</td>
             <td style={{ textAlign: "right", fontWeight: "600", fontSize: "12px" }}>{formatCurrency(f.importe_total)}</td>
             <td>
-              <span style={{ background: "#f0f2f5", color: "#6b7280", padding: "2px 7px", borderRadius: "10px", fontSize: "10px", fontWeight: "600", textTransform: "uppercase" }}>
+              <span style={{ background: "var(--c-surface-2)", color: "var(--color-text-secondary)", padding: "2px 7px", borderRadius: "10px", fontSize: "10px", fontWeight: "600", textTransform: "uppercase" }}>
                 {f.estado}
               </span>
             </td>
             <td>
-              <span style={{ background: "#f9ece7", color: "#993C1D", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "600" }}>
+              <span style={{ background: "var(--color-negative-light)", color: "var(--color-negative-text)", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "600" }}>
                 VERIFICAR
               </span>
             </td>
@@ -662,7 +662,7 @@ function TabSoloSistema({ rows }: { rows: any[] }) {
 
 function Empty({ mensaje, icono }: { mensaje: string; icono?: string }) {
   return (
-    <div style={{ textAlign: "center", padding: "32px", color: "#9ca3af", fontSize: "13px" }}>
+    <div style={{ textAlign: "center", padding: "32px", color: "var(--c-text-muted)", fontSize: "13px" }}>
       <div style={{ fontSize: "24px", marginBottom: "8px" }}>{icono || "📋"}</div>
       {mensaje}
     </div>
@@ -682,10 +682,10 @@ function SummaryCard({
     <button
       onClick={onClick}
       style={{
-        background: "white",
+        background: "var(--color-card)",
         borderRadius: "12px",
         padding: "16px 20px",
-        border: active ? `1.5px solid ${color}` : "0.5px solid rgba(0,0,0,0.10)",
+        border: active ? `1.5px solid ${color}` : "0.5px solid var(--color-border)",
         textAlign: "left",
         cursor: "pointer",
         width: "100%",
@@ -697,10 +697,10 @@ function SummaryCard({
         <div style={{ background: bg, color, borderRadius: "8px", width: "34px", height: "34px", display: "flex", alignItems: "center", justifyContent: "center" }}>
           {icon}
         </div>
-        <div style={{ fontSize: "12px", fontWeight: "500", color: "#6b7280" }}>{label}</div>
+        <div style={{ fontSize: "12px", fontWeight: "500", color: "var(--color-text-secondary)" }}>{label}</div>
       </div>
       <div style={{ fontSize: "28px", fontWeight: "700", color, lineHeight: 1.1 }}>{count}</div>
-      <div style={{ fontSize: "12px", color: "#6b7280", marginTop: "4px" }}>
+      <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginTop: "4px" }}>
         {formatCurrency(total)}
       </div>
     </button>
@@ -709,7 +709,7 @@ function SummaryCard({
 
 // ─── Estilos inline reutilizables ────────────────────────────────────────────
 
-const labelStyle: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "#374151", marginBottom: "5px" };
-const iconBtnStyle: React.CSSProperties = { background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.12)", borderRadius: "7px", width: "32px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6b7280" };
-const primaryBtnStyle: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
-const cancelBtnStyle: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
+const labelStyle: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "var(--c-text-2)", marginBottom: "5px" };
+const iconBtnStyle: React.CSSProperties = { background: "var(--c-surface)", border: "0.5px solid var(--color-border-strong)", borderRadius: "7px", width: "32px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--color-text-secondary)" };
+const primaryBtnStyle: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
+const cancelBtnStyle: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };

@@ -149,15 +149,15 @@ export default function ProveedoresPage() {
     <AppLayout>
       {/* Header */}
       <div style={{
-        background: 'white', borderBottom: '0.5px solid rgba(0,0,0,0.10)',
+        background: 'var(--color-card)', borderBottom: '0.5px solid var(--color-border)',
         padding: '0 28px', height: '56px',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0,
       }}>
-        <div style={{ fontSize: '16px', fontWeight: '600', color: '#1a1a2e' }}>Proveedores</div>
+        <div style={{ fontSize: '16px', fontWeight: '600', color: 'var(--color-text)' }}>Proveedores</div>
         {isAdmin && (
           <button onClick={openCreate} style={{
             display: 'flex', alignItems: 'center', gap: '7px',
-            background: '#185fa5', color: 'white', border: 'none',
+            background: 'var(--color-primary)', color: 'white', border: 'none',
             borderRadius: '8px', padding: '8px 16px', fontSize: '13px',
             fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit',
           }}>
@@ -170,7 +170,7 @@ export default function ProveedoresPage() {
         {/* Búsqueda + filtros */}
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap' }}>
           <div style={{ position: 'relative', maxWidth: '400px', flex: 1 }}>
-            <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} />
+            <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--c-text-muted)' }} />
             <input
               type="text" placeholder="Buscar por razón social, CUIT, código..."
               value={search} onChange={(e) => setSearch(e.target.value)}
@@ -181,9 +181,9 @@ export default function ProveedoresPage() {
             onClick={() => setSinCuenta(v => !v)}
             style={{
               padding: '7px 14px', borderRadius: '7px', fontSize: '13px', fontWeight: 600, cursor: 'pointer',
-              background: sinCuenta ? '#fef3c7' : 'white',
-              color: sinCuenta ? '#92400e' : '#374151',
-              border: sinCuenta ? '1.5px solid #f59e0b' : '0.5px solid #d1d5db',
+              background: sinCuenta ? 'var(--color-warning-light)' : 'var(--color-card)',
+              color: sinCuenta ? 'var(--color-warning-text)' : 'var(--c-text-2)',
+              border: sinCuenta ? '1.5px solid var(--color-warning)' : '0.5px solid var(--c-line-2)',
             }}
           >
             {sinCuenta ? '⚠️ Sin cuenta contable' : 'Sin cuenta contable'}
@@ -193,11 +193,11 @@ export default function ProveedoresPage() {
 
         {/* Tabla */}
         <div style={{
-          background: 'white', borderRadius: '12px',
-          border: '0.5px solid rgba(0,0,0,0.10)', overflow: 'hidden',
+          background: 'var(--color-card)', borderRadius: '12px',
+          border: '0.5px solid var(--color-border)', overflow: 'hidden',
         }}>
           {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: '#6b7280' }}>Cargando...</div>
+            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Cargando...</div>
           ) : (
             <table className="data-table">
               <thead>
@@ -213,32 +213,32 @@ export default function ProveedoresPage() {
               </thead>
               <tbody>
                 {proveedores.length === 0 ? (
-                  <tr><td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#9ca3af' }}>
+                  <tr><td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>
                     No hay proveedores{search ? ' para esa búsqueda' : ''}.{isAdmin && ' Agregá el primero →'}
                   </td></tr>
                 ) : proveedores.map((p) => {
                   const estado = getEstado(p.facturas_pendientes, p.total_facturas);
                   return (
                     <tr key={p.id}>
-                      <td style={{ fontFamily: 'monospace', fontSize: '11px', color: '#6b7280', whiteSpace: 'nowrap' }}>
-                        {p.codigo_proveedor || <span style={{ color: '#d1d5db' }}>—</span>}
+                      <td style={{ fontFamily: 'monospace', fontSize: '11px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
+                        {p.codigo_proveedor || <span style={{ color: 'var(--c-text-muted)' }}>—</span>}
                       </td>
                       <td>
                         <button onClick={() => openDetail(p)} style={{
                           background: 'none', border: 'none', cursor: 'pointer',
-                          color: '#185fa5', fontWeight: '600', fontSize: '13px',
+                          color: 'var(--color-primary-text)', fontWeight: '600', fontSize: '13px',
                           fontFamily: 'inherit', padding: 0, textAlign: 'left',
                         }}>
                           {p.razon_social}
                         </button>
-                        {p.email && <div style={{ fontSize: '11px', color: '#9ca3af' }}>{p.email}</div>}
+                        {p.email && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{p.email}</div>}
                       </td>
                       <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{p.cuit}</td>
                       <td style={{ fontSize: '12px', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {p.servicio || p.categoria || <span style={{ color: '#d1d5db' }}>—</span>}
+                        {p.servicio || p.categoria || <span style={{ color: 'var(--c-text-muted)' }}>—</span>}
                       </td>
-                      <td style={{ fontFamily: 'monospace', fontSize: '11px', color: '#6b7280', maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {p.cbu || <span style={{ color: '#d1d5db' }}>—</span>}
+                      <td style={{ fontFamily: 'monospace', fontSize: '11px', color: 'var(--color-text-secondary)', maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {p.cbu || <span style={{ color: 'var(--c-text-muted)' }}>—</span>}
                       </td>
                       <td>
                         <span className={`badge badge-${estado.color}`}>{estado.label}</span>
@@ -250,7 +250,7 @@ export default function ProveedoresPage() {
                               title="Abrir carpeta Drive 2026" onClick={e => e.stopPropagation()}
                               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 width: '26px', height: '26px', borderRadius: '6px',
-                                border: '0.5px solid #e5e7eb', textDecoration: 'none', color: '#185fa5' }}>
+                                border: '0.5px solid var(--c-line)', textDecoration: 'none', color: 'var(--color-primary-text)' }}>
                               <ExternalLink size={12} />
                             </a>
                           )}
@@ -260,7 +260,7 @@ export default function ProveedoresPage() {
                           {isAdmin && (
                             <>
                               <button onClick={() => openEdit(p)} style={iconBtn}><Edit2 size={14} /></button>
-                              <button onClick={() => handleDelete(p.id)} style={{ ...iconBtn, color: '#993C1D' }}>
+                              <button onClick={() => handleDelete(p.id)} style={{ ...iconBtn, color: 'var(--color-negative-text)' }}>
                                 <Trash2 size={14} />
                               </button>
                             </>
@@ -285,7 +285,7 @@ export default function ProveedoresPage() {
             </FormField>
             <FormField label="CUIT *">
               <input value={form.cuit} onChange={(e) => setForm(f => ({ ...f, cuit: e.target.value }))} placeholder="20-12345678-9" />
-              <button type="button" onClick={consultarArca} disabled={!form.cuit} style={{ marginTop: '6px', background: '#e8f0fa', color: '#185fa5', border: 'none', borderRadius: '6px', padding: '5px 10px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Consultar ARCA</button>
+              <button type="button" onClick={consultarArca} disabled={!form.cuit} style={{ marginTop: '6px', background: 'var(--color-primary-light)', color: 'var(--color-primary-text)', border: 'none', borderRadius: '6px', padding: '5px 10px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Consultar ARCA</button>
             </FormField>
             <FormField label="Categoría">
               <select value={form.categoria} onChange={(e) => setForm(f => ({ ...f, categoria: e.target.value }))}>
@@ -313,8 +313,8 @@ export default function ProveedoresPage() {
               </select>
             </FormField>
             {arca && (
-              <div style={{ gridColumn: 'span 2', background: '#fef3e2', color: '#854F0B', borderRadius: '8px', padding: '10px 12px', fontSize: '12px' }}>
-                {arca.texto} {arca.url && <a href={arca.url} target="_blank" rel="noreferrer" style={{ color: '#185fa5', fontWeight: 600 }}>Abrir constancia de ARCA</a>}
+              <div style={{ gridColumn: 'span 2', background: 'var(--color-warning-light)', color: 'var(--color-warning-text)', borderRadius: '8px', padding: '10px 12px', fontSize: '12px' }}>
+                {arca.texto} {arca.url && <a href={arca.url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary-text)', fontWeight: 600 }}>Abrir constancia de ARCA</a>}
               </div>
             )}
             <FormField label="Banco"><input value={form.banco} onChange={(e) => setForm(f => ({ ...f, banco: e.target.value }))} /></FormField>
@@ -347,7 +347,7 @@ export default function ProveedoresPage() {
               </FormField>
             </>)}
           </div>
-          {error && <div style={{ color: '#993C1D', fontSize: '13px', marginTop: '12px' }}>{error}</div>}
+          {error && <div style={{ color: 'var(--color-negative-text)', fontSize: '13px', marginTop: '12px' }}>{error}</div>}
           <div style={{ display: 'flex', gap: '10px', marginTop: '20px', justifyContent: 'flex-end' }}>
             <button onClick={() => setShowForm(false)} style={cancelBtn}>Cancelar</button>
             <button onClick={handleSave} disabled={saving} style={primaryBtn}>
@@ -368,27 +368,27 @@ export default function ProveedoresPage() {
           }} />
           <div style={{
             position: 'relative', width: '560px', height: '100vh',
-            background: 'white', boxShadow: '-4px 0 24px rgba(0,0,0,0.1)',
+            background: 'var(--color-card)', boxShadow: '-4px 0 24px rgba(0,0,0,0.1)',
             display: 'flex', flexDirection: 'column',
           }}>
             <div style={{
-              padding: '20px 24px', borderBottom: '0.5px solid rgba(0,0,0,0.10)',
+              padding: '20px 24px', borderBottom: '0.5px solid var(--color-border)',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
             }}>
               <div>
-                <div style={{ fontSize: '16px', fontWeight: '700', color: '#1a1a2e' }}>
+                <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-text)' }}>
                   {selectedProveedor.razon_social}
                 </div>
-                <div style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--c-text-muted)', marginTop: '2px' }}>
                   {selectedProveedor.cuit} · {selectedProveedor.condicion_iva}
                 </div>
               </div>
               <button onClick={() => setSelectedProveedor(null)} style={iconBtn}><X size={18} /></button>
             </div>
             <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
-              <div style={{ display: 'flex', borderBottom: '0.5px solid #e5e7eb', marginBottom: '18px' }}>
+              <div style={{ display: 'flex', borderBottom: '0.5px solid var(--c-line)', marginBottom: '18px' }}>
                 {([['datos', 'Datos'], ['legajo', 'Legajo']] as const).map(([k, l]) => (
-                  <button key={k} onClick={() => setSolapa(k)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px', padding: '8px 18px', fontWeight: solapa === k ? 700 : 500, color: solapa === k ? '#111827' : '#6b7280', borderBottom: solapa === k ? '2px solid #111827' : '2px solid transparent' }}>{l}</button>
+                  <button key={k} onClick={() => setSolapa(k)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px', padding: '8px 18px', fontWeight: solapa === k ? 700 : 500, color: solapa === k ? 'var(--color-text)' : 'var(--color-text-secondary)', borderBottom: solapa === k ? '2px solid var(--color-text)' : '2px solid transparent' }}>{l}</button>
                 ))}
               </div>
               {solapa === 'legajo' && <LegajoProveedor proveedorId={Number(selectedProveedor.id)} admin={isAdmin} />}
@@ -429,9 +429,9 @@ export default function ProveedoresPage() {
                 )}
                 {(selectedProveedor.drive_carpeta_anio || selectedProveedor.drive_carpeta) && (
                   <div>
-                    <div style={{ fontSize: '11px', color: '#9ca3af', fontWeight: '500', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Carpeta Drive 2026</div>
+                    <div style={{ fontSize: '11px', color: 'var(--c-text-muted)', fontWeight: '500', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Carpeta Drive 2026</div>
                     <a href={selectedProveedor.drive_carpeta_anio || selectedProveedor.drive_carpeta} target="_blank" rel="noopener noreferrer"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: '#185fa5', textDecoration: 'none' }}>
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: 'var(--color-primary-text)', textDecoration: 'none' }}>
                       <ExternalLink size={12} /> Abrir en Drive
                     </a>
                   </div>
@@ -439,11 +439,11 @@ export default function ProveedoresPage() {
               </div>
 
               {/* Facturas asociadas — tabla resumen */}
-              <div style={{ fontSize: '13px', fontWeight: '600', color: '#374151', marginBottom: '10px' }}>
+              <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--c-text-2)', marginBottom: '10px' }}>
                 Facturas asociadas ({detailFacturas.length})
               </div>
               {detailFacturas.length === 0 ? (
-                <div style={{ color: '#9ca3af', fontSize: '13px', marginBottom: '24px' }}>Sin facturas registradas</div>
+                <div style={{ color: 'var(--c-text-muted)', fontSize: '13px', marginBottom: '24px' }}>Sin facturas registradas</div>
               ) : (
                 <table className="data-table" style={{ marginBottom: '24px' }}>
                   <thead>
@@ -487,12 +487,12 @@ export default function ProveedoresPage() {
 
               {/* Documentos adjuntos */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                <Paperclip size={15} color="#185fa5" />
-                <span style={{ fontSize: '13px', fontWeight: '600', color: '#374151' }}>
+                <Paperclip size={15} color="var(--color-primary-text)" />
+                <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--c-text-2)' }}>
                   Documentos adjuntos
                 </span>
                 {detailFacturas.filter((f: any) => f.pdf_path).length > 0 && (
-                  <span style={{ background: '#e8f0fa', color: '#185fa5', padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600' }}>
+                  <span style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary-text)', padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600' }}>
                     {detailFacturas.filter((f: any) => f.pdf_path).length} PDF{detailFacturas.filter((f: any) => f.pdf_path).length > 1 ? 's' : ''}
                   </span>
                 )}
@@ -522,11 +522,11 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
     <div style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)' }} />
       <div style={{
-        position: 'relative', background: 'white', borderRadius: '12px',
+        position: 'relative', background: 'var(--color-card)', borderRadius: '12px',
         padding: '28px', width: '560px', maxHeight: '90vh', overflowY: 'auto',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <div style={{ fontSize: '16px', fontWeight: '700', color: '#1a1a2e' }}>{title}</div>
+          <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-text)' }}>{title}</div>
           <button onClick={onClose} style={iconBtn}><X size={18} /></button>
         </div>
         {children}
@@ -538,7 +538,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 function FormField({ label, children, colSpan }: { label: string; children: React.ReactNode; colSpan?: boolean }) {
   return (
     <div style={{ gridColumn: colSpan ? 'span 2' : undefined }}>
-      <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '5px' }}>
+      <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', color: 'var(--c-text-2)', marginBottom: '5px' }}>
         {label}
       </label>
       {children}
@@ -549,28 +549,28 @@ function FormField({ label, children, colSpan }: { label: string; children: Reac
 function InfoItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '2px' }}>{label}</div>
-      <div style={{ fontSize: '13px', fontWeight: '500', color: '#374151' }}>{value}</div>
+      <div style={{ fontSize: '11px', color: 'var(--c-text-muted)', marginBottom: '2px' }}>{label}</div>
+      <div style={{ fontSize: '13px', fontWeight: '500', color: 'var(--c-text-2)' }}>{value}</div>
     </div>
   );
 }
 
 const iconBtn: React.CSSProperties = {
-  background: '#f7f8fa', border: '0.5px solid rgba(0,0,0,0.10)',
+  background: 'var(--c-surface)', border: '0.5px solid var(--color-border)',
   borderRadius: '7px', width: '30px', height: '30px',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
-  cursor: 'pointer', color: '#6b7280',
+  cursor: 'pointer', color: 'var(--color-text-secondary)',
 };
 
 const primaryBtn: React.CSSProperties = {
-  background: '#185fa5', color: 'white', border: 'none',
+  background: 'var(--color-primary)', color: 'white', border: 'none',
   borderRadius: '8px', padding: '9px 20px', fontSize: '14px',
   fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit',
 };
 
 const cancelBtn: React.CSSProperties = {
-  background: 'white', color: '#374151',
-  border: '0.5px solid rgba(0,0,0,0.15)',
+  background: 'var(--color-card)', color: 'var(--c-text-2)',
+  border: '0.5px solid var(--color-border-strong)',
   borderRadius: '8px', padding: '9px 20px', fontSize: '14px',
   fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit',
 };

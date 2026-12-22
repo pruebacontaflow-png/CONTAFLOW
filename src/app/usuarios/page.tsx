@@ -7,8 +7,8 @@ import { Plus, X, Check, KeyRound, UserX, UserCheck, ShieldCheck, Eye, EyeOff, L
 import { formatDate } from "@/lib/utils";
 
 const ROL_INFO: Record<string, { label: string; bg: string; color: string }> = {
-  admin:    { label: "Admin",    bg: "#fef3e2", color: "#854F0B" },
-  contador: { label: "Contador", bg: "#e8f0fa", color: "#185fa5" },
+  admin:    { label: "Admin",    bg: "var(--color-warning-light)", color: "var(--color-warning-text)" },
+  contador: { label: "Contador", bg: "var(--color-primary-light)", color: "var(--color-primary-text)" },
 };
 
 export default function UsuariosPage() {
@@ -116,7 +116,7 @@ export default function UsuariosPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "24px" }}>
         <div>
           <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>Usuarios del sistema</h1>
-          <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>
+          <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "4px" }}>
             <strong>Admin</strong>: acceso completo (incluye armar y aprobar lotes). <strong>Contador</strong>: solo lectura en lotes, salvo los permisos que se le asignen.
             Los permisos de lotes se configuran por usuario.
           </p>
@@ -127,19 +127,19 @@ export default function UsuariosPage() {
       </div>
 
       {success && (
-        <div style={{ background: "#e6f4f0", border: "0.5px solid #0F6E56", borderRadius: "8px", padding: "10px 16px", fontSize: "13px", color: "#0F6E56", marginBottom: "16px", display: "flex", justifyContent: "space-between" }}>
+        <div style={{ background: "var(--color-positive-light)", border: "0.5px solid var(--color-positive)", borderRadius: "8px", padding: "10px 16px", fontSize: "13px", color: "var(--color-positive-text)", marginBottom: "16px", display: "flex", justifyContent: "space-between" }}>
           {success}
-          <button onClick={() => setSuccess("")} style={{ background: "none", border: "none", cursor: "pointer", color: "#0F6E56" }}><X size={14} /></button>
+          <button onClick={() => setSuccess("")} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-positive-text)" }}><X size={14} /></button>
         </div>
       )}
 
-      <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+      <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
         {loading ? (
-          <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+          <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
         ) : usuarios.length === 0 ? (
           <div style={{ padding: "48px", textAlign: "center" }}>
-            <Users size={40} color="#e5e7eb" style={{ margin: "0 auto 12px" }} />
-            <div style={{ fontSize: "14px", color: "#9ca3af" }}>No hay usuarios registrados</div>
+            <Users size={40} color="var(--c-line-2)" style={{ margin: "0 auto 12px" }} />
+            <div style={{ fontSize: "14px", color: "var(--c-text-muted)" }}>No hay usuarios registrados</div>
           </div>
         ) : (
           <table className="data-table">
@@ -165,7 +165,7 @@ export default function UsuariosPage() {
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <ShieldCheck size={15} color={ri.color} />
                         <span style={{ fontFamily: "monospace", fontWeight: "700", fontSize: "13px" }}>{u.username}</span>
-                        {esMiCuenta && <span style={{ fontSize: "10px", color: "#9ca3af" }}>(tu cuenta)</span>}
+                        {esMiCuenta && <span style={{ fontSize: "10px", color: "var(--c-text-muted)" }}>(tu cuenta)</span>}
                       </div>
                     </td>
                     <td>
@@ -175,13 +175,13 @@ export default function UsuariosPage() {
                     </td>
                     <td>
                       {u.rol === "admin" ? (
-                        <span style={{ fontSize: "11px", color: "#854F0B", fontWeight: "600" }}>Todos (admin)</span>
+                        <span style={{ fontSize: "11px", color: "var(--color-warning-text)", fontWeight: "600" }}>Todos (admin)</span>
                       ) : (
                         <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
                           {uPermisos.length === 0
-                            ? <span style={{ fontSize: "11px", color: "#6b7280" }}>Solo lectura</span>
+                            ? <span style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>Solo lectura</span>
                             : uPermisos.map(p => (
-                              <span key={p} style={{ background: "#e8f0fa", color: "#185fa5", padding: "1px 7px", borderRadius: "8px", fontSize: "10px", fontWeight: "600" }}>
+                              <span key={p} style={{ background: "var(--color-primary-light)", color: "var(--color-primary-text)", padding: "1px 7px", borderRadius: "8px", fontSize: "10px", fontWeight: "600" }}>
                                 {p === "armar_lotes" ? "Armar" : p === "aprobar_lotes" ? "Aprobar" : p === "editar_anular_op" ? "Editar/anular OP" : p}
                               </span>
                             ))
@@ -191,14 +191,14 @@ export default function UsuariosPage() {
                     </td>
                     <td>
                       <span style={{
-                        background: u.activo ? "#e6f4f0" : "#f0f2f5",
-                        color: u.activo ? "#0F6E56" : "#6b7280",
+                        background: u.activo ? "var(--color-positive-light)" : "var(--c-surface-2)",
+                        color: u.activo ? "var(--color-positive-text)" : "var(--color-text-secondary)",
                         padding: "2px 10px", borderRadius: "10px", fontSize: "11px", fontWeight: "700",
                       }}>
                         {u.activo ? "Activo" : "Inactivo"}
                       </span>
                     </td>
-                    <td style={{ fontSize: "12px", color: "#6b7280" }}>{formatDate(u.created_at?.split("T")[0] || u.created_at)}</td>
+                    <td style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>{formatDate(u.created_at?.split("T")[0] || u.created_at)}</td>
                     <td>
                       <div style={{ display: "flex", gap: "6px" }}>
                         <button
@@ -210,7 +210,7 @@ export default function UsuariosPage() {
                         {u.rol !== "admin" && (
                           <button
                             onClick={() => { setPermisosModal(u); setPermisosEdit(uPermisos); }}
-                            style={{ ...secBtnSt, color: "#185fa5" }}
+                            style={{ ...secBtnSt, color: "var(--color-primary-text)" }}
                           >
                             <Shield size={12} /> Permisos
                           </button>
@@ -218,7 +218,7 @@ export default function UsuariosPage() {
                         {!esMiCuenta && (
                           <button
                             onClick={() => handleToggle(u)}
-                            style={{ ...secBtnSt, color: u.activo ? "#993C1D" : "#0F6E56" }}
+                            style={{ ...secBtnSt, color: u.activo ? "var(--color-negative-text)" : "var(--color-positive-text)" }}
                           >
                             {u.activo ? <><UserX size={12} /> Desactivar</> : <><UserCheck size={12} /> Activar</>}
                           </button>
@@ -237,7 +237,7 @@ export default function UsuariosPage() {
       {showForm && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setShowForm(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "28px", width: "420px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "14px", padding: "28px", width: "420px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
               <div style={{ fontSize: "16px", fontWeight: "700" }}>Nuevo usuario</div>
               <button onClick={() => setShowForm(false)} style={iconBtnSt}><X size={18} /></button>
@@ -266,7 +266,7 @@ export default function UsuariosPage() {
                     style={{ paddingRight: "40px" }}
                   />
                   <button type="button" onClick={() => setShowPwd(v => !v)}
-                    style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#9ca3af" }}>
+                    style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--c-text-muted)" }}>
                     {showPwd ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
@@ -274,7 +274,7 @@ export default function UsuariosPage() {
             </div>
 
             {error && (
-              <div style={{ background: "#f9ece7", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", color: "#993C1D", marginTop: "12px" }}>{error}</div>
+              <div style={{ background: "var(--color-negative-light)", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", color: "var(--color-negative-text)", marginTop: "12px" }}>{error}</div>
             )}
 
             <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end", marginTop: "20px" }}>
@@ -291,9 +291,9 @@ export default function UsuariosPage() {
       {permisosModal && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setPermisosModal(null)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "28px", width: "380px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "14px", padding: "28px", width: "380px" }}>
             <div style={{ fontSize: "16px", fontWeight: "700", marginBottom: "4px" }}>Permisos</div>
-            <div style={{ fontSize: "13px", color: "#6b7280", marginBottom: "20px" }}>
+            <div style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginBottom: "20px" }}>
               Usuario: <strong>{permisosModal.username}</strong>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -311,12 +311,12 @@ export default function UsuariosPage() {
                   />
                   <div>
                     <div style={{ fontSize: "13px", fontWeight: "600" }}>{label}</div>
-                    <div style={{ fontSize: "11px", color: "#6b7280" }}>{desc}</div>
+                    <div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>{desc}</div>
                   </div>
                 </label>
               ))}
             </div>
-            <div style={{ background: "#fef3e2", borderRadius: "8px", padding: "8px 12px", fontSize: "11px", color: "#854F0B", marginTop: "16px" }}>
+            <div style={{ background: "var(--color-warning-light)", borderRadius: "8px", padding: "8px 12px", fontSize: "11px", color: "var(--color-warning-text)", marginTop: "16px" }}>
               El rol <strong>Admin</strong> tiene todos los permisos automáticamente. El rol <strong>Contador</strong> es solo lectura en lotes hasta que se le asignen permisos. Los cambios se aplican al volver a iniciar sesión.
             </div>
             <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end", marginTop: "20px" }}>
@@ -333,9 +333,9 @@ export default function UsuariosPage() {
       {resetModal && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setResetModal(null)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "28px", width: "380px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "14px", padding: "28px", width: "380px" }}>
             <div style={{ fontSize: "16px", fontWeight: "700", marginBottom: "4px" }}>Cambiar contraseña</div>
-            <div style={{ fontSize: "13px", color: "#6b7280", marginBottom: "16px" }}>
+            <div style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginBottom: "16px" }}>
               Usuario: <strong>{resetModal.username}</strong>
             </div>
             <label style={labelSt}>Nueva contraseña *</label>
@@ -349,7 +349,7 @@ export default function UsuariosPage() {
                 autoFocus
               />
               <button type="button" onClick={() => setShowResetPwd(v => !v)}
-                style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#9ca3af" }}>
+                style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--c-text-muted)" }}>
                 {showResetPwd ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
@@ -366,8 +366,8 @@ export default function UsuariosPage() {
   );
 }
 
-const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "#374151", marginBottom: "5px" };
-const iconBtnSt: React.CSSProperties = { background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.12)", borderRadius: "6px", width: "26px", height: "26px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6b7280" };
-const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
-const cancelBtnSt: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
-const secBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "5px", background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.12)", borderRadius: "6px", padding: "5px 10px", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", color: "#374151" };
+const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "var(--c-text-2)", marginBottom: "5px" };
+const iconBtnSt: React.CSSProperties = { background: "var(--c-surface)", border: "0.5px solid var(--color-border-strong)", borderRadius: "6px", width: "26px", height: "26px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--color-text-secondary)" };
+const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
+const cancelBtnSt: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
+const secBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "5px", background: "var(--c-surface)", border: "0.5px solid var(--color-border-strong)", borderRadius: "6px", padding: "5px 10px", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", color: "var(--c-text-2)" };

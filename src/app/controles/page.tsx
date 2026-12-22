@@ -51,9 +51,9 @@ export default function ControlesPage() {
         {/* Header */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: "22px", fontWeight: 700, color: "#111827" }}>Controles de cuadre</h1>
+            <h1 style={{ margin: 0, fontSize: "22px", fontWeight: 700, color: "var(--color-text)" }}>Controles de cuadre</h1>
             {generado && (
-              <div style={{ fontSize: "11px", color: "#6b7280", marginTop: 4 }}>
+              <div style={{ fontSize: "11px", color: "var(--color-text-secondary)", marginTop: 4 }}>
                 Calculado el {fmtFecha(generado)}
               </div>
             )}
@@ -61,7 +61,7 @@ export default function ControlesPage() {
           <button
             onClick={cargar}
             disabled={loading}
-            style={{ display: "flex", alignItems: "center", gap: 6, background: "#185fa5", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", cursor: loading ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", opacity: loading ? 0.6 : 1 }}
+            style={{ display: "flex", alignItems: "center", gap: 6, background: "var(--color-primary)", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", cursor: loading ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", opacity: loading ? 0.6 : 1 }}
           >
             <RefreshCw size={14} style={{ animation: loading ? "spin 1s linear infinite" : "none" }} />
             Recalcular
@@ -72,9 +72,9 @@ export default function ControlesPage() {
         {controles.length > 0 && (
           <div style={{ display: "flex", gap: 12, marginBottom: 24 }}>
             {[
-              { n: verdes, label: "verde", bg: "#f0fdf4", color: "#0F6E56", border: "#bbf7d0" },
-              { n: rojos, label: "rojo", bg: "#fef2f2", color: "#993C1D", border: "#fecaca" },
-              { n: grises, label: "sin datos", bg: "#f9fafb", color: "#6b7280", border: "#e5e7eb" },
+              { n: verdes, label: "verde", bg: "var(--tint-green)", color: "var(--color-positive-text)", border: "var(--c-positive-border)" },
+              { n: rojos, label: "rojo", bg: "var(--tint-red)", color: "var(--color-negative-text)", border: "var(--c-negative-border)" },
+              { n: grises, label: "sin datos", bg: "var(--c-surface)", color: "var(--color-text-secondary)", border: "var(--c-line)" },
             ].map(({ n, label, bg, color, border }) => (
               <div key={label} style={{ flex: 1, background: bg, border: `1px solid ${border}`, borderRadius: 10, padding: "12px 16px", textAlign: "center" }}>
                 <div style={{ fontSize: 24, fontWeight: 700, color }}>{n}</div>
@@ -86,7 +86,7 @@ export default function ControlesPage() {
 
         {/* Lista de controles */}
         {loading && controles.length === 0 ? (
-          <div style={{ textAlign: "center", color: "#6b7280", padding: "48px 0" }}>Calculando...</div>
+          <div style={{ textAlign: "center", color: "var(--color-text-secondary)", padding: "48px 0" }}>Calculando...</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {controles.map(c => (
@@ -96,22 +96,22 @@ export default function ControlesPage() {
                   display: "flex",
                   alignItems: "flex-start",
                   gap: 12,
-                  background: c.estado === "verde" ? "#f0fdf4" : c.estado === "rojo" ? "#fef2f2" : "#f9fafb",
-                  border: `1px solid ${c.estado === "verde" ? "#bbf7d0" : c.estado === "rojo" ? "#fecaca" : "#e5e7eb"}`,
+                  background: c.estado === "verde" ? "var(--tint-green)" : c.estado === "rojo" ? "var(--tint-red)" : "var(--c-surface)",
+                  border: `1px solid ${c.estado === "verde" ? "var(--c-positive-border)" : c.estado === "rojo" ? "var(--c-negative-border)" : "var(--c-line)"}`,
                   borderRadius: 10,
                   padding: "14px 16px",
                 }}
               >
                 <div style={{ marginTop: 2, flexShrink: 0 }}>
-                  {c.estado === "verde" && <CheckCircle2 size={18} color="#0F6E56" />}
-                  {c.estado === "rojo" && <XCircle size={18} color="#993C1D" />}
-                  {c.estado === "gris" && <Circle size={18} color="#9ca3af" />}
+                  {c.estado === "verde" && <CheckCircle2 size={18} color="var(--color-positive-text)" />}
+                  {c.estado === "rojo" && <XCircle size={18} color="var(--color-negative-text)" />}
+                  {c.estado === "gris" && <Circle size={18} color="var(--c-text-muted)" />}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: c.estado === "verde" ? "#065f46" : c.estado === "rojo" ? "#7f1d1d" : "#374151" }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: c.estado === "verde" ? "var(--color-positive-text)" : c.estado === "rojo" ? "var(--color-negative-text)" : "var(--c-text-2)" }}>
                     {c.titulo}
                   </div>
-                  <div style={{ fontSize: 12, color: c.estado === "verde" ? "#047857" : c.estado === "rojo" ? "#b91c1c" : "#6b7280", marginTop: 3 }}>
+                  <div style={{ fontSize: 12, color: c.estado === "verde" ? "var(--color-positive-text)" : c.estado === "rojo" ? "var(--color-negative-text)" : "var(--color-text-secondary)", marginTop: 3 }}>
                     {c.detalle}
                   </div>
                 </div>
@@ -121,7 +121,7 @@ export default function ControlesPage() {
         )}
 
         {!loading && controles.length === 0 && (
-          <div style={{ textAlign: "center", color: "#6b7280", padding: "48px 0" }}>Sin controles cargados</div>
+          <div style={{ textAlign: "center", color: "var(--color-text-secondary)", padding: "48px 0" }}>Sin controles cargados</div>
         )}
 
         <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>

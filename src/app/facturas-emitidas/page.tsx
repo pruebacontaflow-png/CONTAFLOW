@@ -82,7 +82,7 @@ export default function FacturasEmitidasPage() {
 
   return (
     <AppLayout>
-      <div style={{ background: 'white', borderBottom: '0.5px solid rgba(0,0,0,0.10)', padding: '0 28px', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+      <div style={{ background: 'var(--color-card)', borderBottom: '0.5px solid var(--color-border)', padding: '0 28px', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
         <div style={{ fontSize: '16px', fontWeight: '600' }}>Facturas Emitidas</div>
         {isAdmin && (
           <button onClick={() => { setForm({...emptyForm}); setEditId(null); setError(''); setShowForm(true); }} style={primaryBtn}>
@@ -94,7 +94,7 @@ export default function FacturasEmitidasPage() {
       <div style={{ padding: '24px 28px', flex: 1 }}>
         <div style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
           <div style={{ position: 'relative', flex: 1, maxWidth: '320px' }}>
-            <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} />
+            <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--c-text-muted)' }} />
             <input type="text" placeholder="Buscar factura..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: '36px', fontSize: '13px' }} />
           </div>
           <select value={estadoFilter} onChange={(e) => setEstadoFilter(e.target.value)} style={{ width: '180px', fontSize: '13px' }}>
@@ -102,7 +102,7 @@ export default function FacturasEmitidasPage() {
             {ESTADOS.map(e => <option key={e} value={e}>{ESTADO_LABEL[e]}</option>)}
           </select>
           {vence7d && (
-            <button onClick={() => setVence7d(false)} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', border: '0.5px solid #f8b4a0', background: '#f9ece7', color: '#993C1D', cursor: 'pointer' }}>
+            <button onClick={() => setVence7d(false)} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', border: '0.5px solid var(--c-negative-border)', background: 'var(--color-negative-light)', color: 'var(--color-negative-text)', cursor: 'pointer' }}>
               Vencen en 7 días ✕
             </button>
           )}
@@ -115,18 +115,18 @@ export default function FacturasEmitidasPage() {
             { label: 'Total general', val: totales.total, bold: true },
             { label: 'Facturas', val: facturas.length, isCnt: true },
           ].map(t => (
-            <div key={t.label} style={{ background: 'white', borderRadius: '8px', padding: '12px 16px', border: '0.5px solid rgba(0,0,0,0.10)', minWidth: '140px' }}>
-              <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '4px' }}>{t.label}</div>
-              <div style={{ fontSize: '16px', fontWeight: t.bold ? '700' : '600', color: t.bold ? '#0F6E56' : '#1a1a2e' }}>
+            <div key={t.label} style={{ background: 'var(--color-card)', borderRadius: '8px', padding: '12px 16px', border: '0.5px solid var(--color-border)', minWidth: '140px' }}>
+              <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginBottom: '4px' }}>{t.label}</div>
+              <div style={{ fontSize: '16px', fontWeight: t.bold ? '700' : '600', color: t.bold ? 'var(--color-positive-text)' : 'var(--color-text)' }}>
                 {t.isCnt ? t.val : formatCurrency(t.val as number)}
               </div>
             </div>
           ))}
         </div>
 
-        <div style={{ background: 'white', borderRadius: '12px', border: '0.5px solid rgba(0,0,0,0.10)', overflow: 'hidden' }}>
+        <div style={{ background: 'var(--color-card)', borderRadius: '12px', border: '0.5px solid var(--color-border)', overflow: 'hidden' }}>
           {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: '#6b7280' }}>Cargando...</div>
+            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Cargando...</div>
           ) : (
             <table className="data-table">
               <thead>
@@ -134,19 +134,19 @@ export default function FacturasEmitidasPage() {
               </thead>
               <tbody>
                 {facturas.length === 0 ? (
-                  <tr><td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: '#9ca3af' }}>Sin facturas</td></tr>
+                  <tr><td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>Sin facturas</td></tr>
                 ) : facturas.map((f) => {
                   const dias = getDiasHastaVencimiento(f.fecha_vencimiento);
                   const col = getColorVencimiento(dias);
-                  const colMap = { green: '#0F6E56', yellow: '#854F0B', red: '#993C1D' };
-                  const bgMap = { green: '#e6f4f0', yellow: '#fef3e2', red: '#f9ece7' };
+                  const colMap = { green: 'var(--color-positive-text)', yellow: 'var(--color-warning-text)', red: 'var(--color-negative-text)' };
+                  const bgMap = { green: 'var(--color-positive-light)', yellow: 'var(--color-warning-light)', red: 'var(--color-negative-light)' };
                   return (
                     <tr key={f.id}>
                       <td><span style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: '600' }}>{f.tipo_comprobante}-{f.numero}</span></td>
                       <td>
                         <div style={{ fontWeight: '500' }}>{f.cliente_nombre}</div>
-                        {f.cuit_receptor && <div style={{ fontSize: '10px', color: '#9ca3af', fontFamily: 'monospace' }}>{f.cuit_receptor}</div>}
-                        {f.concepto && <div style={{ fontSize: '11px', color: '#9ca3af' }}>{f.concepto}</div>}
+                        {f.cuit_receptor && <div style={{ fontSize: '10px', color: 'var(--c-text-muted)', fontFamily: 'monospace' }}>{f.cuit_receptor}</div>}
+                        {f.concepto && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{f.concepto}</div>}
                       </td>
                       <td style={{ fontSize: '12px' }}>{formatDate(f.fecha_emision)}</td>
                       <td>
@@ -154,7 +154,7 @@ export default function FacturasEmitidasPage() {
                           <span style={{ background: bgMap[col], color: colMap[col], padding: '2px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600' }}>
                             {formatDate(f.fecha_vencimiento)}
                           </span>
-                        ) : <span style={{ fontSize: '12px', color: '#9ca3af' }}>{formatDate(f.fecha_vencimiento)}</span>}
+                        ) : <span style={{ fontSize: '12px', color: 'var(--c-text-muted)' }}>{formatDate(f.fecha_vencimiento)}</span>}
                       </td>
                       <td style={{ fontSize: '12px' }}>{f.tipo_iva}</td>
                       <td>
@@ -162,11 +162,11 @@ export default function FacturasEmitidasPage() {
                           {ESTADO_LABEL[f.estado] || f.estado}
                         </span>
                         {f.estado !== 'cobrada' && f.estado !== 'anulada' && f.plazo_dias && Math.abs(dias) > Number(f.plazo_dias) && (
-                          <div style={{ fontSize: '10px', color: '#993C1D', fontWeight: '600', marginTop: '2px' }}>⚠ Avisar a legales</div>
+                          <div style={{ fontSize: '10px', color: 'var(--color-negative-text)', fontWeight: '600', marginTop: '2px' }}>⚠ Avisar a legales</div>
                         )}
                       </td>
-                      <td style={{ textAlign: 'right', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? '#854F0B' : undefined }}>{formatCurrency(f.importe_neto)}</td>
-                      <td style={{ textAlign: 'right', fontWeight: '700', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? '#854F0B' : undefined }}>
+                      <td style={{ textAlign: 'right', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>{formatCurrency(f.importe_neto)}</td>
+                      <td style={{ textAlign: 'right', fontWeight: '700', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>
                         {f.tipo_comprobante?.includes('Crédito') ? '− ' : ''}{formatCurrency(f.importe_total)}
                       </td>
                       <td>
@@ -176,14 +176,14 @@ export default function FacturasEmitidasPage() {
                               href={`/api/pdf/${f.pdf_path.replace(/^facturas-pdf\//, '')}`}
                               target="_blank" rel="noopener noreferrer"
                               title="Ver PDF"
-                              style={{ background: '#f7f8fa', border: '0.5px solid rgba(0,0,0,0.10)', borderRadius: '7px', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#185fa5', textDecoration: 'none' }}
+                              style={{ background: 'var(--c-surface)', border: '0.5px solid var(--color-border)', borderRadius: '7px', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-primary-text)', textDecoration: 'none' }}
                             >
                               <FileText size={13} />
                             </a>
                           )}
                           {String(f.pdf_extra_paths || '').split(';').filter(Boolean).map((p: string) => (
                             <a key={p} href={`/api/pdf/${p.replace(/^facturas-pdf\//, '').split('/').map(encodeURIComponent).join('/')}`} target="_blank" rel="noopener noreferrer"
-                              title={`Adjunto: ${p.split('/').pop()}`} style={{ ...iconBtn, color: '#185fa5', textDecoration: 'none' }}>
+                              title={`Adjunto: ${p.split('/').pop()}`} style={{ ...iconBtn, color: 'var(--color-primary-text)', textDecoration: 'none' }}>
                               <Paperclip size={13} />
                             </a>
                           ))}
@@ -191,7 +191,7 @@ export default function FacturasEmitidasPage() {
                             <>
                               <button onClick={() => openEdit(f)} style={iconBtn}><Edit2 size={13} /></button>
                               <VerAsiento tipo="factura_emitida" id={Number(f.id)} compacto />
-                              <button onClick={async () => { if (confirm('¿Eliminar?')) { const r = await fetch(`/api/facturas-emitidas/${f.id}`, {method:'DELETE'}); if (!r.ok) { const e = await r.json().catch(() => ({})); alert(e.error || 'No se pudo eliminar'); } fetchFacturas(); } }} style={{ ...iconBtn, color: '#993C1D' }}><Trash2 size={13} /></button>
+                              <button onClick={async () => { if (confirm('¿Eliminar?')) { const r = await fetch(`/api/facturas-emitidas/${f.id}`, {method:'DELETE'}); if (!r.ok) { const e = await r.json().catch(() => ({})); alert(e.error || 'No se pudo eliminar'); } fetchFacturas(); } }} style={{ ...iconBtn, color: 'var(--color-negative-text)' }}><Trash2 size={13} /></button>
                             </>
                           )}
                         </div>
@@ -208,7 +208,7 @@ export default function FacturasEmitidasPage() {
       {showForm && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div onClick={() => setShowForm(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)' }} />
-          <div style={{ position: 'relative', background: 'white', borderRadius: '12px', padding: '28px', width: '640px', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div style={{ position: 'relative', background: 'var(--color-card)', borderRadius: '12px', padding: '28px', width: '640px', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '16px', fontWeight: '700' }}>{editId ? 'Editar factura emitida' : 'Nueva factura emitida'}</div>
               <button onClick={() => setShowForm(false)} style={iconBtn}><X size={18} /></button>
@@ -251,11 +251,11 @@ export default function FacturasEmitidasPage() {
               </div>
               <div>
                 <label style={labelStyle}>IVA calculado</label>
-                <input type="number" value={form.importe_iva} readOnly style={{ background: '#f7f8fa', color: '#6b7280' }} />
+                <input type="number" value={form.importe_iva} readOnly style={{ background: 'var(--c-surface)', color: 'var(--color-text-secondary)' }} />
               </div>
               <div>
                 <label style={labelStyle}>Total</label>
-                <input type="number" value={form.importe_total} readOnly style={{ background: '#f7f8fa', color: '#0F6E56', fontWeight: '700' }} />
+                <input type="number" value={form.importe_total} readOnly style={{ background: 'var(--c-surface)', color: 'var(--color-positive-text)', fontWeight: '700' }} />
               </div>
               <div style={{ gridColumn: 'span 2' }}>
                 <label style={labelStyle}>Concepto</label>
@@ -268,7 +268,7 @@ export default function FacturasEmitidasPage() {
                 </select>
               </div>
             </div>
-            {error && <div style={{ color: '#993C1D', fontSize: '13px', marginTop: '12px' }}>{error}</div>}
+            {error && <div style={{ color: 'var(--color-negative-text)', fontSize: '13px', marginTop: '12px' }}>{error}</div>}
             <div style={{ display: 'flex', gap: '10px', marginTop: '20px', justifyContent: 'flex-end' }}>
               <button onClick={() => setShowForm(false)} style={cancelBtn}>Cancelar</button>
               <button onClick={handleSave} disabled={saving} style={primaryBtn}>{saving ? 'Guardando...' : 'Guardar factura'}</button>
@@ -280,7 +280,7 @@ export default function FacturasEmitidasPage() {
   );
 }
 
-const labelStyle: React.CSSProperties = { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '5px' };
-const iconBtn: React.CSSProperties = { background: '#f7f8fa', border: '0.5px solid rgba(0,0,0,0.10)', borderRadius: '7px', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#6b7280' };
-const primaryBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '7px', background: '#185fa5', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit' };
-const cancelBtn: React.CSSProperties = { background: 'white', color: '#374151', border: '0.5px solid rgba(0,0,0,0.15)', borderRadius: '8px', padding: '9px 20px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit' };
+const labelStyle: React.CSSProperties = { display: 'block', fontSize: '12px', fontWeight: '500', color: 'var(--c-text-2)', marginBottom: '5px' };
+const iconBtn: React.CSSProperties = { background: 'var(--c-surface)', border: '0.5px solid var(--color-border)', borderRadius: '7px', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-text-secondary)' };
+const primaryBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '7px', background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit' };
+const cancelBtn: React.CSSProperties = { background: 'var(--color-card)', color: 'var(--c-text-2)', border: '0.5px solid var(--color-border-strong)', borderRadius: '8px', padding: '9px 20px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit' };

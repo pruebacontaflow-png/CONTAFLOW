@@ -34,6 +34,7 @@ Levantar la app (`npm run dev`), loguearse como admin (y como contador para las 
 | 19 | Controles de cuadre | 🔴 12 rojos de 16 (18/12) | 4 ✅ / 12 🔴. Banco = extracto pasó a ✅. Ver "Controles de cuadre al 18/12". |
 | 20 | Todo subido a GitHub | ✅ Verificado | `git push` a `master` al día (último commit al cierre: ver "Commits"). |
 | 21 | Cash Flow: proyección desde Excel contra real (cambio de Mari) | ✅ Probado en pantalla 22/12 | Rama `mejora/cashflow-excel`, parche `datos/parches/ContaFlow-CashFlow.patch` (14 archivos). Con un Excel de prueba armado a mano (borrado después, sin datos reales): vista previa y guardado versionado por año (la versión anterior queda guardada), en `.xls` y `.xlsx`; filtros ARS/USD con tipo de cambio de prueba y validación de valores inválidos; gráfico de ingresos (verde) y egresos (rojo); grupos Caja / Banco / Egresos operativos / Egresos financieros que se pliegan y despliegan; real bancario 2026 contra los extractos cargados (los totales de enero a junio y de julio a noviembre coinciden con los de los extractos); XLS y XLSX descargados y abiertos, con los mismos importes que la pantalla. Lotes de Pagos: las cuatro pestañas y el mensaje con la sesión vencida. **Límites:** la captura de referencia no llegó al chat, así que se comparó contra la descripción del prompt; esta versión no tiene botón para descargar la plantilla; la proyección real la tienen que cargar Ro o Mari. |
+| 22 | Modo claro / oscuro / automático (pedido de Ro, 22/12) | ✅ Probado en pantalla 22/12 | Nueva pantalla **Sistema → Configuración → Apariencia** con las tres opciones y vista previa. La preferencia se guarda **por usuario** (`usuarios.tema`, por defecto «claro»), se aplica al ingresar y se recuerda en el navegador para que no parpadee al cargar. Oscuro = paleta del Dashboard Comercial; Claro = como hasta ahora; Automático = sigue a Windows/navegador (probado cambiando el esquema en vivo). Los PDF (OP, retenciones, recibos, legajos) y los Excel exportados siguen siempre claros. Ver "Modo claro / oscuro — prueba 22/12". |
 
 ---
 
@@ -296,3 +297,24 @@ Detalle por bloque, listas «a revisar» y explicación de cada control: `carga-
 | 7. Documentación | ✅ | Administración → Legajo de la empresa |
 
 Controles de cuadre: **7 ✅ / 10 🔴** (antes 3 / 14).
+
+## Modo claro / oscuro — prueba 22/12/2026
+
+**Qué se hizo.** Se reemplazaron los colores fijos de las pantallas por variables de tema (2.345 reemplazos en 68 archivos: 52 pantallas, el menú, el encabezado y los componentes). El modo oscuro usa los colores del Dashboard Comercial (fondo #0d1b2e, tarjetas #152338, bordes #1e3350, texto #e2e8f0). Backup antes de tocar la base: `backups/contaflow-pre-modo-oscuro-2026-12-22-17-12.db`; la única novedad en la base es la columna `usuarios.tema`.
+
+**Qué se probó (usuarios de prueba creados para esto, ya borrados; datos reales 2025/2026).**
+- Recorrido automático de las **52 pantallas del menú en los dos modos** y de los **primeros modales** (Nuevo/Editar/Detalle) en 24 pantallas, midiendo contraste (AA: 4,5:1 texto normal, 3:1 grande) y buscando zonas que quedaran claras en oscuro: **0 fallas en oscuro y 0 en claro** al final. Cash Flow se midió con una proyección de prueba cargada (ya borrada) y con «real bancario» abierto.
+- Revisión visual con capturas: Dashboard, Dashboard Comercial (claro y oscuro, misma estructura y mismos colores de gráficos), Cuentas corrientes (aging verde/amarillo/rojo), Facturas recibidas, Órdenes de pago, Lote de pagos con detalle, Cash Flow (gráfico, tabla agrupada, ingresos/egresos), Configuración y **login** en los dos modos.
+- Cada usuario tiene su preferencia: usuario A en oscuro y usuario B en claro, en el mismo navegador, cada uno entra con la suya. Al borrar la memoria del navegador y volver a entrar, se recupera desde la base. Automático sigue al sistema en ambos sentidos. Cambiar en Configuración se aplica al instante.
+- `npx tsc --noEmit` limpio. Controles de cuadre sin cambios (7 ✅ / 10 🔴). `PRAGMA integrity_check` ok.
+
+**Ajustes de contraste en modo claro (se notan poco).** Los grises secundarios se oscurecieron levemente (`#6b7280` → `#646c7a` en fondos grises, texto secundario `#5b6472`) para cumplir AA; el texto del rol en el menú lateral y los subtítulos de pestañas se aclararon/oscurecieron por la misma razón. En oscuro, el gris de texto secundario del Dashboard Comercial se aclaró un poco para cumplir AA.
+
+**Pantallas o elementos que conservan colores fijos (a propósito).**
+- PDF (OP, retención, recibos, legajos) y Excel exportados: siempre claros.
+- Texto blanco sobre botones de color (verde, azul, naranja): se ve bien en ambos modos.
+- Botón rojo de grabación del chat (`ChatBot`).
+- Miniaturas de la vista previa en Configuración (muestran cada modo con su paleta fija, es lo esperado).
+- El botón nativo «Elegir archivo» de los campos de carga lo dibuja el navegador.
+
+**Límites de la prueba.** El recorrido automático cubrió la vista inicial de cada pantalla y los primeros modales, no cada combinación de filtros, pestañas y estados vacíos/error. Si Ro ve algún texto poco legible en un caso así, es un ajuste de una variable. El navegador recuerda el último modo usado: si otra persona ingresa en la misma PC, la pantalla de login aparece con el modo del último usuario y, al entrar, se aplica el suyo (puede haber un cambio de color de un instante).

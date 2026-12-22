@@ -51,7 +51,7 @@ export default function EmpleadosPage() {
 
   return (
     <AppLayout>
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: "600" }}>Empleados</div>
         {isAdmin && <button className="btn-primary" onClick={() => { setForm({ ...emptyForm, fecha_ingreso: new Date().toISOString().split("T")[0] }); setEditId(null); setError(""); setShowForm(true); }} style={{ display: "flex", alignItems: "center", gap: "6px" }}><Plus size={14} /> Nuevo empleado</button>}
       </div>
@@ -59,30 +59,30 @@ export default function EmpleadosPage() {
       <div style={{ padding: "24px 28px", flex: 1, overflowY: "auto" }}>
         <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
           <div style={{ position: "relative", flex: 1, maxWidth: "320px" }}>
-            <Search size={14} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }} />
+            <Search size={14} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "var(--c-text-muted)" }} />
             <input placeholder="Buscar por nombre, cargo, CUIT..." value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: "32px", fontSize: "13px" }} />
           </div>
-          <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", cursor: "pointer", background: "white", padding: "8px 14px", borderRadius: "8px", border: "0.5px solid rgba(0,0,0,0.10)" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", cursor: "pointer", background: "var(--color-card)", padding: "8px 14px", borderRadius: "8px", border: "0.5px solid var(--color-border)" }}>
             <input type="checkbox" checked={soloActivos} onChange={e => setSoloActivos(e.target.checked)} />
             Solo activos
           </label>
-          <div style={{ background: "white", borderRadius: "8px", padding: "8px 16px", border: "0.5px solid rgba(0,0,0,0.10)", fontSize: "13px", fontWeight: "600" }}>
+          <div style={{ background: "var(--color-card)", borderRadius: "8px", padding: "8px 16px", border: "0.5px solid var(--color-border)", fontSize: "13px", fontWeight: "600" }}>
             {empleados.length} empleados
           </div>
         </div>
 
-        <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
-          {loading ? <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div> : (
+        <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
+          {loading ? <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div> : (
             <table className="data-table">
               <thead><tr><th>Apellido y nombre</th><th>Cargo</th><th>Depto.</th><th>Ingreso</th><th>CUIL</th><th style={{ textAlign: "right" }}>Salario base</th><th>Estado</th>{isAdmin && <th></th>}</tr></thead>
               <tbody>
                 {empleados.length === 0 ? (
-                  <tr><td colSpan={8} style={{ textAlign: "center", padding: "32px", color: "#9ca3af" }}>Sin empleados</td></tr>
+                  <tr><td colSpan={8} style={{ textAlign: "center", padding: "32px", color: "var(--c-text-muted)" }}>Sin empleados</td></tr>
                 ) : empleados.map(e => (
                   <tr key={e.id}>
                     <td style={{ fontWeight: "600" }}>{e.apellido}, {e.nombre}</td>
                     <td>{e.cargo || "—"}</td>
-                    <td style={{ color: "#6b7280" }}>{e.departamento || "—"}</td>
+                    <td style={{ color: "var(--color-text-secondary)" }}>{e.departamento || "—"}</td>
                     <td style={{ fontSize: "12px" }}>{e.fecha_ingreso ? formatDate(e.fecha_ingreso) : "—"}</td>
                     <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{e.cuil || e.cuit || "—"}</td>
                     <td style={{ textAlign: "right", fontWeight: "700" }}>{e.salario_base > 0 ? formatCurrency(e.salario_base) : "—"}</td>
@@ -90,7 +90,7 @@ export default function EmpleadosPage() {
                     {isAdmin && <td>
                       <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
                         <button onClick={() => openEdit(e)} style={iconBtn}><Edit2 size={13} /></button>
-                        {e.activo === 1 && <button onClick={() => handleDelete(e.id)} style={{ ...iconBtn, color: "#993C1D" }}><Trash2 size={13} /></button>}
+                        {e.activo === 1 && <button onClick={() => handleDelete(e.id)} style={{ ...iconBtn, color: "var(--color-negative-text)" }}><Trash2 size={13} /></button>}
                       </div>
                     </td>}
                   </tr>
@@ -104,7 +104,7 @@ export default function EmpleadosPage() {
       {showForm && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setShowForm(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "580px", maxHeight: "90vh", overflowY: "auto" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "580px", maxHeight: "90vh", overflowY: "auto" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px" }}>
               <div style={{ fontSize: "15px", fontWeight: "700" }}>{editId ? "Editar empleado" : "Nuevo empleado"}</div>
               <button onClick={() => setShowForm(false)} style={iconBtn}><X size={18} /></button>
@@ -130,7 +130,7 @@ export default function EmpleadosPage() {
               )}
               <div style={{ gridColumn: "span 2" }}><label style={lbl}>Notas</label><input value={form.notas} onChange={e => setForm(f => ({ ...f, notas: e.target.value }))} /></div>
             </div>
-            {error && <div style={{ color: "#993C1D", fontSize: "13px", marginTop: "12px", background: "#f9ece7", padding: "10px", borderRadius: "8px" }}>{error}</div>}
+            {error && <div style={{ color: "var(--color-negative-text)", fontSize: "13px", marginTop: "12px", background: "var(--color-negative-light)", padding: "10px", borderRadius: "8px" }}>{error}</div>}
             <div style={{ display: "flex", gap: "10px", marginTop: "20px", justifyContent: "flex-end" }}>
               <button onClick={() => setShowForm(false)} style={cancelBtn}>Cancelar</button>
               <button onClick={handleSave} disabled={saving} style={primaryBtn}>{saving ? "Guardando..." : "Guardar"}</button>
@@ -142,7 +142,7 @@ export default function EmpleadosPage() {
   );
 }
 
-const lbl: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "#374151", marginBottom: "5px" };
-const iconBtn: React.CSSProperties = { background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.10)", borderRadius: "7px", width: "30px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6b7280" };
-const primaryBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
-const cancelBtn: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
+const lbl: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "var(--c-text-2)", marginBottom: "5px" };
+const iconBtn: React.CSSProperties = { background: "var(--c-surface)", border: "0.5px solid var(--color-border)", borderRadius: "7px", width: "30px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--color-text-secondary)" };
+const primaryBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
+const cancelBtn: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };

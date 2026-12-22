@@ -8,13 +8,13 @@ type Filtros={desde:string;hasta:string;moneda:MonedaFlujo;tc:string};
 type Cifras={inicio:number;ingresos:number;egresos:number;neto:number;cierre:number};
 type Mes={id:string;mes:string;cifras:Cifras|null;sinCotizacion:boolean;parcial:boolean};
 type Reporte={anio:number;archivo:string;monedaOrigen:string;borrador:boolean;meses:Mes[];detalle:Array<{fila:number;concepto:string;valores:Array<number|null>}>};
-const card:CSSProperties={background:"white",borderRadius:12,border:"1px solid #e3e8ed",padding:16,marginBottom:16,minWidth:0};
+const card:CSSProperties={background:"var(--color-card)",borderRadius:12,border:"1px solid var(--color-border)",padding:16,marginBottom:16,minWidth:0};
 const col:CSSProperties={textAlign:"right",whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"};
-const name:CSSProperties={position:"sticky",left:0,minWidth:178,zIndex:1,boxShadow:"2px 0 0 #eef2f5"};
+const name:CSSProperties={position:"sticky",left:0,minWidth:178,zIndex:1,boxShadow:"2px 0 0 var(--c-line)"};
 const monthLabels=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 const def:Array<{key:keyof Cifras;label:string;color?:string}>=[
-  {key:"inicio",label:"Saldo inicial"},{key:"ingresos",label:"Ingresos",color:"#0F6E56"},
-  {key:"egresos",label:"Egresos",color:"#993C1D"},{key:"neto",label:"Flujo de caja neto"},{key:"cierre",label:"Saldo al cierre",color:"#0F6E56"}
+  {key:"inicio",label:"Saldo inicial"},{key:"ingresos",label:"Ingresos",color:"var(--color-positive-text)"},
+  {key:"egresos",label:"Egresos",color:"var(--color-negative-text)"},{key:"neto",label:"Flujo de caja neto"},{key:"cierre",label:"Saldo al cierre",color:"var(--color-positive-text)"}
 ];
 const resumenNormal=(k:keyof Cifras)=>k==="ingresos"||k==="egresos"||k==="neto";
 const tonos:Record<keyof Cifras,string>={inicio:"plan-saldo",ingresos:"plan-ingreso",egresos:"plan-egreso",neto:"plan-neto",cierre:"plan-saldo"};
@@ -63,15 +63,15 @@ export function ProyeccionExcel({filtros,revision,children}:{filtros:Filtros;rev
           <h2 style={{fontSize:16,fontWeight:700,margin:0}}>Cash Flow: Proyección Vs. Real</h2>
         </div>
           {r.meses.some(m=>m.parcial)&&<p style={{fontSize:12,margin:"6px 0 0"}}>La plantilla proyecta por mes completo; los meses parciales del filtro se muestran completos, sin prorratear.</p>}
-          {falta&&<p role="status" style={{fontSize:13,color:"#724c13"}}>Hay meses sin cotización. Podés ingresar arriba un tipo de cambio de prueba.</p>}
+          {falta&&<p role="status" style={{fontSize:13,color:"var(--color-warning-text)"}}>Hay meses sin cotización. Podés ingresar arriba un tipo de cambio de prueba.</p>}
         <div role="group" aria-label="Ingresos y egresos proyectados por mes" style={{...card,padding:"7px 10px",marginBottom:10}}>
           <div style={{display:"flex",justifyContent:"flex-end",alignItems:"center",gap:4,flexWrap:"wrap"}}>
-            <div style={{fontSize:9}}><span style={{color:"#0F6E56"}}>● Ingresos</span>{"  "}<span style={{color:"#993C1D"}}>● Egresos</span></div>
+            <div style={{fontSize:9}}><span style={{color:"var(--color-positive-text)"}}>● Ingresos</span>{"  "}<span style={{color:"var(--color-negative-text)"}}>● Egresos</span></div>
           </div>
           <ResponsiveContainer width="100%" height={88}>
             <BarChart data={tabla} margin={{top:4,right:6,bottom:0,left:0}}><XAxis dataKey="label" height={16} tick={{fontSize:9}}/><YAxis width={34} tickCount={3} tick={{fontSize:9}} tickFormatter={v=>new Intl.NumberFormat("es-AR",{notation:"compact"}).format(v)}/>
-              <Tooltip formatter={v=>money(Number(v))}/><ReferenceLine y={0} stroke="#ddd"/>
-              <Bar dataKey="ingresos" name="Ingresos" fill="#0F6E56"/><Bar dataKey="egresos" name="Egresos" fill="#993C1D"/>
+              <Tooltip formatter={v=>money(Number(v))}/><ReferenceLine y={0} stroke="var(--c-line-2)"/>
+              <Bar dataKey="ingresos" name="Ingresos" fill="var(--chart-positive)"/><Bar dataKey="egresos" name="Egresos" fill="var(--chart-negative)"/>
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -81,7 +81,7 @@ export function ProyeccionExcel({filtros,revision,children}:{filtros:Filtros;rev
             <tbody>
               {def.map(d=><tr key={d.key} className={"cashflow-destacado "+tonos[d.key]+(resumenNormal(d.key)?" plan-resumen-normal":"")} style={{fontWeight:resumenNormal(d.key)?400:700}}><th scope="row" style={name}>{d.label}</th>
                 {r.meses.map(m=><td key={m.id} style={{...col,color:d.color}}>{money(m.cifras?.[d.key])}</td>)}<td style={{...col,color:d.color}}>{money(total(d.key))}</td></tr>)}
-              {r.detalle.length>0&&<tr className="cashflow-destacado"><th scope="row" colSpan={r.meses.length+2} style={{background:"#eff4f8",textAlign:"left"}}>Detalle de rubros de la plantilla</th></tr>}
+              {r.detalle.length>0&&<tr className="cashflow-destacado"><th scope="row" colSpan={r.meses.length+2} style={{background:"var(--c-surface-2)",textAlign:"left"}}>Detalle de rubros de la plantilla</th></tr>}
               {agruparFilasPlan(r.detalle).map(row=>{
                 if(row.tipo==="separador")return <tr key={row.id} className="plan-separador" aria-hidden="true"><td colSpan={r.meses.length+2} /></tr>;
                 const {fila,rol,seccion}=row, id=r.anio+"-"+row.id, esGrupo=rol==="grupo";
@@ -109,7 +109,7 @@ export function ProyeccionExcel({filtros,revision,children}:{filtros:Filtros;rev
       <span style={{fontWeight:600,marginRight:"auto"}}>Exportar Cash Flow</span>
       <button className="plan-exportar" type="button" disabled={descargando||!vigente} onClick={()=>void exportar("xls")}>Descargar XLS</button>
       <button className="plan-exportar" type="button" disabled={descargando||!vigente} onClick={()=>void exportar("xlsx")}>Descargar XLSX</button>
-      {exportError&&<p role="alert" style={{color:"#b91c1c",width:"100%",margin:0}}>{exportError}</p>}
+      {exportError&&<p role="alert" style={{color:"var(--color-negative-text)",width:"100%",margin:0}}>{exportError}</p>}
     </footer>}
   </>;
 }

@@ -77,7 +77,7 @@ export default function ReglasClasificacionPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "24px" }}>
         <div>
           <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>Reglas de clasificación</h1>
-          <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>
+          <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "4px" }}>
             Se aplican al importar extractos y al ejecutar "Aplicar reglas". Orden: mayor prioridad primero.
           </p>
         </div>
@@ -88,11 +88,11 @@ export default function ReglasClasificacionPage() {
         )}
       </div>
 
-      <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+      <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
         {loading ? (
-          <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+          <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
         ) : reglas.length === 0 ? (
-          <div style={{ padding: "48px", textAlign: "center", color: "#9ca3af", fontSize: "14px" }}>Sin reglas definidas</div>
+          <div style={{ padding: "48px", textAlign: "center", color: "var(--c-text-muted)", fontSize: "14px" }}>Sin reglas definidas</div>
         ) : (
           <table className="data-table">
             <thead>
@@ -113,18 +113,18 @@ export default function ReglasClasificacionPage() {
                   <td style={{ textAlign: "center", fontFamily: "monospace", fontSize: "12px" }}>{r.prioridad}</td>
                   <td style={{ fontWeight: "600" }}>{r.nombre}</td>
                   <td>
-                    <span style={{ background: "#f0f2f5", padding: "1px 8px", borderRadius: "5px", fontFamily: "monospace", fontSize: "12px" }}>
+                    <span style={{ background: "var(--c-surface-2)", padding: "1px 8px", borderRadius: "5px", fontFamily: "monospace", fontSize: "12px" }}>
                       {r.patron}
                     </span>
                   </td>
                   <td>
-                    <span style={{ background: "#e8f0fa", color: "#185fa5", padding: "1px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600" }}>
+                    <span style={{ background: "var(--color-primary-light)", color: "var(--color-primary-text)", padding: "1px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600" }}>
                       {TIPO_MATCH_OPS.find(t => t.val === r.tipo_match)?.label ?? r.tipo_match}
                     </span>
                   </td>
                   <td>
                     {r.categoria ? (
-                      <span style={{ background: "#fef3e2", color: "#854F0B", padding: "1px 8px", borderRadius: "10px", fontSize: "11px" }}>{r.categoria}</span>
+                      <span style={{ background: "var(--color-warning-light)", color: "var(--color-warning-text)", padding: "1px 8px", borderRadius: "10px", fontSize: "11px" }}>{r.categoria}</span>
                     ) : "—"}
                   </td>
                   <td style={{ fontSize: "12px" }}>
@@ -132,18 +132,18 @@ export default function ReglasClasificacionPage() {
                   </td>
                   <td style={{ textAlign: "center" }}>
                     {role === "admin" ? (
-                      <button onClick={() => handleToggleActivo(r)} style={{ background: "none", border: "none", cursor: "pointer", color: r.activo ? "#0F6E56" : "#9ca3af" }}>
+                      <button onClick={() => handleToggleActivo(r)} style={{ background: "none", border: "none", cursor: "pointer", color: r.activo ? "var(--color-positive-text)" : "var(--c-text-muted)" }}>
                         {r.activo ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
                       </button>
                     ) : (
-                      r.activo ? <span style={{ color: "#0F6E56", fontSize: "12px" }}>Sí</span> : <span style={{ color: "#9ca3af", fontSize: "12px" }}>No</span>
+                      r.activo ? <span style={{ color: "var(--color-positive-text)", fontSize: "12px" }}>Sí</span> : <span style={{ color: "var(--c-text-muted)", fontSize: "12px" }}>No</span>
                     )}
                   </td>
                   <td>
                     {role === "admin" && (
                       <div style={{ display: "flex", gap: "6px" }}>
                         <button onClick={() => { setForm({ nombre: r.nombre, patron: r.patron, tipo_match: r.tipo_match, categoria: r.categoria || "", cuenta_contable_id: r.cuenta_contable_id ? String(r.cuenta_contable_id) : "", descripcion_reemplazo: r.descripcion_reemplazo || "", prioridad: String(r.prioridad), activo: Boolean(r.activo) }); setEditId(r.id); setError(""); setShowForm(true); }} style={iconBtnSt}><Pencil size={12} /></button>
-                        <button onClick={() => handleDelete(r.id)} style={{ ...iconBtnSt, color: "#993C1D" }}><Trash2 size={12} /></button>
+                        <button onClick={() => handleDelete(r.id)} style={{ ...iconBtnSt, color: "var(--color-negative-text)" }}><Trash2 size={12} /></button>
                       </div>
                     )}
                   </td>
@@ -158,7 +158,7 @@ export default function ReglasClasificacionPage() {
       {showForm && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setShowForm(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.45)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "500px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "500px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
               <div style={{ fontSize: "16px", fontWeight: "700" }}>{editId ? "Editar regla" : "Nueva regla"}</div>
               <button onClick={() => setShowForm(false)} style={iconBtnSt}><X size={18} /></button>
@@ -203,7 +203,7 @@ export default function ReglasClasificacionPage() {
                 <input type="checkbox" checked={form.activo} onChange={e => setForm(f => ({ ...f, activo: e.target.checked }))} /> Activa
               </label>
             </div>
-            {error && <div style={{ background: "#f9ece7", border: "0.5px solid #993C1D", borderRadius: "8px", padding: "9px 14px", color: "#993C1D", fontSize: "13px", marginTop: "12px", display: "flex", gap: "8px" }}><AlertTriangle size={15} />{error}</div>}
+            {error && <div style={{ background: "var(--color-negative-light)", border: "0.5px solid var(--color-negative)", borderRadius: "8px", padding: "9px 14px", color: "var(--color-negative-text)", fontSize: "13px", marginTop: "12px", display: "flex", gap: "8px" }}><AlertTriangle size={15} />{error}</div>}
             <div style={{ display: "flex", gap: "10px", marginTop: "20px", justifyContent: "flex-end" }}>
               <button onClick={() => setShowForm(false)} style={cancelBtnSt}>Cancelar</button>
               <button onClick={handleSave} disabled={saving} style={primaryBtnSt}>{saving ? <Loader2 size={14} /> : <Check size={14} />} Guardar</button>
@@ -215,7 +215,7 @@ export default function ReglasClasificacionPage() {
   );
 }
 
-const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "#374151", marginBottom: "5px" };
-const iconBtnSt: React.CSSProperties = { background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.12)", borderRadius: "6px", width: "26px", height: "26px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6b7280" };
-const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
-const cancelBtnSt: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
+const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "var(--c-text-2)", marginBottom: "5px" };
+const iconBtnSt: React.CSSProperties = { background: "var(--c-surface)", border: "0.5px solid var(--color-border-strong)", borderRadius: "6px", width: "26px", height: "26px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--color-text-secondary)" };
+const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
+const cancelBtnSt: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };

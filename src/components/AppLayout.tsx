@@ -20,9 +20,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     return (
       <div style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center',
-        justifyContent: 'center', background: '#f1f3f6',
+        justifyContent: 'center', background: 'var(--color-bg)',
       }}>
-        <div style={{ color: '#6b7280', fontSize: '14px' }}>Cargando...</div>
+        <div style={{ color: 'var(--color-text-secondary)', fontSize: '14px' }}>Cargando...</div>
       </div>
     );
   }
@@ -38,7 +38,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        background: '#f1f3f6',
+        background: 'var(--color-bg)',
         overflow: 'auto',
       }}>
         {children}

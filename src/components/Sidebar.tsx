@@ -10,7 +10,7 @@ import {
   LogOut, ChevronRight, ChevronDown, RefreshCw, Inbox, CreditCard, BookOpen, Percent,
   BookMarked, ListOrdered, Clock, Receipt, FileSpreadsheet, Filter, ShieldCheck, HardDrive,
   Banknote, Landmark, DollarSign, Package, BarChart2, UserCheck, FileSignature,
-  Stamp, BrainCircuit, FileCheck2, PiggyBank, Boxes,
+  Stamp, BrainCircuit, FileCheck2, PiggyBank, Boxes, Settings,
 } from "lucide-react";
 
 const NAV_GROUPS = [
@@ -118,6 +118,7 @@ const NAV_GROUPS = [
     label: "Sistema",
     icon: ShieldCheck,
     items: [
+      { href: "/configuracion", label: "Configuración", icon: Settings },
       { href: "/importacion", label: "Importación", icon: Upload },
       { href: "/usuarios", label: "Usuarios", icon: ShieldCheck, adminOnly: true },
       { href: "/configuracion-drive", label: "Google Drive", icon: HardDrive, adminOnly: true },
@@ -139,7 +140,7 @@ export function Sidebar() {
       position: 'fixed',
       left: 0,
       top: 0,
-      background: '#0f2340',
+      background: 'var(--c-sidebar)',
       display: 'flex',
       flexDirection: 'column',
       zIndex: 100,
@@ -151,7 +152,7 @@ export function Sidebar() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{
-            background: '#185fa5',
+            background: 'var(--color-primary)',
             borderRadius: '8px',
             width: '34px',
             height: '34px',
@@ -204,7 +205,7 @@ export function Sidebar() {
                     fontWeight: active ? 600 : 400,
                     color: active ? 'white' : 'rgba(255,255,255,0.6)',
                     background: active ? 'rgba(24,95,165,0.5)' : 'transparent',
-                    borderRight: active ? '2px solid #185fa5' : '2px solid transparent',
+                    borderRight: active ? '2px solid var(--color-primary)' : '2px solid transparent',
                   }}>
                     <Icon size={13} style={{ flexShrink: 0 }} />
                     <span style={{ flex: 1 }}>{item.label}</span>
@@ -226,7 +227,7 @@ export function Sidebar() {
           <div style={{ fontSize: '13px', fontWeight: '500', color: 'white' }}>
             {session?.user?.name}
           </div>
-          <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>
+          <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.65)' }}>
             {(session?.user as any)?.role === 'admin' ? 'Administrador' : 'Contador'}
           </div>
         </div>

@@ -89,23 +89,23 @@ export default function RetencionesConfigPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "24px" }}>
         <div>
           <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>Configuración de retenciones</h1>
-          <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>
+          <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "4px" }}>
             Alícuotas y regímenes usados al calcular retenciones en órdenes de pago. Sin valores hardcodeados.
           </p>
         </div>
         {role === "admin" && (
           <button
             onClick={() => { setForm({ ...emptyForm }); setEditId(null); setError(""); setShowForm(true); }}
-            style={{ display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}
+            style={{ display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}
           >
             <Plus size={15} /> Nuevo régimen
           </button>
         )}
       </div>
 
-      <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
+      <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
         {loading ? (
-          <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div>
+          <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
         ) : (
           <table className="data-table">
             <thead>
@@ -123,14 +123,14 @@ export default function RetencionesConfigPage() {
             <tbody>
               {rows.map(row => (
                 <tr key={row.id}>
-                  <td><span style={{ background: "#e8f0fa", color: "#185fa5", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600" }}>{tipoLabel(row.tipo)}</span></td>
+                  <td><span style={{ background: "var(--color-primary-light)", color: "var(--color-primary-text)", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600" }}>{tipoLabel(row.tipo)}</span></td>
                   <td style={{ fontWeight: "500" }}>{row.descripcion}</td>
                   <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{row.codigo_regimen || "—"}</td>
                   <td style={{ textAlign: "right", fontWeight: "700" }}>{(Number(row.alicuota) * 100).toFixed(2)}%</td>
                   <td style={{ textAlign: "right" }}>{Number(row.minimo_no_imponible) > 0 ? `$${Number(row.minimo_no_imponible).toLocaleString("es-AR")}` : "—"}</td>
                   <td style={{ textAlign: "center" }}>{row.acumula_mensual ? "✓" : "—"}</td>
                   <td>
-                    <span style={{ background: row.activo ? "#e6f4f0" : "#f0f2f5", color: row.activo ? "#0F6E56" : "#9ca3af", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "700" }}>
+                    <span style={{ background: row.activo ? "var(--color-positive-light)" : "var(--c-surface-2)", color: row.activo ? "var(--color-positive-text)" : "var(--c-text-muted)", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "700" }}>
                       {row.activo ? "Activo" : "Inactivo"}
                     </span>
                   </td>
@@ -138,7 +138,7 @@ export default function RetencionesConfigPage() {
                     <td>
                       <div style={{ display: "flex", gap: "6px" }}>
                         <button onClick={() => handleEdit(row)} style={iconBtnSt} title="Editar"><Pencil size={13} /></button>
-                        <button onClick={() => handleDelete(Number(row.id))} style={{ ...iconBtnSt, color: "#993C1D" }} title="Eliminar"><Trash2 size={13} /></button>
+                        <button onClick={() => handleDelete(Number(row.id))} style={{ ...iconBtnSt, color: "var(--color-negative-text)" }} title="Eliminar"><Trash2 size={13} /></button>
                       </div>
                     </td>
                   )}
@@ -153,7 +153,7 @@ export default function RetencionesConfigPage() {
       {showForm && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setShowForm(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.45)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "520px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "520px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
               <div style={{ fontSize: "16px", fontWeight: "700" }}>{editId ? "Editar régimen" : "Nuevo régimen"}</div>
               <button onClick={() => setShowForm(false)} style={iconBtnSt}><X size={18} /></button>
@@ -193,7 +193,7 @@ export default function RetencionesConfigPage() {
               </div>
             </div>
             {error && (
-              <div style={{ background: "#f9ece7", border: "0.5px solid #993C1D", borderRadius: "8px", padding: "9px 14px", color: "#993C1D", fontSize: "13px", marginTop: "12px", display: "flex", gap: "8px" }}>
+              <div style={{ background: "var(--color-negative-light)", border: "0.5px solid var(--color-negative)", borderRadius: "8px", padding: "9px 14px", color: "var(--color-negative-text)", fontSize: "13px", marginTop: "12px", display: "flex", gap: "8px" }}>
                 <AlertTriangle size={15} style={{ flexShrink: 0 }} /> {error}
               </div>
             )}
@@ -210,7 +210,7 @@ export default function RetencionesConfigPage() {
   );
 }
 
-const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "#374151", marginBottom: "5px" };
-const iconBtnSt: React.CSSProperties = { background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.12)", borderRadius: "6px", width: "28px", height: "28px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6b7280" };
-const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
-const cancelBtnSt: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
+const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "var(--c-text-2)", marginBottom: "5px" };
+const iconBtnSt: React.CSSProperties = { background: "var(--c-surface)", border: "0.5px solid var(--color-border-strong)", borderRadius: "6px", width: "28px", height: "28px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--color-text-secondary)" };
+const primaryBtnSt: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "14px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
+const cancelBtnSt: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };

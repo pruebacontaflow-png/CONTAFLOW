@@ -72,10 +72,10 @@ export default function ComisionesPage() {
 
   return (
     <AppLayout>
-      <div style={{ background: "white", borderBottom: "0.5px solid rgba(0,0,0,0.10)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: "600" }}>Comisiones</div>
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-          <select value={estadoFilter} onChange={e => setEstadoFilter(e.target.value)} style={{ padding: "5px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid #e5e7eb" }}>
+          <select value={estadoFilter} onChange={e => setEstadoFilter(e.target.value)} style={{ padding: "5px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid var(--c-line)" }}>
             <option value="">Todos los estados</option>
             {Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
@@ -84,16 +84,16 @@ export default function ComisionesPage() {
       </div>
 
       <div style={{ padding: "24px 28px", flex: 1, overflowY: "auto" }}>
-        <div style={{ background: "#f0f6fc", borderRadius: "10px", padding: "12px 18px", marginBottom: "16px", border: "0.5px solid #c9dcf0", fontSize: "12px", color: "#1f3b5a" }}>
+        <div style={{ background: "var(--tint-blue)", borderRadius: "10px", padding: "12px 18px", marginBottom: "16px", border: "0.5px solid var(--c-primary-border)", fontSize: "12px", color: "var(--c-text-2)" }}>
           <b>Cálculo hasta 10/2026:</b> 10% de (facturación emitida del mes − gastos del área comercial), repartido entre los 2 comerciales. Desde el 01/05/2025 se paga según el cumplimiento de la proyección: 0% a 60% → 0% · 61% a 85% → 50% · 86% a 95% → 70% · 96% a 110% → 100% · más de 110% → 150%. Todos los acuerdos los lleva Leandro Dahlman; en 2025 la comisión se divide en partes iguales con Diego Waciarz. Fee mensual de Leandro: $1.000.000 desde mayo 2025 (factura mensual "Sueldo" en Proveedores).
         </div>
         {porCobrado.reglas.map(r => (
-          <div key={r.vigente_desde} style={{ background: "white", borderRadius: "10px", padding: "12px 18px", marginBottom: "16px", border: "0.5px solid rgba(0,0,0,0.10)", fontSize: "12px" }}>
+          <div key={r.vigente_desde} style={{ background: "var(--color-card)", borderRadius: "10px", padding: "12px 18px", marginBottom: "16px", border: "0.5px solid var(--color-border)", fontSize: "12px" }}>
             <b>{r.descripcion}</b>
             {porCobrado.calculos.filter(c => c.periodo >= r.vigente_desde).map(c => (
-              <div key={c.periodo} style={{ marginTop: "6px", color: "#374151" }}>
+              <div key={c.periodo} style={{ marginTop: "6px", color: "var(--c-text-2)" }}>
                 {c.periodo}: cobrado {formatCurrency(c.base)} × {Math.round(c.pct * 100)}% = <b>{formatCurrency(c.importe)}</b>
-                {c.facturas.length > 0 && <span style={{ color: "#6b7280" }}> · facturas {c.facturas.map((f: any) => f.numero).join(", ")}</span>}
+                {c.facturas.length > 0 && <span style={{ color: "var(--color-text-secondary)" }}> · facturas {c.facturas.map((f: any) => f.numero).join(", ")}</span>}
               </div>
             ))}
           </div>
@@ -105,44 +105,44 @@ export default function ComisionesPage() {
               const total = rows.reduce((a, c) => a + (c.importe || 0), 0);
               const pagado = rows.filter(c => c.estado === "pagada").reduce((a, c) => a + (c.importe || 0), 0);
               return (
-                <div key={emp} style={{ background: "white", borderRadius: "10px", border: "0.5px solid rgba(0,0,0,0.10)", padding: "12px 18px", minWidth: "240px" }}>
-                  <div style={{ fontSize: "12px", color: "#6b7280" }}>{emp}</div>
+                <div key={emp} style={{ background: "var(--color-card)", borderRadius: "10px", border: "0.5px solid var(--color-border)", padding: "12px 18px", minWidth: "240px" }}>
+                  <div style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>{emp}</div>
                   <div style={{ fontSize: "16px", fontWeight: 700 }}>{formatCurrency(total)}</div>
-                  <div style={{ fontSize: "12px", color: "#6b7280" }}>Facturado y pagado: {formatCurrency(pagado)} · Sin factura: {rows.filter(c => c.estado === "sin factura").length} período(s)</div>
+                  <div style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>Facturado y pagado: {formatCurrency(pagado)} · Sin factura: {rows.filter(c => c.estado === "sin factura").length} período(s)</div>
                 </div>
               );
             })}
           </div>
         )}
         {totalPendiente > 0 && (
-          <div style={{ background: "#fef9c3", borderRadius: "10px", padding: "12px 20px", marginBottom: "20px", border: "0.5px solid #fde68a", display: "flex", justifyContent: "space-between" }}>
-            <span style={{ fontSize: "13px", color: "#854F0B" }}>Comisiones pendientes de pago</span>
-            <span style={{ fontSize: "14px", fontWeight: "700", color: "#854F0B" }}>{formatCurrency(totalPendiente)}</span>
+          <div style={{ background: "var(--color-warning-light)", borderRadius: "10px", padding: "12px 20px", marginBottom: "20px", border: "0.5px solid var(--c-warning-border)", display: "flex", justifyContent: "space-between" }}>
+            <span style={{ fontSize: "13px", color: "var(--color-warning-text)" }}>Comisiones pendientes de pago</span>
+            <span style={{ fontSize: "14px", fontWeight: "700", color: "var(--color-warning-text)" }}>{formatCurrency(totalPendiente)}</span>
           </div>
         )}
 
-        <div style={{ background: "white", borderRadius: "12px", border: "0.5px solid rgba(0,0,0,0.10)", overflow: "hidden" }}>
-          {loading ? <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>Cargando...</div> : (
+        <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
+          {loading ? <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div> : (
             <table className="data-table">
               <thead><tr><th>Comercial</th><th>Período</th><th style={{ textAlign: "right" }}>Base (ingresos − gastos)</th><th style={{ textAlign: "right" }}>% comisión</th><th style={{ textAlign: "right" }}>% cumplimiento</th><th style={{ textAlign: "right" }}>Importe</th><th>Estado</th><th>Pago</th><th>Factura / observaciones</th>{isAdmin && <th></th>}</tr></thead>
               <tbody>
                 {comisiones.length === 0 ? (
-                  <tr><td colSpan={10} style={{ textAlign: "center", padding: "32px", color: "#9ca3af" }}>Sin comisiones</td></tr>
+                  <tr><td colSpan={10} style={{ textAlign: "center", padding: "32px", color: "var(--c-text-muted)" }}>Sin comisiones</td></tr>
                 ) : comisiones.map(c => (
                   <tr key={c.id}>
                     <td style={{ fontWeight: "500" }}>{c.empleado}</td>
                     <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{c.periodo}</td>
                     <td style={{ textAlign: "right" }}>{c.base_calculo > 0 ? formatCurrency(c.base_calculo) : "—"}</td>
-                    <td style={{ textAlign: "right" }}>{c.porcentaje > 0 ? `${c.porcentaje}%` : "—"}{c.pct_comision != null && c.pct_comision !== 100 ? <div style={{ fontSize: "11px", color: "#6b7280" }}>factor {c.pct_comision}%</div> : null}</td>
+                    <td style={{ textAlign: "right" }}>{c.porcentaje > 0 ? `${c.porcentaje}%` : "—"}{c.pct_comision != null && c.pct_comision !== 100 ? <div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>factor {c.pct_comision}%</div> : null}</td>
                     <td style={{ textAlign: "right" }}>{c.pct_cumplimiento != null ? `${Number(c.pct_cumplimiento).toLocaleString("es-AR", { maximumFractionDigits: 1 })}%` : "—"}</td>
                     <td style={{ textAlign: "right", fontWeight: "700" }}>{formatCurrency(c.importe)}</td>
                     <td><span className={`badge ${ESTADOS[c.estado]?.cls || "badge-gray"}`}>{ESTADOS[c.estado]?.label || c.estado}</span></td>
                     <td style={{ fontSize: "12px" }}>{c.fecha_pago ? formatDate(c.fecha_pago) : "—"}</td>
-                    <td style={{ fontSize: "12px", color: c.coincide_factura === 0 || c.estado === "sin factura" ? "#993C1D" : "#6b7280", maxWidth: "340px" }}>{c.notas || "—"}</td>
+                    <td style={{ fontSize: "12px", color: c.coincide_factura === 0 || c.estado === "sin factura" ? "var(--color-negative-text)" : "var(--color-text-secondary)", maxWidth: "340px" }}>{c.notas || "—"}</td>
                     {isAdmin && <td>
                       <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
                         <button onClick={() => openEdit(c)} style={iconBtn}><Edit2 size={13} /></button>
-                        <button onClick={() => handleDelete(c.id)} style={{ ...iconBtn, color: "#993C1D" }}><Trash2 size={13} /></button>
+                        <button onClick={() => handleDelete(c.id)} style={{ ...iconBtn, color: "var(--color-negative-text)" }}><Trash2 size={13} /></button>
                       </div>
                     </td>}
                   </tr>
@@ -156,7 +156,7 @@ export default function ComisionesPage() {
       {showForm && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div onClick={() => setShowForm(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "12px", padding: "28px", width: "520px" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "12px", padding: "28px", width: "520px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px" }}>
               <div style={{ fontSize: "15px", fontWeight: "700" }}>{editId ? "Editar comisión" : "Nueva comisión"}</div>
               <button onClick={() => setShowForm(false)} style={iconBtn}><X size={18} /></button>
@@ -177,7 +177,7 @@ export default function ComisionesPage() {
                 <input type="number" value={form.porcentaje} onChange={e => { const v = e.target.value; setForm(f => ({ ...f, porcentaje: v, importe: String(parseFloat(f.base_calculo || "0") * parseFloat(v) / 100 || 0) })); }} placeholder="0" step="0.5" />
               </div>
               <div style={{ gridColumn: "span 2" }}><label style={lbl}>Importe</label>
-                <div style={{ background: "#f0fdf4", borderRadius: "8px", padding: "10px 14px", fontSize: "16px", fontWeight: "700", color: "#0F6E56" }}>
+                <div style={{ background: "var(--tint-green)", borderRadius: "8px", padding: "10px 14px", fontSize: "16px", fontWeight: "700", color: "var(--color-positive-text)" }}>
                   {formatCurrency(parseFloat(form.importe) || calcImporte())}
                 </div>
               </div>
@@ -189,7 +189,7 @@ export default function ComisionesPage() {
               <div><label style={lbl}>Fecha de pago</label><input type="date" value={form.fecha_pago} onChange={e => setForm(f => ({ ...f, fecha_pago: e.target.value }))} /></div>
               <div style={{ gridColumn: "span 2" }}><label style={lbl}>Notas</label><input value={form.notas} onChange={e => setForm(f => ({ ...f, notas: e.target.value }))} /></div>
             </div>
-            {error && <div style={{ color: "#993C1D", fontSize: "13px", marginTop: "12px", background: "#f9ece7", padding: "10px", borderRadius: "8px" }}>{error}</div>}
+            {error && <div style={{ color: "var(--color-negative-text)", fontSize: "13px", marginTop: "12px", background: "var(--color-negative-light)", padding: "10px", borderRadius: "8px" }}>{error}</div>}
             <div style={{ display: "flex", gap: "10px", marginTop: "20px", justifyContent: "flex-end" }}>
               <button onClick={() => setShowForm(false)} style={cancelBtn}>Cancelar</button>
               <button onClick={handleSave} disabled={saving} style={primaryBtn}>{saving ? "Guardando..." : "Guardar"}</button>
@@ -201,7 +201,7 @@ export default function ComisionesPage() {
   );
 }
 
-const lbl: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "#374151", marginBottom: "5px" };
-const iconBtn: React.CSSProperties = { background: "#f7f8fa", border: "0.5px solid rgba(0,0,0,0.10)", borderRadius: "7px", width: "30px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6b7280" };
-const primaryBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
-const cancelBtn: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };
+const lbl: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: "500", color: "var(--c-text-2)", marginBottom: "5px" };
+const iconBtn: React.CSSProperties = { background: "var(--c-surface)", border: "0.5px solid var(--color-border)", borderRadius: "7px", width: "30px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--color-text-secondary)" };
+const primaryBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" };
+const cancelBtn: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "14px", fontWeight: "500", cursor: "pointer", fontFamily: "inherit" };

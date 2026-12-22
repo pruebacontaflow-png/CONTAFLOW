@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { X, Loader2, RefreshCw } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
-const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: 500, color: "#374151", marginBottom: "5px" };
-const btnGris: React.CSSProperties = { background: "white", color: "#374151", border: "0.5px solid rgba(0,0,0,0.15)", borderRadius: "8px", padding: "9px 20px", fontSize: "13px", cursor: "pointer", fontFamily: "inherit" };
-const btnAzul: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "#185fa5", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" };
+const labelSt: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: 500, color: "var(--c-text-2)", marginBottom: "5px" };
+const btnGris: React.CSSProperties = { background: "var(--color-card)", color: "var(--c-text-2)", border: "0.5px solid var(--color-border-strong)", borderRadius: "8px", padding: "9px 20px", fontSize: "13px", cursor: "pointer", fontFamily: "inherit" };
+const btnAzul: React.CSSProperties = { display: "flex", alignItems: "center", gap: "7px", background: "var(--color-primary)", color: "white", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" };
 
 /** Selector de medio de pago: cuenta bancaria o efectivo (caja de fondo fijo en pesos). */
 export function MedioPago({ medio, cuentaId, cajaId, cuentas, cajas, onChange }: {
@@ -119,14 +119,14 @@ export function EditarOP({ ordenId, onClose, onSaved }: { ordenId: number; onClo
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
-      <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "26px", width: "680px", maxWidth: "94vw", maxHeight: "90vh", overflowY: "auto" }}>
+      <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "14px", padding: "26px", width: "680px", maxWidth: "94vw", maxHeight: "90vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
           <div style={{ fontSize: "16px", fontWeight: 700 }}>Editar {op?.numero || "orden de pago"}</div>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: "#6b7280" }}><X size={18} /></button>
+          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-text-secondary)" }}><X size={18} /></button>
         </div>
-        {!op ? <div style={{ fontSize: "13px", color: "#6b7280" }}>Cargando…</div> : (
+        {!op ? <div style={{ fontSize: "13px", color: "var(--color-text-secondary)" }}>Cargando…</div> : (
           <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-            <div style={{ fontSize: "13px", color: "#6b7280" }}>{op.razon_social}</div>
+            <div style={{ fontSize: "13px", color: "var(--color-text-secondary)" }}>{op.razon_social}</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "14px" }}>
               <div><label style={labelSt}>Fecha</label><input type="date" value={fecha} onChange={e => setFecha(e.target.value)} /></div>
               <div><label style={labelSt}>Observaciones</label><input value={obs} onChange={e => setObs(e.target.value)} /></div>
@@ -138,13 +138,13 @@ export function EditarOP({ ordenId, onClose, onSaved }: { ordenId: number; onClo
             ) : (
               <div>
                 <label style={labelSt}>Facturas canceladas</label>
-                <div style={{ border: "0.5px solid #e5e7eb", borderRadius: "8px", maxHeight: "200px", overflowY: "auto" }}>
+                <div style={{ border: "0.5px solid var(--c-line)", borderRadius: "8px", maxHeight: "200px", overflowY: "auto" }}>
                   {facturas.map(f => (
-                    <div key={f.factura_id} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "7px 10px", borderBottom: "0.5px solid #f0f2f5", fontSize: "12px", background: f.sel ? "#f0f6ff" : "white" }}>
+                    <div key={f.factura_id} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "7px 10px", borderBottom: "0.5px solid var(--c-line-soft)", fontSize: "12px", background: f.sel ? "var(--tint-blue)" : "var(--color-card)" }}>
                       <input type="checkbox" checked={f.sel} onChange={e => cambiarFactura(f.factura_id, { sel: e.target.checked })} />
                       <span style={{ fontFamily: "monospace", fontWeight: 600 }}>{f.etiqueta}</span>
-                      <span style={{ color: "#6b7280" }}>{formatDate(f.fecha)}</span>
-                      <span style={{ marginLeft: "auto", color: "#6b7280" }}>Total {formatCurrency(f.total)}</span>
+                      <span style={{ color: "var(--color-text-secondary)" }}>{formatDate(f.fecha)}</span>
+                      <span style={{ marginLeft: "auto", color: "var(--color-text-secondary)" }}>Total {formatCurrency(f.total)}</span>
                       {f.sel && <input type="number" step="0.01" value={f.importe} onChange={e => cambiarFactura(f.factura_id, { importe: e.target.value })} style={{ width: "120px", textAlign: "right" }} />}
                     </div>
                   ))}
@@ -157,28 +157,28 @@ export function EditarOP({ ordenId, onClose, onSaved }: { ordenId: number; onClo
                 <label style={labelSt}>Retenciones</label>
                 {!sinFacturas && <button type="button" onClick={recalcular} style={{ ...btnGris, padding: "4px 10px", fontSize: "11px", display: "flex", gap: "5px", alignItems: "center" }}><RefreshCw size={11} /> Recalcular</button>}
               </div>
-              {rets.length === 0 && <div style={{ fontSize: "12px", color: "#9ca3af" }}>Sin retenciones</div>}
+              {rets.length === 0 && <div style={{ fontSize: "12px", color: "var(--c-text-muted)" }}>Sin retenciones</div>}
               {rets.map((r, i) => (
                 <div key={i} style={{ display: "flex", gap: "10px", alignItems: "center", fontSize: "12px", padding: "4px 0" }}>
                   <span style={{ flex: 1 }}>{r.descripcion || r.tipo}</span>
                   <input type="number" step="0.01" value={r.importe} onChange={e => { setTocado(true); setRets(x => x.map((y, j) => (j === i ? { ...y, importe: e.target.value } : y))); }} style={{ width: "120px", textAlign: "right" }} />
-                  <button type="button" onClick={() => { setTocado(true); setRets(x => x.filter((_, j) => j !== i)); }} style={{ background: "none", border: "none", cursor: "pointer", color: "#993C1D" }}><X size={13} /></button>
+                  <button type="button" onClick={() => { setTocado(true); setRets(x => x.filter((_, j) => j !== i)); }} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-negative-text)" }}><X size={13} /></button>
                 </div>
               ))}
             </div>
 
-            <div style={{ display: "flex", gap: "24px", justifyContent: "flex-end", background: "#f7f8fa", borderRadius: "8px", padding: "10px 14px", fontSize: "13px" }}>
+            <div style={{ display: "flex", gap: "24px", justifyContent: "flex-end", background: "var(--c-surface)", borderRadius: "8px", padding: "10px 14px", fontSize: "13px" }}>
               <span>Bruto <strong>{formatCurrency(brutoNuevo)}</strong></span>
-              <span>Retenciones <strong style={{ color: "#993C1D" }}>{formatCurrency(retTotal)}</strong></span>
-              <span>Neto <strong style={{ color: "#0F6E56" }}>{formatCurrency(neto)}</strong></span>
+              <span>Retenciones <strong style={{ color: "var(--color-negative-text)" }}>{formatCurrency(retTotal)}</strong></span>
+              <span>Neto <strong style={{ color: "var(--color-positive-text)" }}>{formatCurrency(neto)}</strong></span>
             </div>
 
             <div>
               <label style={labelSt}>Motivo de la modificación *</label>
               <input value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Queda registrado con tu usuario y la fecha" />
             </div>
-            {op.estado === "pagada" && <div style={{ fontSize: "12px", color: "#854F0B" }}>Si cambian fecha, importes o medio de pago, el asiento anterior se reversa y se genera uno nuevo.</div>}
-            {error && <div style={{ background: "#f9ece7", color: "#993C1D", borderRadius: "8px", padding: "9px 14px", fontSize: "13px" }}>{error}</div>}
+            {op.estado === "pagada" && <div style={{ fontSize: "12px", color: "var(--color-warning-text)" }}>Si cambian fecha, importes o medio de pago, el asiento anterior se reversa y se genera uno nuevo.</div>}
+            {error && <div style={{ background: "var(--color-negative-light)", color: "var(--color-negative-text)", borderRadius: "8px", padding: "9px 14px", fontSize: "13px" }}>{error}</div>}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
               <button onClick={onClose} style={btnGris}>Cancelar</button>
               <button onClick={guardar} disabled={saving} style={btnAzul}>{saving && <Loader2 size={13} />} Guardar cambios</button>

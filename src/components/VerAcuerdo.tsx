@@ -24,33 +24,33 @@ export function VerAcuerdo({ id, texto = "Ver acuerdo" }: { id: number; texto?: 
 
   return (
     <>
-      <button onClick={e => { e.stopPropagation(); abrir(); }} style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "#e8f0fa", color: "#185fa5", border: "none", borderRadius: "6px", padding: "4px 9px", cursor: "pointer", fontSize: "11px", fontWeight: 600, fontFamily: "inherit", whiteSpace: "nowrap" }}>
+      <button onClick={e => { e.stopPropagation(); abrir(); }} style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "var(--color-primary-light)", color: "var(--color-primary-text)", border: "none", borderRadius: "6px", padding: "4px 9px", cursor: "pointer", fontSize: "11px", fontWeight: 600, fontFamily: "inherit", whiteSpace: "nowrap" }}>
         <Eye size={12} /> {texto}
       </button>
       {a && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 500, display: "flex", alignItems: "center", justifyContent: "center", color: "#1a1a1a", textAlign: "left" }}>
+        <div style={{ position: "fixed", inset: 0, zIndex: 500, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-text)", textAlign: "left" }}>
           <div onClick={() => setA(null)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }} />
-          <div style={{ position: "relative", background: "white", borderRadius: "14px", padding: "22px", width: "600px", maxWidth: "94vw", maxHeight: "88vh", overflowY: "auto", whiteSpace: "normal" }}>
+          <div style={{ position: "relative", background: "var(--color-card)", borderRadius: "14px", padding: "22px", width: "600px", maxWidth: "94vw", maxHeight: "88vh", overflowY: "auto", whiteSpace: "normal" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", marginBottom: "14px" }}>
               <div style={{ fontSize: "15px", fontWeight: 700 }}>{a.campania || a.descripcion}</div>
-              <button onClick={() => setA(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#6b7280" }}><X size={18} /></button>
+              <button onClick={() => setA(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-text-secondary)" }}><X size={18} /></button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
               {datos.filter(([, v]) => v).map(([k, v]) => (
-                <div key={k}><div style={{ fontSize: "11px", color: "#6b7280" }}>{k}</div><div style={{ fontSize: "13px" }}>{v}</div></div>
+                <div key={k}><div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>{k}</div><div style={{ fontSize: "13px" }}>{v}</div></div>
               ))}
             </div>
             {(a.detalle || a.notas) && (
               <>
                 <div style={{ fontSize: "12px", fontWeight: 700, margin: "14px 0 6px" }}>Condiciones</div>
-                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "12px", color: "#374151", margin: 0 }}>{a.detalle || a.notas}</pre>
+                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "12px", color: "var(--c-text-2)", margin: 0 }}>{a.detalle || a.notas}</pre>
               </>
             )}
             {a.archivo_word ? (
-              <a href={`/api/archivo?path=${encodeURIComponent("datos/2025/comercial/" + a.archivo_word)}`} style={{ display: "inline-flex", gap: "5px", alignItems: "center", marginTop: "14px", fontSize: "13px", color: "#185fa5" }}>
+              <a href={`/api/archivo?path=${encodeURIComponent("datos/2025/comercial/" + a.archivo_word)}`} style={{ display: "inline-flex", gap: "5px", alignItems: "center", marginTop: "14px", fontSize: "13px", color: "var(--color-primary-text)" }}>
                 <Download size={13} /> Descargar acuerdo firmado (Word)
               </a>
-            ) : <div style={{ marginTop: "14px", fontSize: "12px", color: "#9ca3af" }}>Sin documento adjunto</div>}
+            ) : <div style={{ marginTop: "14px", fontSize: "12px", color: "var(--c-text-muted)" }}>Sin documento adjunto</div>}
           </div>
         </div>
       )}

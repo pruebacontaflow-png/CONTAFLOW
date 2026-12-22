@@ -54,25 +54,25 @@ export default function VencimientosPage() {
     totalPendiente: pendientes.reduce((a, v) => a + (v.importe || 0), 0),
   };
 
-  const colorMap = { green: { bg: '#e6f4f0', text: '#0F6E56', label: 'Al día' }, yellow: { bg: '#fef3e2', text: '#854F0B', label: 'Próximo' }, red: { bg: '#f9ece7', text: '#993C1D', label: 'Urgente/Vencido' } };
+  const colorMap = { green: { bg: 'var(--color-positive-light)', text: 'var(--color-positive-text)', label: 'Al día' }, yellow: { bg: 'var(--color-warning-light)', text: 'var(--color-warning-text)', label: 'Próximo' }, red: { bg: 'var(--color-negative-light)', text: 'var(--color-negative-text)', label: 'Urgente/Vencido' } };
 
   return (
     <AppLayout>
-      <div style={{ background: 'white', borderBottom: '0.5px solid rgba(0,0,0,0.10)', padding: '0 28px', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+      <div style={{ background: 'var(--color-card)', borderBottom: '0.5px solid var(--color-border)', padding: '0 28px', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
         <div style={{ fontSize: '16px', fontWeight: '600' }}>Vencimientos</div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', cursor: 'pointer' }}>
             <input type="checkbox" checked={incluirPagados} onChange={(e) => setIncluirPagados(e.target.checked)} />
             Incluir pagados
           </label>
-          <div style={{ display: 'flex', border: '0.5px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', border: '0.5px solid var(--c-line)', borderRadius: '8px', overflow: 'hidden' }}>
             <button
               onClick={() => setVista('lista')}
-              style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 12px', fontSize: '12px', border: 'none', cursor: 'pointer', background: vista === 'lista' ? '#185fa5' : 'white', color: vista === 'lista' ? 'white' : '#6b7280', fontWeight: '600', fontFamily: 'inherit' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 12px', fontSize: '12px', border: 'none', cursor: 'pointer', background: vista === 'lista' ? 'var(--color-primary)' : 'var(--color-card)', color: vista === 'lista' ? 'white' : 'var(--color-text-secondary)', fontWeight: '600', fontFamily: 'inherit' }}
             ><List size={13} /> Lista</button>
             <button
               onClick={() => setVista('calendario')}
-              style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 12px', fontSize: '12px', border: 'none', cursor: 'pointer', background: vista === 'calendario' ? '#185fa5' : 'white', color: vista === 'calendario' ? 'white' : '#6b7280', fontWeight: '600', fontFamily: 'inherit' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 12px', fontSize: '12px', border: 'none', cursor: 'pointer', background: vista === 'calendario' ? 'var(--color-primary)' : 'var(--color-card)', color: vista === 'calendario' ? 'white' : 'var(--color-text-secondary)', fontWeight: '600', fontFamily: 'inherit' }}
             ><Calendar size={13} /> Calendario</button>
           </div>
           {isAdmin && (
@@ -87,13 +87,13 @@ export default function VencimientosPage() {
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
           {[
-            { label: 'Vencidos', val: stats.vencidos, color: '#993C1D', bg: '#f9ece7' },
-            { label: 'Próximos 7 días', val: stats.urgentes, color: '#854F0B', bg: '#fef3e2' },
-            { label: 'Próximos 30 días', val: stats.proximos, color: '#185fa5', bg: '#e8f0fa' },
-            { label: 'Total a pagar', val: formatCurrency(stats.totalPendiente), color: '#0F6E56', bg: '#e6f4f0', isCurrency: true },
+            { label: 'Vencidos', val: stats.vencidos, color: 'var(--color-negative-text)', bg: 'var(--color-negative-light)' },
+            { label: 'Próximos 7 días', val: stats.urgentes, color: 'var(--color-warning-text)', bg: 'var(--color-warning-light)' },
+            { label: 'Próximos 30 días', val: stats.proximos, color: 'var(--color-primary-text)', bg: 'var(--color-primary-light)' },
+            { label: 'Total a pagar', val: formatCurrency(stats.totalPendiente), color: 'var(--color-positive-text)', bg: 'var(--color-positive-light)', isCurrency: true },
           ].map(s => (
-            <div key={s.label} style={{ background: 'white', borderRadius: '12px', padding: '16px 20px', border: '0.5px solid rgba(0,0,0,0.10)' }}>
-              <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '6px' }}>{s.label}</div>
+            <div key={s.label} style={{ background: 'var(--color-card)', borderRadius: '12px', padding: '16px 20px', border: '0.5px solid var(--color-border)' }}>
+              <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginBottom: '6px' }}>{s.label}</div>
               <div style={{ fontSize: '24px', fontWeight: '700', color: s.color }}>{s.isCurrency ? s.val : s.val}</div>
             </div>
           ))}
@@ -101,9 +101,9 @@ export default function VencimientosPage() {
 
         {vista === 'lista' ? (
           /* Tabla */
-          <div style={{ background: 'white', borderRadius: '12px', border: '0.5px solid rgba(0,0,0,0.10)', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--color-card)', borderRadius: '12px', border: '0.5px solid var(--color-border)', overflow: 'hidden' }}>
             {loading ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#6b7280' }}>Cargando...</div>
+              <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Cargando...</div>
             ) : (
               <table className="data-table">
                 <thead>
@@ -111,7 +111,7 @@ export default function VencimientosPage() {
                 </thead>
                 <tbody>
                   {vencimientos.length === 0 ? (
-                    <tr><td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: '#9ca3af' }}>Sin vencimientos</td></tr>
+                    <tr><td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>Sin vencimientos</td></tr>
                   ) : vencimientos.map((v) => {
                     const dias = getDiasHastaVencimiento(v.fecha_vencimiento);
                     const col = v.estado === 'pagado' ? 'green' : getColorVencimiento(dias);
@@ -138,15 +138,15 @@ export default function VencimientosPage() {
                             {v.estado === 'pagado' ? 'Pagado' : 'Pendiente'}
                           </span>
                         </td>
-                        <td style={{ textAlign: 'right', fontWeight: '700', color: v.estado === 'pagado' ? '#9ca3af' : '#993C1D' }}>
+                        <td style={{ textAlign: 'right', fontWeight: '700', color: v.estado === 'pagado' ? 'var(--c-text-muted)' : 'var(--color-negative-text)' }}>
                           {v.importe > 0 ? formatCurrency(v.importe) : '—'}
                         </td>
                         <td>
                           {isAdmin && v.tipo === 'fiscal' && v.estado !== 'pagado' && (
                             <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
-                              <button onClick={() => marcarPagado(v.id, v)} style={{ ...iconBtn, background: '#e6f4f0', color: '#0F6E56' }} title="Marcar como pagado"><Check size={13} /></button>
+                              <button onClick={() => marcarPagado(v.id, v)} style={{ ...iconBtn, background: 'var(--color-positive-light)', color: 'var(--color-positive-text)' }} title="Marcar como pagado"><Check size={13} /></button>
                               <button onClick={() => { setForm({ descripcion: v.descripcion, fecha_vencimiento: v.fecha_vencimiento, importe: String(v.importe), estado: v.estado }); setEditId(v.id); setShowForm(true); }} style={iconBtn}><Edit2 size={13} /></button>
-                              <button onClick={async () => { if (confirm('¿Eliminar?')) { await fetch(`/api/vencimientos/${v.id}`, {method:'DELETE'}); fetchData(); } }} style={{ ...iconBtn, color: '#993C1D' }}><Trash2 size={13} /></button>
+                              <button onClick={async () => { if (confirm('¿Eliminar?')) { await fetch(`/api/vencimientos/${v.id}`, {method:'DELETE'}); fetchData(); } }} style={{ ...iconBtn, color: 'var(--color-negative-text)' }}><Trash2 size={13} /></button>
                             </div>
                           )}
                         </td>
@@ -177,7 +177,7 @@ export default function VencimientosPage() {
       {showForm && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div onClick={() => setShowForm(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)' }} />
-          <div style={{ position: 'relative', background: 'white', borderRadius: '12px', padding: '28px', width: '440px' }}>
+          <div style={{ position: 'relative', background: 'var(--color-card)', borderRadius: '12px', padding: '28px', width: '440px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '16px', fontWeight: '700' }}>{editId ? 'Editar vencimiento' : 'Nuevo vencimiento fiscal'}</div>
               <button onClick={() => setShowForm(false)} style={iconBtn}><X size={18} /></button>
@@ -214,10 +214,10 @@ export default function VencimientosPage() {
   );
 }
 
-const labelStyle: React.CSSProperties = { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '5px' };
-const iconBtn: React.CSSProperties = { background: '#f7f8fa', border: '0.5px solid rgba(0,0,0,0.10)', borderRadius: '7px', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#6b7280' };
-const primaryBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '7px', background: '#185fa5', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit' };
-const cancelBtn: React.CSSProperties = { background: 'white', color: '#374151', border: '0.5px solid rgba(0,0,0,0.15)', borderRadius: '8px', padding: '9px 20px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit' };
+const labelStyle: React.CSSProperties = { display: 'block', fontSize: '12px', fontWeight: '500', color: 'var(--c-text-2)', marginBottom: '5px' };
+const iconBtn: React.CSSProperties = { background: 'var(--c-surface)', border: '0.5px solid var(--color-border)', borderRadius: '7px', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-text-secondary)' };
+const primaryBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '7px', background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit' };
+const cancelBtn: React.CSSProperties = { background: 'var(--color-card)', color: 'var(--c-text-2)', border: '0.5px solid var(--color-border-strong)', borderRadius: '8px', padding: '9px 20px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit' };
 
 const MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const DIAS_SEMANA = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
@@ -248,17 +248,17 @@ function CalendarioVencimientos({ vencimientos, calMes, setCalMes, calDiaSelecci
 
   return (
     <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
-      <div style={{ flex: 1, background: 'white', borderRadius: '12px', border: '0.5px solid rgba(0,0,0,0.10)', padding: '20px' }}>
+      <div style={{ flex: 1, background: 'var(--color-card)', borderRadius: '12px', border: '0.5px solid var(--color-border)', padding: '20px' }}>
         {/* Nav mes */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <button onClick={prevMes} style={{ ...iconBtn }}><ChevronLeft size={16} /></button>
-          <span style={{ fontSize: '15px', fontWeight: '700', color: '#1a1a2e' }}>{MESES_ES[month]} {year}</span>
+          <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-text)' }}>{MESES_ES[month]} {year}</span>
           <button onClick={nextMes} style={{ ...iconBtn }}><ChevronRight size={16} /></button>
         </div>
         {/* Días semana */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', marginBottom: '4px' }}>
           {DIAS_SEMANA.map(d => (
-            <div key={d} style={{ textAlign: 'center', fontSize: '11px', fontWeight: '600', color: '#9ca3af', padding: '4px 0' }}>{d}</div>
+            <div key={d} style={{ textAlign: 'center', fontSize: '11px', fontWeight: '600', color: 'var(--c-text-muted)', padding: '4px 0' }}>{d}</div>
           ))}
         </div>
         {/* Grid días */}
@@ -271,7 +271,7 @@ function CalendarioVencimientos({ vencimientos, calMes, setCalMes, calDiaSelecci
             const esSel = isoDate === calDiaSeleccionado;
             const colores = items.map(v => {
               const dias = getDiasHastaVencimiento(v.fecha_vencimiento);
-              return v.estado === 'pagado' ? '#0F6E56' : getColorVencimiento(dias) === 'red' ? '#993C1D' : getColorVencimiento(dias) === 'yellow' ? '#854F0B' : '#0F6E56';
+              return v.estado === 'pagado' ? 'var(--chart-positive)' : getColorVencimiento(dias) === 'red' ? 'var(--chart-negative)' : getColorVencimiento(dias) === 'yellow' ? 'var(--chart-warning)' : 'var(--chart-positive)';
             });
             return (
               <div
@@ -281,8 +281,8 @@ function CalendarioVencimientos({ vencimientos, calMes, setCalMes, calDiaSelecci
                   borderRadius: '8px',
                   padding: '6px 4px',
                   minHeight: '48px',
-                  background: esSel ? '#e8f0fa' : esHoy ? '#f0f7ff' : 'transparent',
-                  border: esHoy ? '1.5px solid #185fa5' : esSel ? '1.5px solid #185fa5' : '0.5px solid transparent',
+                  background: esSel ? 'var(--color-primary-light)' : esHoy ? 'var(--tint-blue)' : 'transparent',
+                  border: esHoy ? '1.5px solid var(--color-primary)' : esSel ? '1.5px solid var(--color-primary)' : '0.5px solid transparent',
                   cursor: items.length > 0 ? 'pointer' : 'default',
                   display: 'flex',
                   flexDirection: 'column',
@@ -290,13 +290,13 @@ function CalendarioVencimientos({ vencimientos, calMes, setCalMes, calDiaSelecci
                   gap: '3px',
                 }}
               >
-                <span style={{ fontSize: '12px', fontWeight: esHoy ? '700' : '400', color: esHoy ? '#185fa5' : '#374151' }}>{dia}</span>
+                <span style={{ fontSize: '12px', fontWeight: esHoy ? '700' : '400', color: esHoy ? 'var(--color-primary-text)' : 'var(--c-text-2)' }}>{dia}</span>
                 {items.length > 0 && (
                   <div style={{ display: 'flex', gap: '2px', flexWrap: 'wrap', justifyContent: 'center' }}>
                     {colores.slice(0, 3).map((c, ci) => (
                       <div key={ci} style={{ width: '6px', height: '6px', borderRadius: '50%', background: c }} />
                     ))}
-                    {items.length > 3 && <span style={{ fontSize: '9px', color: '#6b7280' }}>+{items.length - 3}</span>}
+                    {items.length > 3 && <span style={{ fontSize: '9px', color: 'var(--color-text-secondary)' }}>+{items.length - 3}</span>}
                   </div>
                 )}
               </div>
@@ -307,8 +307,8 @@ function CalendarioVencimientos({ vencimientos, calMes, setCalMes, calDiaSelecci
 
       {/* Panel lateral - día seleccionado */}
       {calDiaSeleccionado && selItems.length > 0 && (
-        <div style={{ width: '300px', background: 'white', borderRadius: '12px', border: '0.5px solid rgba(0,0,0,0.10)', padding: '16px' }}>
-          <div style={{ fontSize: '13px', fontWeight: '700', color: '#1a1a2e', marginBottom: '12px' }}>
+        <div style={{ width: '300px', background: 'var(--color-card)', borderRadius: '12px', border: '0.5px solid var(--color-border)', padding: '16px' }}>
+          <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-text)', marginBottom: '12px' }}>
             {formatDate(calDiaSeleccionado)} · {selItems.length} vencimiento{selItems.length !== 1 ? 's' : ''}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -318,7 +318,7 @@ function CalendarioVencimientos({ vencimientos, calMes, setCalMes, calDiaSelecci
               const c = colorMap[col];
               return (
                 <div key={i} style={{ padding: '10px 12px', borderRadius: '8px', border: `0.5px solid ${c.text}30`, background: c.bg }}>
-                  <div style={{ fontSize: '12px', fontWeight: '600', color: '#1a1a2e', marginBottom: '3px' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--color-text)', marginBottom: '3px' }}>
                     {v.tipo === 'factura_recibida' ? `${v.descripcion} · ${v.tipo_comprobante}-${v.numero}` : v.descripcion}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
