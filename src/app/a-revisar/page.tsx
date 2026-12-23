@@ -45,6 +45,19 @@ export default function ARevisarPage() {
         </p>
         {!d ? <p>Cargando…</p> : d.error ? <p>{d.error}</p> : (
           <>
+            {d.a_confirmar?.length > 0 && (
+              <section style={{ marginBottom: 28 }}>
+                <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>Para confirmar con Ro o la contadora <span style={{ color: "var(--c-text-muted)", fontWeight: 500 }}>· {d.a_confirmar.length}</span></h2>
+                <div style={{ overflowX: "auto" }}>
+                  <table className="table" style={{ width: "100%", fontSize: 12 }}>
+                    <thead><tr><th>Tema</th><th>Referencia</th><th>Detalle</th><th style={{ textAlign: "right" }}>Importe</th></tr></thead>
+                    <tbody>{d.a_confirmar.map((x: any) => (
+                      <tr key={x.id}><td>{x.area}</td><td>{x.referencia}</td><td style={{ maxWidth: 520 }}>{x.detalle}</td><td style={{ textAlign: "right" }}>{x.importe ? formatCurrency(x.importe) : "—"}</td></tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              </section>
+            )}
             <Tabla titulo="Facturas recibidas a revisar" filas={d.recibidas} vacio="No hay facturas recibidas a revisar." />
             <Tabla titulo="Facturas emitidas a revisar" filas={d.emitidas} vacio="No hay facturas emitidas a revisar." />
             <section style={{ marginBottom: 28 }}>

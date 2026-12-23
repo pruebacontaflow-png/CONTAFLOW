@@ -1054,6 +1054,16 @@ async function initializeSchema() {
     importe REAL NOT NULL DEFAULT 0,
     created_at TEXT DEFAULT (datetime('now'))
   )`);
+  // Etapa 10 (correcciones): certificados de retenciones sufridas y lista para confirmar
+  await addColumnIfMissing("retenciones_sufridas", "certificado_path TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_sufridas", "fuente TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_sufridas", "observaciones TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_sufridas", "factura_id INTEGER");
+  await addColumnIfMissing("retenciones_sufridas", "cuenta_codigo TEXT DEFAULT ''");
+  await c.execute(`CREATE TABLE IF NOT EXISTS a_confirmar (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, area TEXT DEFAULT '', referencia TEXT DEFAULT '', detalle TEXT DEFAULT '',
+    importe REAL DEFAULT 0, creado_por TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now','localtime')), resuelto INTEGER DEFAULT 0
+  )`);
   await addColumnIfMissing("extractos_bancarios", "origen TEXT DEFAULT 'historico_2025'");
   await addColumnIfMissing("extractos_lineas", "origen TEXT DEFAULT 'historico_2025'");
   await addColumnIfMissing("ordenes_pago", "op_nro_tango TEXT DEFAULT ''");

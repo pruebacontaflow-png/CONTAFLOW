@@ -26,5 +26,7 @@ export async function GET() {
      FROM facturas_emitidas f JOIN clientes c ON c.id=f.cliente_id
      WHERE f.estado='cobrada' AND NOT EXISTS (SELECT 1 FROM recibos_cobro_items ri JOIN recibos_cobro r ON r.id=ri.recibo_id AND COALESCE(r.anulado,0)=0 WHERE ri.factura_id=f.id)
      ORDER BY f.fecha_emision, f.id`);
-  return NextResponse.json({ recibidas, emitidas, pendientes_facturar, cobros_con_diferencia, cobradas_sin_recibo });
+  await db.run(`CREATE TABLE IF NOT EXISTS a_confirmar (id INTEGER PRIMARY KEY AUTOINCREMENT, area TEXT DEFAULT '', referencia TEXT DEFAULT '', detalle TEXT DEFAULT '', importe REAL DEFAULT 0, creado_por TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now','localtime')), resuelto INTEGER DEFAULT 0)`);
+  const a_confirmar = await db.all(`SELECT * FROM a_confirmar WHERE COALESCE(resuelto,0)=0 ORDER BY id`);
+  return NextResponse.json({ recibidas, emitidas, pendientes_facturar, cobros_con_diferencia, cobradas_sin_recibo, a_confirmar });
 }
