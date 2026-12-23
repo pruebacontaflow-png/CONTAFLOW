@@ -298,7 +298,7 @@ export async function calcularSistema(db: Db, p: Parametros) {
     const vto = fechaOk(f.fecha_vencimiento) ? dia(f.fecha_vencimiento) : dia(f.fecha_emision);
     if (!fechaOk(vto)) continue;
     const comun = { moneda: String(f.moneda || "ARS"), flujo: "proyectado" as const, rubro: total >= 0 ? RUBROS.proveedores : "Notas de crédito recibidas", sub: String(f.proveedor), tipo: "factura_recibida", id: Number(f.id), texto: `${numFac(f)} — ${f.proveedor}`, href: "/facturas-recibidas" };
-    if (f.estado === "pendiente_pago" && f.estado_pago !== "NO PAGAR") {
+    if (f.estado === "pendiente_pago" && f.estado_pago !== "NO PAGAR" && !String(f.estado_pago || "").startsWith("Diferencia a definir")) {
       const saldo = redondear(total - Number(f.credito_interno || 0) - (pagadoPorFactura.get(Number(f.id)) || 0));
       const lote = lotePorFactura.get(Number(f.id));
       const fechaBase = lote?.estado === "aprobado" && lote.fecha ? lote.fecha : vto;

@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
   if (!f) return NextResponse.json({ error: "La factura no existe" }, { status: 404 });
   if (f.estado !== "pendiente_pago") return NextResponse.json({ error: "Solo se pueden agregar facturas aprobadas y pendientes de pago" }, { status: 400 });
   if (f.estado_pago === "NO PAGAR") return NextResponse.json({ error: "La factura está marcada como NO PAGAR" }, { status: 400 });
+  if (String(f.estado_pago || "").startsWith("Diferencia a definir")) return NextResponse.json({ error: "El saldo de esta factura es una diferencia a definir: no se incluye en lotes hasta resolverla" }, { status: 400 });
   if (String(f.tipo_comprobante).startsWith("Nota de Cr")) return NextResponse.json({ error: "Las notas de crédito se aplican al armar el lote" }, { status: 400 });
   if ((f.moneda || "ARS") !== "ARS") return NextResponse.json({ error: "Los lotes son en pesos: esta factura está en otra moneda" }, { status: 400 });
   const saldo = Math.round((Number(f.importe_total) - Number(f.credito_interno || 0) - Number(f.pagado)) * 100) / 100;

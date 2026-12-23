@@ -306,7 +306,7 @@ export async function GET() {
       `SELECT COALESCE(SUM(al.haber),0) - COALESCE(SUM(al.debe),0) AS saldo
        FROM asientos_lineas al JOIN plan_cuentas pc ON pc.id = al.cuenta_id WHERE pc.codigo = '21101'`
     );
-    const pend: any = await db.get(`SELECT COALESCE(SUM(importe_total),0) AS total, COUNT(*) AS n FROM facturas_recibidas WHERE estado = 'pendiente_pago'`);
+    const pend: any = await db.get(`SELECT COALESCE(SUM(importe_total - COALESCE((SELECT SUM(CASE WHEN i.importe=0 THEN facturas_recibidas.importe_total ELSE i.importe END) FROM ordenes_pago_items i JOIN ordenes_pago o ON o.id=i.orden_pago_id AND o.estado='pagada' WHERE i.factura_id=facturas_recibidas.id),0)),0) AS total, COUNT(*) AS n FROM facturas_recibidas WHERE estado = 'pendiente_pago'`);
     const saldo = Number(s?.saldo || 0);
     const esperado = Number(pend?.total || 0);
     const diff = saldo - esperado;

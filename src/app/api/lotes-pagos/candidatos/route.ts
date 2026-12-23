@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
      LEFT JOIN proveedores p ON p.id = fr.proveedor_id
      WHERE fr.estado = 'pendiente_pago'
        AND COALESCE(fr.estado_pago, '') NOT IN ('NO PAGAR')
+       AND COALESCE(fr.estado_pago, '') NOT LIKE 'Diferencia a definir%'
        AND fr.id NOT IN (
          SELECT lpi.factura_id FROM lotes_pago_items lpi
          JOIN lotes_pago lp ON lp.id = lpi.lote_id
