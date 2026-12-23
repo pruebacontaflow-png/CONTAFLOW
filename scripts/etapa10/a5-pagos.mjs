@@ -5,8 +5,6 @@ const { actualizarEstadoFacturas } = lib("ordenes-pago"); const { asientoPago } 
 const pg = hoja("05_Pagos_Cobros_y_Lotes.xlsx", "Pagos por factura");
 const optango = hoja("05_Pagos_Cobros_y_Lotes.xlsx", "OP Tango 2024-2025").filter(r => !txt(r.Anulado));
 const BANCO = 13;
-let banco2024 = (await db.get("select id from cuentas_bancarias where banco like '%libros Tango 2024%'"))?.id;
-if (!banco2024 && APLICAR) { const r = await db.run("INSERT INTO cuentas_bancarias (banco,tipo,moneda,saldo_actual,cuenta_contable_id,numero_cuenta) VALUES ('Credicoop (libros Tango 2024)','Cuenta Corriente','ARS',6843056.42,41,'')"); banco2024 = Number(r.lastInsertRowid); }
 const provs = await db.all("select id,cuit,razon_social,nombre_en_cxp from proveedores"); const pCuit = new Map(provs.map(p => [cuitSolo(p.cuit), p])); const pNom = new Map(provs.flatMap(p => [[norm(p.razon_social), p], [norm(p.nombre_en_cxp), p]]).filter(([k]) => k));
 const fcs = await db.all("select f.id,f.proveedor_id,f.cuit_emisor,p.cuit pcuit,f.punto_venta,f.numero,f.tipo_comprobante,f.estado,f.importe_total,f.fecha_emision from facturas_recibidas f join proveedores p on p.id=f.proveedor_id");
 const idx = new Map(); for (const f of fcs) { const k = [cuitSolo(f.cuit_emisor || f.pcuit), Number(f.punto_venta), Number(f.numero)].join("|"); (idx.get(k) ?? idx.set(k, []).get(k)).push(f); }
@@ -85,7 +83,7 @@ if (APLICAR) {
     const res = await db.run(
       `INSERT INTO ordenes_pago (proveedor_id,fecha,numero,importe_bruto,total_retenciones,importe_neto,cuenta_bancaria_id,estado,observaciones,comprobante_path,comprobante_paths,concepto,origen,medio_pago,cuit_proveedor,nombre_en_banco,op_nro_tango,linea_extracto_id,a_revisar,revisar_motivo,pago_a_cuenta_2024)
        VALUES (?,?,?,?,?,?,?,'pagada',?,?,?,?,'paquete_2024_2026','transferencia',?,?,?,?,?,?,?)`,
-      [o.prov.id, o.fecha, o.numero, o.bruto, o.ret, o.neto, y === "2024" ? banco2024 : BANCO, obs, comp[0] || "", comp.join(";"), o.items.length ? `Pago FC ${o.items.map(f => f.numero).join(", ")}` : "Pago a cuenta", o.prov.cuit, o.prov.razon_social, o.opm, o.linea?.id ?? null, revisar, motivo, o.sinFactura && y === "2024" ? 1 : 0]);
+      [o.prov.id, o.fecha, o.numero, o.bruto, o.ret, o.neto, BANCO, obs, comp[0] || "", comp.join(";"), o.items.length ? `Pago FC ${o.items.map(f => f.numero).join(", ")}` : "Pago a cuenta", o.prov.cuit, o.prov.razon_social, o.opm, o.linea?.id ?? null, revisar, motivo, o.sinFactura && y === "2024" ? 1 : 0]);
     const id = Number(res.lastInsertRowid);
     for (const f of o.items) await db.run("INSERT INTO ordenes_pago_items (orden_pago_id,factura_id,importe,tipo,descripcion) VALUES (?,?,0,'factura',?)", [id, f.id, `${f.tipo_comprobante} ${f.punto_venta}-${f.numero}`]);
     if (o.ret > 0) await db.run("INSERT INTO retenciones_aplicadas (orden_pago_id,tipo,descripcion,base_calculo,alicuota,importe,certificado_numero,fecha,cuit_retenido,retenido,comprobante_origen) VALUES (?,'ganancias','Retención de Ganancias (Tango)',?,0,?,?,?,?,?,?)", [id, o.bruto, o.ret, `Tango ${o.opm}`, o.fecha, o.prov.cuit, o.prov.razon_social, `Tango ${o.opm}`]);
