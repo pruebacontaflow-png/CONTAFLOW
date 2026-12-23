@@ -52,18 +52,22 @@ Corregí la 306 (cliente Libero, $ 4.980.701,23), cargá la 307 (Libero, $ 1.028
 ## 7. Retenciones sufridas (cobros por menos que la factura)
 Son retenciones que hace el cliente. **Se mantiene la cuenta 11413 "Retención sin identificar"** para las que no tienen certificado, igual que en Tango.
 
-- **2024-2025:** clasificá según los asientos de Tesorería de Tango (`08_Contabilidad.xlsx`, hoja "Asientos tesoreria Tango"). Son 111 recibos con **$ 23.703.432,60**, que se dividen en:
+- **2024-2025:** clasificá según la hoja "Cobros 2024-2025 Tango" de `09_Retenciones_en_Cobros.xlsx` (sale de los asientos de Tesorería de Tango). Son 111 recibos con **$ 23.703.432,60**, que se dividen en:
   - Ganancias (11408): **$ 13.194.481,58**;
   - IIBB (11409): **$ 4.668.480,95**;
   - sin identificar (11413): **$ 5.840.470,07**.
 
   Los asientos de cobro de ContaFlow tienen que usar esas mismas cuentas y dar esos mismos totales.
-- **2026:** son 54 cobros con **$ 25.940.463,78** de diferencia. Ro encontró en el mail los certificados de 11 cobros, que cuadran al centavo con la diferencia del banco:
-  - Opticom, FC 309, 310, 330, 339 y 346: Ganancias + IIBB;
-  - Geo Media, FC 316, 326 y 327: Ganancias;
-  - MDA, FC 317, 344 y 352: Ganancias.
+- **2026:** son 54 cobros con **$ 25.940.463,78** de diferencia. Ro actualizó el paquete:
+  - **`09_Retenciones_en_Cobros.xlsx`**: hoja "Cobros 2024-2025 Tango" (cada recibo con Ganancias 11408, IIBB 11409 y sin identificar 11413), hoja "Cobros 2026 Banco vs FC" (por cobro: total de las FC, ingreso al banco, retención de Ganancias e IIBB según certificado, diferencia sin certificado y archivo del certificado) y hoja "Notas" con las fuentes;
+  - **`PDF/Retenciones_Cobros_2026/`**: los 11 certificados, nombrados con el cliente y la factura (Opticom FC 309, 310, 330, 339 y 346; Geo Media FC 316, 326 y 327; MDA FC 317, 344 y 352).
 
-  Si los PDF de esos certificados están en `datos/certificados-sufridos/`, cargalos en Retenciones sufridas y reclasificá de 11413 a 11408 (Ganancias) o 11409 (IIBB) con el importe de cada certificado. Si no están, dejalos en 11413 marcados "certificado recibido, falta cargarlo".
+  Usá ese archivo como fuente:
+  - cargá cada certificado en Retenciones sufridas con su PDF (copialo a `facturas-pdf/`);
+  - reclasificá de 11413 a **11408 (Ganancias)** o **11409 (IIBB)** con el importe exacto de la planilla;
+  - la "Diferencia sin certificado" queda en **11413**.
+
+  Los totales de la planilla tienen que coincidir con los asientos de ContaFlow.
 - Los demás no tienen certificado. Armá en Retenciones sufridas una lista **"Certificados a pedir"** por cliente, con factura, fecha e importe: La Matanza, Tránsito Seguro, Latina/Minor, Nespresso, Hotelga, Clyhp, OMD y los meses que faltan de Opticom, MDA y Geo Media.
 - La reclasificación definitiva de cada una la confirma la contadora. Anotalo en `docs/decisiones-pendientes.md`.
 
