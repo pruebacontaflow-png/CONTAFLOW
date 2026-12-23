@@ -374,3 +374,17 @@ Prompt: `docs/prompt_contaflow_etapa10-correcciones.md`. Informe punto por punto
 - [x] **Nueva sección «Para confirmar»** en A revisar (4 temas: Hitcowork $ 1.000, Azar FC 250, FC 335/303/332, ERA OP 632).
 - [x] **Control final:** `f-control.mjs` vuelve a dar los 6 saldos del paquete al centavo (deuda 19 / $ 21.868.142,41; cobranzas 12 / $ 65.414.266,40; DAK 8 / $ 64.799.999,99; Credicoop $ 53.563.637,60; impuestos vencidos sin cambio). Único cambio: «A revisar» recibidas 71 → 69 ($ 22.902.003,92 → $ 21.752.003,92) porque Ro marcó pagadas la FC 328 de Durand y la FC 250 de Azar en el paquete. Controles de cuadre: 9 ✅ / 12 🔴 (ahora ✅ «Facturas pagadas tienen OP» y «Cobradas sin asiento/fecha»); `npx tsc --noEmit` limpio.
 - [ ] **Pendiente de Ro / la contadora (⬜):** ver `decisiones-pendientes.md`, punto 16 (retenciones definitivas, 8 recibos de Tango sin factura única, $ 1.000 Hitcowork, $ 50.554,71 ERA, FC 303/332, nombre de la cuenta 11413).
+
+
+## Ítem 27 — Etapa 10: cierre de los «Para confirmar» y retenciones de La Matanza (23/12/2026)
+
+Prompt: `docs/prompt_contaflow_etapa10-cierre.md`. Informe en `docs/control-paquete-2024-2026.md` (sección 0, con las tablas 0.1 a 0.3). Script: `scripts/etapa10/cor-cierre.mjs` (simula salvo `--aplicar`). Backup `etapa10-cierre`; commit y push por punto; todo con reverso.
+
+- [x] **1. Hitcowork:** retención de Ganancias régimen 94 $ 111.648 (certificado 0000-2025-000057, PDF pendiente de adjuntar); $ 1.000 quedan como saldo de la factura («Diferencia a definir — no incluir en lotes»), visibles en la cuenta corriente; la factura se guarda en pesos. La deuda del paquete queda $ 1.000 por encima (explicado).
+- [x] **2. Azar Matarrese:** pago anticipado del 02/11/2026 (FC 226, 249 y 250); texto «02/11/2025» corregido.
+- [x] **3. E.R.A. OP 632:** retención de Ganancias $ 50.554,71 (certificado 00001-2026-00000118, régimen 94, base $ 2.594.905,71), neto $ 3.084.241,21, línea del extracto vinculada, asiento reversado/regenerado; entra en el SICORE de octubre.
+- [x] **4. FE 303 y 332:** cliente LIBERO con reverso del asiento de venta y del recibo.
+- [x] **5. 8 recibos de Tango ($ 470.842,87):** retenciones cargadas a nivel de recibo (sin asiento hasta asignar factura); lista con candidatas para Ro; totales 2024-25 iguales a la planilla (Ganancias $ 13.194.481,58 · IIBB $ 4.668.480,95 · sin identificar $ 5.840.470,07).
+- [x] **6. La Matanza 2026:** 30 certificados (15 + 15) con su PDF; Ganancias $ 5.641.216,88 e IIBB $ 8.580.000,00 reclasificados de 11413 a 11408/11409; grupos de varias facturas con la OP asignada por orden; FC 151 y 156 anuladas sin cobro ni retención. «Certificados a pedir» ya no incluye La Matanza 2026.
+- [x] **Control final:** `f-control.mjs` da los 6 saldos del paquete al centavo, salvo los $ 1.000 de Hitcowork (explicados). Controles de cuadre 9 ✅ / 12 🔴 (11301 sigue solo con los $ 9.300.000 de apertura + $ 0,06); `npx tsc --noEmit` limpio. «Para confirmar» quedó vacío.
+- [ ] **Pendiente de Ro / la contadora (⬜):** ver `decisiones-pendientes.md`, punto 16 (PDF del certificado de Hitcowork y sus $ 1.000, factura de cada uno de los 8 recibos de Tango, 29 FE cobradas sin cobro identificado, nombre de la cuenta 11413).

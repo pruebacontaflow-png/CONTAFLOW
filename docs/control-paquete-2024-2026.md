@@ -13,45 +13,161 @@ Verificadas contra el PDF y ARCA según Ro. Backups antes de cada bloque (`etapa
 
 | # | Punto | Estado | Qué quedó en ContaFlow |
 |---|---|---|---|
-| 1 | HITCOWORK FA 00002-00005279 | ✅ corregido | USD 1.573 × TC 1.440 = **$ 2.265.120** (neto $ 1.872.000 + IVA $ 393.120). Pagada el 14/11/2025 con la OP 164 de Tango (neto $ 2.152.472 = $ 2.264.120 − retención Ganancias $ 111.648; el asiento de pago se reversó y regeneró). El proveedor no tiene cuenta contable: no lleva asiento de compra. **Queda $ 1.000 sin explicar** entre la factura y lo que imputó la OP 164 → «Para confirmar». |
+| 1 | HITCOWORK FA 00002-00005279 | ✅ corregido y cerrado | USD 1.573 × TC 1.440 = **$ 2.265.120** (neto $ 1.872.000 + IVA $ 393.120). OP 164 del 14/11/2025: transferencia $ 2.152.472 + **retención de Ganancias régimen 94 $ 111.648, certificado 0000-2025-000057** (informado por Ro; el PDF no está en el paquete: queda el campo del archivo vacío para adjuntarlo; la OP de Tango lo numera 00001-2025-00000027). La OP cancela $ 2.264.120: **quedan $ 1.000 como saldo de la factura** («pagada parcialmente»), marcados «Diferencia a definir — no incluir en lotes» (visibles en la cuenta corriente de Hitcowork). La deuda con proveedores queda $ 1.000 por encima del paquete (sección 1). |
 | 2 | PITOCCO FC 228 + NC C 00001-00000011 | ✅ corregido | FC 228 = **$ 4.000.000**, NC 11 = −$ 100.000 imputada a la FC; el pago de $ 3.900.000 cierra la FC neta de la NC. Asientos regenerados con reverso. |
-| 3 | AZAR MATARRESE FC 249 / FC 250 | ✅ corregido | FC 249 = **$ 1.100.000**, FC 250 = **$ 10.000** pagada; la transferencia del 02/11/2025 de **$ 1.850.000** = FC 226 + FC 249 + FC 250. La FC 250 figura con fecha 30/11 (posterior al pago): «Para confirmar». |
+| 3 | AZAR MATARRESE FC 249 / FC 250 | ✅ corregido y cerrado | FC 249 = **$ 1.100.000**, FC 250 = **$ 10.000**. La transferencia del **02/11/2026** de **$ 1.850.000** fue un **pago anticipado** que cubre la FC 226 ($ 740.000), la 249 ($ 1.100.000) y la 250 ($ 10.000): las tres figuran pagadas el 02/11/2026 y la OP dice «Pago anticipado: FC 249 y 250 emitidas después del pago». |
 | 4 | DURAND FC 327 / FC 328 / NC 16 | ✅ corregido | FC 327 (27/03/2026, **$ 1.640.000**) **anulada por la NC 16**; FC 328 (**$ 1.140.000**) pagada con las OP 347 y 346 (los ítems de esas OP se re-apuntaron de la 327 a la 328). |
 | 5 | FE 00001-00000306 y 00001-00000307 | ✅ corregido | Las dos son de **LIBERO CONTENIDOS S.A.**, proyecto Mendoza: FE 306 **$ 4.980.701,23** y FE 307 **$ 1.028.410,37**, cobradas el 29/05/2026 con **dos recibos** (RC-2026-000057 y RC-2026-000103), cada uno con su línea del extracto y su asiento de cobro. La FE 306 ya no figura a MDA. |
-| 6 | E.R.A. 00003-00000514 | ✅ corregido | Es una **Nota de Débito A de $ 24.000** (no una factura de $ 58.160) pagada en la OP 632 (OP 2026-P0052). Se corrigió el comprobante y se anuló con reverso el duplicado que ya había en ContaFlow (no se anuló la ND). Queda abierta una diferencia de **$ 50.554,71** entre la OP ($ 3.134.795,92) y el débito del banco ($ 3.084.241,21) → «Para confirmar». |
-| 7 | Retenciones sufridas | ✅ cargadas | Ver el detalle abajo y la pantalla **Retenciones sufridas**. La reclasificación definitiva la confirma la contadora (`docs/decisiones-pendientes.md`, punto 16). |
+| 6 | E.R.A. 00003-00000514 | ✅ corregido y cerrado | Es una **Nota de Débito A de $ 24.000** pagada en la OP 632 (OP 2026-P0052; el duplicado se anuló con reverso). Los $ 50.554,71 de diferencia son una **retención de Ganancias practicada**: certificado **00001-2026-00000118 del 22/10/2026**, régimen 94, base $ 2.594.905,71 (PDF copiado a `facturas-pdf/`). La OP queda: total $ 3.134.795,92 − retención $ 50.554,71 = neto transferido **$ 3.084.241,21**, vinculada a la línea del extracto del 22/10/2026. Asiento de pago reversado y regenerado: Debe 21101 $ 3.134.795,92 / Haber banco $ 3.084.241,21 y 21410 $ 50.554,71. La retención entra en el SICORE de octubre 2026 (2ª quincena). |
+| 7 | Retenciones sufridas | ✅ cargadas y cerradas | Ver 0.1 a 0.3 y la pantalla **Retenciones sufridas**. 2024-25 coincide con la planilla (parte con asiento y parte a nivel de recibo de Tango); 2026 con los 41 certificados (11 de la primera entrega + 30 de La Matanza). La reclasificación definitiva la confirma la contadora (`docs/decisiones-pendientes.md`, punto 16). |
 | 8 | 51 FE cobradas sin cobro identificado ($ 260,5 M) | ✅ sin cambios de estado | Siguen cobradas y a la vista en **A revisar**. Para armar las retenciones de 2024-2025 y 2026 hubo que ubicar los recibos de Tango/planilla en el extracto: **22 de las 51 se identificaron con un recibo** (importe exacto de la planilla, fecha ±5 días, factura única y línea del extracto única). Quedan **29 por $ 98.262.617,58** sin cobro identificable. Nada se inventó: las 8 filas de la planilla que no tienen una factura única quedaron aparte (ver punto 7). |
 | 9 | 124 proveedores sin cuenta contable | ✅ sin cambios | Anotado en `docs/decisiones-pendientes.md` (punto 16) como pendiente con Sole. |
 | 10 | ASUNTO IMPRESO FE 152 | ✅ corregido | Recibo **18/11/2026 por $ 46.400** (RC-2026-000104) conciliado con su línea del extracto y con asiento de cobro. El control 11301 vs cobranzas pendientes quedó **solo con los $ 9.300.000 de apertura 2023** (más $ 0,06 de redondeo que ya tenía). |
-| 11 | OMD FC 335 | ✅ corregido | Crédito del 26/11/2026 por **$ 9.558.000** (el banco lo rotula «AEROPUERTOS ARG FC 352») + **$ 243.000** de retención IIBB en 11409 (informada por Ro); la FC 335 pasó de OMG a **OMD ARGENTINA** y se desvinculó de la FC 352. Recibo RC-2026-000105. Quedan dos dudas de cliente (FC 303 y 332: OMG en ContaFlow, Libero en el paquete) en «Para confirmar», sin tocar. |
+| 11 | OMD FC 335 | ✅ corregido | Crédito del 26/11/2026 por **$ 9.558.000** (el banco lo rotula «AEROPUERTOS ARG FC 352») + **$ 243.000** de retención IIBB en 11409 (informada por Ro); la FC 335 pasó de OMG a **OMD ARGENTINA** y se desvinculó de la FC 352. Recibo RC-2026-000105. |
 
-### Punto 7 en números (fuente: `09_Retenciones_en_Cobros.xlsx` + `PDF/Retenciones_Cobros_2026`)
+### Cierre de los «Para confirmar» (23/12/2026)
 
-| | Planilla | ContaFlow | Diferencia |
-|---|---:|---:|---|
-| **2026** Ganancias (11408) | $ 2.189.840,49 | $ 2.189.840,49 | ✅ 0 |
-| **2026** IIBB (11409) | $ 1.566.655,90 | $ 1.809.655,90 | $ 243.000 = retención IIBB de OMD informada por Ro (punto 11), que no está en la planilla |
-| **2026** sin certificado (11413) | $ 22.183.967,39 | $ 22.183.967,39 | ✅ 0 (43 recibos) |
-| **2024-25** Ganancias (11408) | $ 13.194.481,58 | $ 12.963.198,58 | $ 231.283,00 |
-| **2024-25** IIBB (11409) | $ 4.668.480,95 | $ 4.605.480,95 | $ 63.000,00 |
-| **2024-25** sin identificar (11413) | $ 5.840.470,07 | $ 5.663.910,20 | $ 176.559,87 |
-| **2024-25** total | $ 23.703.432,60 | $ 23.232.589,73 | **$ 470.842,87** de 8 recibos de Tango sin factura única |
+| Tema | Respuesta de Ro | Resultado |
+|---|---|---|
+| Hitcowork $ 1.000 | Retención de Ganancias 0000-2025-000057 por $ 111.648; la OP 164 suma $ 2.264.120; quedan $ 1.000 | ✅ cargada la retención (régimen 94); $ 1.000 como saldo de la factura, «Diferencia a definir — no incluir en lotes» |
+| Azar FC 250 (30/11) | Pago anticipado del 02/11/2026 | ✅ las tres facturas pagadas el 02/11/2026; texto «02/11/2025» corregido a **2026** |
+| E.R.A. OP 632 $ 50.554,71 | Retención de Ganancias, certificado 00001-2026-00000118 | ✅ retención cargada, PDF copiado, asiento reversado, entra en el SICORE de octubre |
+| FC 303 y 332 (OMG/Libero) | Lo correcto es el paquete: LIBERO CONTENIDOS S.A. | ✅ cliente cambiado a Libero con reverso del asiento de venta; el recibo de la FC 303 se reasentó con el cliente nuevo |
+| 8 recibos de Tango ($ 470.842,87) | Cargarlos a nivel de recibo con la cuenta de la planilla | ✅ cargados (ver 0.2); los totales 2024-25 coinciden con la planilla |
+| La Matanza 2026 | 30 certificados (15 Ganancias + 15 IIBB) | ✅ cargados con su PDF (ver 0.3); reclasificados de 11413 a 11408 y 11409 con reverso; FC 151 y 156 siguen anuladas por su NC, sin cobro ni retención |
 
-- **2026:** 54 cobros de la planilla (52 ya tenían recibo; se crearon los de las FC 290 MMS/Nespresso y FC 333 Clyhp, identificados por factura, importe y línea del extracto). **11 certificados PDF** (Opticom FC 309, 310, 330, 339 y 346 con Ganancias e IIBB; Geo Media FC 316, 326 y 327 y MDA FC 317, 344 y 352 con Ganancias) cargados con el importe exacto de la planilla y su PDF copiado a `facturas-pdf/paquete/Retenciones_Cobros_2026/` (link en la pantalla). Lo que no tiene certificado queda en 11413 hasta que llegue.
-- **2024-25:** 111 recibos de Tango: 86 ya tenían recibo y 17 se identificaron por importe exacto + fecha + factura única + línea del extracto (creados con reverso del cobro histórico anterior). Cada uno quedó clasificado como dice Tango (11408 / 11409 / 11413), sin certificado (el paquete no los trae).
-- **Los $ 470.842,87 de diferencia** son los recibos **REC 58 y 61** (Matanza: los anulé en la Etapa 10 F porque duplicaban facturas ya cobradas por REC 56 y 59), **REC 21, 24 y 203 y 193** (La Cabrera: tres recibos de $ 1.210.000 «FC Nro 1» para una sola factura) y **REC 198 y 200** (Minor Hotels). No hay una factura única donde asentarlos; **no se asentaron para no inventar**. Se listan en `docs/decisiones-pendientes.md` para que Ro los aclare.
-- Los **certificados a pedir** (cobros por menos que la factura sin certificado: 78 recibos, $ 27.847.877,59; 43 de 2026 por $ 22.183.967,39 y 35 de 2024-25 por $ 5.663.910,20) están en la pantalla **Retenciones sufridas → Certificados a pedir**, por cliente con factura, fecha e importe (La Matanza, Tránsito Seguro, Opticom, Geo Media, MDA, MMS/Nespresso, Latina/Minor, Clyhp, Hotelga, OMD…).
+La lista «Para confirmar» de **A revisar** quedó vacía.
 
-### «Para confirmar» (nueva sección en A revisar)
 
-Hitcowork $ 1.000 de la OP 164 · Azar FC 250 fecha 30/11 · FC 335/303/332 (OMG/OMD/Libero) · ERA OP 632 $ 50.554,71.
+
+### 0.1 Retenciones sufridas: planilla contra ContaFlow, por cuenta
+
+| Período | Cuenta | Planilla `09_Retenciones_en_Cobros` | ContaFlow (asientos) | ContaFlow (a nivel de recibo de Tango, sin asiento) | Total ContaFlow | |
+|---|---|---:|---:|---:|---:|---|
+| 2024-2025 | 11408 Ganancias | 13.194.481,58 | 12.963.198,58 | 231.283,00 | 13.194.481,58 | ✅ |
+| 2024-2025 | 11409 IIBB | 4.668.480,95 | 4.605.480,95 | 63.000,00 | 4.668.480,95 | ✅ |
+| 2024-2025 | 11413 sin identificar | 5.840.470,07 | 5.663.910,20 | 176.559,87 | 5.840.470,07 | ✅ |
+| 2024-2025 | **Total** | **23.703.432,60** | 23.232.589,73 | 470.842,87 | **23.703.432,60** | ✅ |
+| 2026 | 11408 Ganancias | 7.831.057,37 | 7.831.057,37 | — | 7.831.057,37 | ✅ |
+| 2026 | 11409 IIBB | 10.146.655,90 | 10.389.655,90 | — | 10.389.655,90 | ✅ (+ $ 243.000 de OMD, punto 11 de Ro, que la planilla no trae) |
+| 2026 | 11413 sin certificado | 7.962.750,51 | 7.962.750,51 | — | 7.962.750,51 | ✅ |
+
+Con la reclasificación de La Matanza, en 2026 quedan **$ 7.962.750,51** sin certificado (antes $ 22.183.967,39).
+
+### 0.2 Los 8 recibos de Tango sin factura única (para que Ro los revise uno por uno)
+
+En Tango las retenciones se registran por recibo: quedaron cargadas así (pantalla **Retenciones sufridas → Por recibo de Tango**), con la cuenta de la planilla y **sin asiento** hasta que Ro asigne la factura (un asiento sin factura cancelaría Deudores por Ventas sin nada que cancelar: el control 11301 dejaría de ser solo la apertura 2023).
+
+**REC 58** · 01/03/2024 · «Cobranza Matanza - FC nro 50»
+
+- Cobrado (ingreso banco): $ 2.949.720,40 · imputado a deudores: $ 3.100.000,00
+- Retenciones: Ganancias 11408 $ 62.000,00 · sin identificar 11413 $ 88.279,60 (total $ 150.279,60)
+- Facturas candidatas del mismo cliente: 
+  - FC 00000051 · 2024-02-06 · $ 3.100.000,00 · cobrada · ya cobrada con REC 57 · **mismo importe**
+  - FC 00000050 · 2024-01-16 · $ 3.100.000,00 · cobrada · ya cobrada con REC 56 · **mismo importe**
+  - FC 00000049 · 2024-01-12 · $ 3.100.000,00 · cobrada · ya cobrada con REC 49 · **mismo importe**
+  - FC 00000048 · 2024-01-08 · $ 3.100.000,00 · cobrada · ya cobrada con REC 38 · **mismo importe**
+  - FC 00000052 · 2024-02-27 · $ 4.340.000,00 · cobrada · ya cobrada con REC 60
+
+**REC 61** · 26/04/2024 · «Cobranza Matanza - FC nro 53»
+
+- Cobrado (ingreso banco): $ 2.951.063,13 · imputado a deudores: $ 3.100.000,00
+- Retenciones: Ganancias 11408 $ 60.656,60 · sin identificar 11413 $ 88.280,27 (total $ 148.936,87)
+- Facturas candidatas del mismo cliente: 
+  - FC 00000053 · 2024-03-13 · $ 3.100.000,00 · cobrada · ya cobrada con REC 59 · **mismo importe**
+  - FC 00000051 · 2024-02-06 · $ 3.100.000,00 · cobrada · ya cobrada con REC 57 · **mismo importe**
+  - FC 00000050 · 2024-01-16 · $ 3.100.000,00 · cobrada · ya cobrada con REC 56 · **mismo importe**
+  - FC 00000049 · 2024-01-12 · $ 3.100.000,00 · cobrada · ya cobrada con REC 49 · **mismo importe**
+  - FC 00000048 · 2024-01-08 · $ 3.100.000,00 · cobrada · ya cobrada con REC 38 · **mismo importe**
+  - FC 00000052 · 2024-02-27 · $ 4.340.000,00 · cobrada · ya cobrada con REC 60
+
+**REC 21** · 09/12/2024 · «Cobranza LA CABRERA - FC Nro 1»
+
+- Cobrado (ingreso banco): $ 1.191.343,40 · imputado a deudores: $ 1.210.000,00
+- Retenciones: Ganancias 11408 $ 18.656,60 (total $ 18.656,60)
+- Facturas candidatas del mismo cliente: 
+  - FC 00000169 · 2024-11-28 · $ 1.210.000,00 · a_revisar · **mismo importe**
+  - FC 00000167 · 2024-11-25 · $ 1.210.000,00 · a_revisar · **mismo importe**
+
+**REC 24** · 23/12/2024 · «Cobranza LA CABRERA - FC Nro 1»
+
+- Cobrado (ingreso banco): $ 1.190.000,00 · imputado a deudores: $ 1.210.000,00
+- Retenciones: Ganancias 11408 $ 20.000,00 (total $ 20.000,00)
+- Facturas candidatas del mismo cliente: 
+  - FC 00000169 · 2024-11-28 · $ 1.210.000,00 · a_revisar · **mismo importe**
+  - FC 00000167 · 2024-11-25 · $ 1.210.000,00 · a_revisar · **mismo importe**
+
+**REC 198** · 23/10/2025 · «Cobranza MINOR HOTELS - FC Nro»
+
+- Cobrado (ingreso banco): $ 1.625.343,40 · imputado a deudores: $ 1.694.000,00
+- Retenciones: Ganancias 11408 $ 26.656,60 · IIBB 11409 $ 42.000,00 (total $ 68.656,60)
+- Facturas candidatas del mismo cliente: 
+  - FC 00000232 · 2025-08-22 · $ 1.694.000,00 · anulada · **mismo importe**
+  - FC 00000249 · 2025-10-17 · $ 847.000,00 · cobrada · ya cobrada con RC-2026-000046
+  - FC 00000244 · 2025-10-01 · $ 847.000,00 · cobrada · ya cobrada con RC-2026-000002
+  - FC 00000238 · 2025-09-18 · $ 847.000,00 · cobrada
+  - FC 00000236 · 2025-09-17 · $ 847.000,00 · anulada
+  - FC 00000237 · 2025-09-17 · $ 847.000,00 · cobrada
+
+**REC 203** · 27/10/2025 · «Cobranza LA CABRERA - FC Nro 2»
+
+- Cobrado (ingreso banco): $ 856.800,00 · imputado a deudores: $ 872.800,00
+- Retenciones: Ganancias 11408 $ 16.000,00 (total $ 16.000,00)
+- Facturas candidatas del mismo cliente: 
+  - FC 00000243 · 2025-10-01 · $ 968.000,00 · cobrada
+  - FC 00000241 · 2025-09-29 · $ 968.000,00 · cobrada · ya cobrada con REC 186
+
+**REC 200** · 13/11/2025 · «Cobranza MINOR HOTELS - FC Nro»
+
+- Cobrado (ingreso banco): $ 813.343,40 · imputado a deudores: $ 847.000,00
+- Retenciones: Ganancias 11408 $ 12.656,60 · IIBB 11409 $ 21.000,00 (total $ 33.656,60)
+- Facturas candidatas del mismo cliente: 
+  - FC 00000249 · 2025-10-17 · $ 847.000,00 · cobrada · ya cobrada con RC-2026-000046 · **mismo importe**
+  - FC 00000244 · 2025-10-01 · $ 847.000,00 · cobrada · ya cobrada con RC-2026-000002 · **mismo importe**
+  - FC 00000238 · 2025-09-18 · $ 847.000,00 · cobrada · **mismo importe**
+  - FC 00000236 · 2025-09-17 · $ 847.000,00 · anulada · **mismo importe**
+  - FC 00000237 · 2025-09-17 · $ 847.000,00 · cobrada · **mismo importe**
+  - FC 00000232 · 2025-08-22 · $ 1.694.000,00 · anulada
+
+**REC 193** · 14/11/2025 · «Cobranza LA CABRERA - FC Nro 2»
+
+- Cobrado (ingreso banco): $ 953.343,40 · imputado a deudores: $ 968.000,00
+- Retenciones: Ganancias 11408 $ 14.656,60 (total $ 14.656,60)
+- Facturas candidatas del mismo cliente: 
+  - FC 00000253 · 2025-11-03 · $ 968.000,00 · cobrada · **mismo importe**
+  - FC 00000243 · 2025-10-01 · $ 968.000,00 · cobrada · **mismo importe**
+  - FC 00000241 · 2025-09-29 · $ 968.000,00 · cobrada · ya cobrada con REC 186 · **mismo importe**
+
+### 0.3 La Matanza 2026: 30 certificados (15 Ganancias + 15 IIBB)
+
+| FC | OP Municipalidad | Cert. Ganancias | Ganancias | Cert. IIBB | IIBB | Recibo | Nota |
+|---|---:|---|---:|---|---:|---|---|
+| 122 | 396 | N° 165 | 600.000,00 | N° 175 | 840.000,00 | RC-2026-000006 |  |
+| 124 | 319 | N° 145 | 298.656,60 | N° 154 | 420.000,00 | RC-2026-000005 |  |
+| 125 | 591 | N° 598 | 246.590,48 | N° 617 | 420.000,00 | RC-2026-000015 |  |
+| 128 | 1478 | N° 923 | 300.000,00 | N° 968 | 420.000,00 | RC-2026-000030 | OP asignada por orden: el certificado no indica la factura |
+| 129 | 1223 | N° 834 | 300.000,00 | N° 878 | 420.000,00 | RC-2026-000025 | OP asignada por orden: el certificado no indica la factura |
+| 130 | 1301 | N° 838 | 300.000,00 | N° 882 | 420.000,00 | RC-2026-000026 | OP asignada por orden: el certificado no indica la factura |
+| 131 | 1403 | N° 1013 | 300.000,00 | N° 1052 | 420.000,00 | RC-2026-000029 | OP asignada por orden: el certificado no indica la factura |
+| 132 | 1398 | N° 835 | 300.000,00 | N° 879 | 420.000,00 | RC-2026-000027 | OP asignada por orden: el certificado no indica la factura |
+| 134 | 2859 | N° 1500 | 600.000,00 | N° 1384 | 960.000,00 | RC-2026-000038 |  |
+| 135 | 2510 | N° 1309 | 600.000,00 | N° 1243 | 960.000,00 | RC-2026-000036 |  |
+| 136 | 1755 | N° 1002 | 298.656,60 | N° 1046 | 480.000,00 | RC-2026-000032 |  |
+| 138 | 3337 | N° 1812 | 298.656,60 | N° 1634 | 480.000,00 | RC-2026-000041 |  |
+| 139 | 3718 | N° 2016 | 300.000,00 | N° 1834 | 480.000,00 | RC-2026-000048 |  |
+| 140 | 4108 | N° 2131 | 298.656,60 | N° 1937 | 480.000,00 | RC-2026-000050 |  |
+| 144 | 4428 | N° 2292 | 600.000,00 | N° 2102 | 960.000,00 | RC-2026-000053 |  |
+| **Total** | | | **5.641.216,88** | | **8.580.000,00** | | ✅ contra la planilla de Ro ($ 5.641.216,88 y $ 8.580.000,00) |
+
 
 ## 1. Deuda con proveedores
 
 | | Paquete | ContaFlow | |
 |---|---:|---:|---|
-| Facturas pendientes | 19 | 19 | ✅ |
-| Deuda | $ 21.868.142,41 | $ 21.868.142,41 | ✅ |
+| Facturas pendientes | 19 | 20 | 🔴 explicado (+1: HITCOWORK 00002-00005279, saldo de $ 1.000) |
+| Deuda | $ 21.868.142,41 | $ 21.869.142,41 | 🔴 explicado (+ $ 1.000,00 de Hitcowork; coincide con el paquete más ese saldo: ✅) |
+
+**Explicación de los $ 1.000:** la OP 164 de Tango cancela $ 2.264.120 de la factura HITCOWORK 00002-00005279 ($ 2.265.120). Ro confirmó que quedan $ 1.000 sin cancelar: la factura queda «pagada parcialmente», con ese saldo marcado «Diferencia a definir — no incluir en lotes» (no entra en lotes de pago ni en el Cash Flow). Por eso la deuda de ContaFlow está $ 1.000 por encima de la del paquete.
 
 Detalle por proveedor (hoja «Deuda por proveedor»; el paquete separa BROOBE MEDIA S.R.L. y SRL, ContaFlow los une en un solo proveedor):
 
@@ -71,6 +187,8 @@ Detalle por proveedor (hoja «Deuda por proveedor»; el paquete separa BROOBE ME
 | PUENZO SEBASTIAN | 1 | 330.000,00 | 1 | 330.000,00 | ✅ |
 | BROOBE MEDIA SRL | 1 | 318.266,30 | (incluido en la fila anterior) | | |
 | AISEN LEILA MELISA | 1 | 60.000,00 | 1 | 60.000,00 | ✅ |
+
+ContaFlow con deuda y sin fila en el paquete: HITCOWORK SA S. A. 1.000,00
 
 Aparte, 7 facturas «No pagar» ($ 6.198.317,31) quedan pendientes pero con la marca NO PAGAR (el paquete no las cuenta como deuda: criterio de la planilla CxP).
 
@@ -155,7 +273,7 @@ Ninguna cuenta como deuda ni como cobranza, ni entra en lotes de pago ni en el C
 | 2025 | Recibidas | Anulada por NC | 21 | 21 | 30.899.264,91 | 30.899.264,91 | ✅ |
 | 2025 | Recibidas | No pagar | 3 | 3 | 4.865.000,00 | 4.865.000,00 | ✅ |
 | 2025 | Recibidas | Nota de crédito | 37 | 37 | 39.647.194,26 | 39.647.194,26 | ✅ |
-| 2025 | Recibidas | Pagado | 756 | 756 | 630.285.069,17 | 630.285.069,17 | ✅ |
+| 2025 | Recibidas | Pagado | 756 | 755 | 630.285.069,17 | 628.019.949,17 | 🔴 |
 | 2025 | Recibidas | Revisar | 14 | 14 | 6.178.101,87 | 6.178.101,87 | ✅ |
 | 2026 | Emitidas | Anulada por NC | 9 | 9 | 111.744.872,01 | 111.744.872,01 | ✅ |
 | 2026 | Emitidas | Cobrado | 104 | 104 | 946.029.368,94 | 946.029.368,94 | ✅ |
@@ -168,7 +286,11 @@ Ninguna cuenta como deuda ni como cobranza, ni entra en lotes de pago ni en el C
 | 2026 | Recibidas | Pendiente | 19 | 19 | 21.868.142,41 | 21.868.142,41 | ✅ |
 | 2026 | Recibidas | Revisar | 20 | 20 | 5.879.656,30 | 5.879.656,30 | ✅ |
 
-Filas con diferencia: 3. Cada una se explica comprobante por comprobante en la sección 8.
+Filas de ContaFlow que el paquete no tiene: 2025 Recibidas Pendiente (1, $ 2.265.120,00)
+
+Filas con diferencia: 4. Cada una se explica comprobante por comprobante en la sección 8.
+
+Causas: **2025 Recibidas Pagado (−1 / −$ 2.265.120,00):** HITCOWORK 00002-00005279, que el paquete trae «Pagado» y en ContaFlow quedó «pagada parcialmente» con saldo de $ 1.000 (respuesta de Ro, punto 1 del cierre). **2026 Recibidas** (Anulada por NC +1 / +$ 24.000; Nota de crédito +1 / +$ 980.100; Pagado −1 / −$ 980.100,48): el duplicado de la ND de E.R.A. 00003-00000514 que se anuló con reverso y una NC de $ 980.100 que el paquete trae como «Pagado» (sección 10, punto 3).
 
 ## 8. Diferencias comprobante por comprobante
 
@@ -228,16 +350,16 @@ Estado (corrida real de la pantalla Controles, 23/12 tras las correcciones): 9 �
 | Control | Resultado | Explicación |
 |---|---|---|
 | Saldo banco = extracto | ✅ $ 53.563.637,60 | Igual al paquete. |
-| 4 cajas, asientos balanceados (5.103), estados de FE válidos, recibos con asiento y comisión, Cash Flow real, matriz de integración | ✅ | — |
-| OPs pagadas sin línea de extracto | 🔴 162 ($ 247.045.610,60) | Bajó de 479 a 162: las 317 OP 2024 de los libros de Tango ahora apuntan a su línea del extracto «libros Tango 2024». Las 162 restantes son pagos cuyo débito el paquete no muestra en el extracto de esa fecha por ese importe: 56 de 2024-2025 de origen paquete (55 de 2025 por $ 15.594.168,88 y 1 de 2024), 5 de Tango 2025 ($ 710.000), 51 de 2026 del paquete ($ 103.198.036,77) y 50 de la planilla 2026 ($ 127.513.404,95). Son pagos agrupados (una transferencia que cubre varias OP), pagos de fin de mes sin movimiento en el extracto, o pagos informados en la planilla sin débito del mismo importe. **No se inventó el vínculo.** Se resuelven al conciliar cada una (pantalla Extractos). |
+| 4 cajas, asientos balanceados (5.141), estados de FE válidos, recibos con asiento y comisión, Cash Flow real, matriz de integración | ✅ | — |
+| OPs pagadas sin línea de extracto | 🔴 161 ($ 243.910.814,68) | Bajó de 479 a 161 (la OP 632 de E.R.A. quedó vinculada a su línea del 22/10/2026): las 317 OP 2024 de los libros de Tango ahora apuntan a su línea del extracto «libros Tango 2024». Las 161 restantes son pagos cuyo débito el paquete no muestra en el extracto de esa fecha por ese importe: 56 de 2024-2025 de origen paquete (55 de 2025 por $ 15.594.168,88 y 1 de 2024), 5 de Tango 2025 ($ 710.000), 51 de 2026 del paquete ($ 103.198.036,77) y 50 de la planilla 2026 ($ 127.513.404,95). Son pagos agrupados (una transferencia que cubre varias OP), pagos de fin de mes sin movimiento en el extracto, o pagos informados en la planilla sin débito del mismo importe. **No se inventó el vínculo.** Se resuelven al conciliar cada una (pantalla Extractos). |
 | Facturas pagadas tienen OP asociada | ✅ | Era 🔴 por E.R.A. 00003-00000514: Ro aclaró que es una ND A de $ 24.000 pagada en la OP 632 (punto 6, sección 0). |
 | 200 diferencias pendientes con ARCA | 🔴 | Preexistente (conciliación ARCA de etapas anteriores); no depende del paquete. |
 | 6 retenciones 2026-12 sin DDJJ SICORE | 🔴 | Normal: el SICORE de diciembre vence en enero de 2027. |
 | Sin asiento: 218 FR (280 antes de excluir «a revisar») | 🔴 | Cambió el criterio del control: «a revisar» no lleva asiento por diseño (no son deuda), por eso ya no cuenta en FE (15 → 0). Las 218 FR restantes son de proveedores **sin cuenta contable asignada** (Tango 21112 Alquileres a Pagar / 21701 / gastos 42xxx para 124 proveedores del paquete sin cuenta): la contadora tiene que asignar la cuenta y, hecho eso, el asiento se genera solo. Mayores: GANIN (18), FRITZLER (16), CETANI (13), PILAR TAPIA (12), SAMPATARO (9), HITCOWORK (9). |
 | Asientos sin comprobante vigente | ✅ ninguno | Eran 42 asientos de compra de facturas «anuladas por NC»: la NC vigente los compensa, el control ahora lo reconoce. |
-| 14 facturas vencidas «pendiente_pago» | 🔴 | 7 llevan la marca NO PAGAR del paquete (WOW CREATIVE, SAMPATARO, FERRERO, PAPA, LIPINA, DPS ×2: no cuentan como deuda); el resto son «No Pagado» de la planilla ya vencidos (DEL RIO 400.000, E.R.A. 8.000, etc.). Se pagan o se marcan «No pagar» cuando Ro decida. |
-| Cuentas por defecto (41100 ×302, 42209 ×559, y 1 asiento de compra de PEREYRA EVANGELINA ALEJANDRA FC 437 cuyo proveedor tiene una cuenta propia distinta de 21101) | 🔴 | Son los asientos de venta/compra donde el paquete no trae cuenta contable específica (ventas sin proyecto asignado y gastos sin cuenta Tango). Se reclasifican con la contadora; no cambian saldos de deuda ni caja. |
-| Saldo 21101 vs deuda con proveedores | 🔴 | Saldo contable -$ 123.630.138,91 vs pendiente $ 28.066.459,72 (26 facturas): 278 facturas sin asiento de compra por $ 128.024.362,19 (proveedores sin cuenta, ver arriba) más $ 24.205.076,44 que queda **a favor de proveedores en el mayor**: son pagos de OP con asiento (Debe 21101) sin su asiento de compra: 58 OP sin factura imputada por $ 31.432.708,50 y facturas pagadas sin asiento de compra por $ 39.947.315,00 (composición probable: es el orden de magnitud que lo explica, neto de facturas 2023 y de la apertura de 21101, que es solo $ 30.255,00). Cuando la contadora asigne las cuentas, el 21101 se reconstruye solo. La deuda con proveedores del paquete ($ 21.868.142,41) **sí cuadra** (sección 1). |
+| 15 facturas vencidas «pendiente_pago» | 🔴 | La 15ª es el saldo de $ 1.000 de HITCOWORK 00002-00005279 («Diferencia a definir», fuera de lotes). 7 llevan la marca NO PAGAR del paquete (WOW CREATIVE, SAMPATARO, FERRERO, PAPA, LIPINA, DPS ×2: no cuentan como deuda); el resto son «No Pagado» de la planilla ya vencidos (DEL RIO 400.000, E.R.A. 8.000, etc.). Se pagan o se marcan «No pagar» cuando Ro decida. |
+| Cuentas por defecto (41100 ×306, 42209 ×559, y 1 asiento de compra de PEREYRA EVANGELINA ALEJANDRA FC 437 cuyo proveedor tiene una cuenta propia distinta de 21101) | 🔴 | Son los asientos de venta/compra donde el paquete no trae cuenta contable específica (ventas sin proyecto asignado y gastos sin cuenta Tango). Se reclasifican con la contadora; no cambian saldos de deuda ni caja. |
+| Saldo 21101 vs deuda con proveedores | 🔴 | Saldo contable -$ 123.630.138,91 vs pendiente $ 28.067.459,72 (27 facturas, con los $ 1.000 de Hitcowork): 278 facturas sin asiento de compra por $ 128.024.362,19 (proveedores sin cuenta, ver arriba) más $ 24.205.076,44 que queda **a favor de proveedores en el mayor**: son pagos de OP con asiento (Debe 21101) sin su asiento de compra: 58 OP sin factura imputada por $ 31.432.708,50 y facturas pagadas sin asiento de compra por $ 39.947.315,00 (composición probable: es el orden de magnitud que lo explica, neto de facturas 2023 y de la apertura de 21101, que es solo $ 30.255,00). Cuando la contadora asigne las cuentas, el 21101 se reconstruye solo. La deuda con proveedores del paquete ($ 21.868.142,41) **sí cuadra** (sección 1). |
 | Saldo 11301 vs cobranzas pendientes | 🔴 $ 74.714.266,46 vs $ 65.414.266,40 (dif. $ 9.300.000,06) | **Explicada al centavo:** es **solo** el saldo de apertura de clientes 2023 ($ 9.300.000,00; asiento de apertura del paquete, las facturas de 2023 no se cargan) más $ 0,06 de redondeo. Los $ 46.400,00 de ASUNTO IMPRESO FE 152 se resolvieron con el recibo del 18/11/2026 (punto 10 de las respuestas de Ro). Antes de la Etapa 10 F la diferencia era $ 3.146.400,06 (duplicado de las facturas Matanza 50 y 53, sección 10, punto 2). |
 | Lotes: 1 factura de 1 lote sin OP pagada | 🔴 | Lote histórico de la planilla cargado sin OP; además 616 pagos varios de la planilla (sueldos, VEP, honorarios) no tienen factura y no generan OP, por diseño. |
 | Facturas cobradas sin asiento de cobro / sin fecha | ✅ | Eran 🔴 por la FE 00001-00000152 (ASUNTO IMPRESO): ya tiene recibo del 18/11/2026 con asiento y fecha de cobro. |
@@ -253,7 +375,7 @@ Estado (corrida real de la pantalla Controles, 23/12 tras las correcciones): 9 �
 7. **Estados del paquete vs ContaFlow previo:** 3 facturas «pagada» pasaron a «Revisar» (ids 426, 455, 1518) y 7 «anulada» pasaron a «pagada»; manda el paquete.
 8. **PDFs faltantes:** 9 facturas y 29 comprobantes de pago (el Drive 2025 no está descargado, 2024 no tiene PDFs).
 9. **Recibos de Tango sin factura identificada:** 70 (68 + REC 58 y REC 61 anulados en el punto 2; guardados en la tabla informe_e) y 4 conflictos de Libero (00001-00000155/176/288/306: línea del extracto o factura no encontrada). **Actualización (23/12):** 17 de esos recibos se identificaron con la planilla de retenciones de Ro (importe exacto, fecha, factura única y línea del extracto) y la FE 306 de Libero se resolvió con el punto 5; los 8 que siguen sin factura única están en `decisiones-pendientes.md`, punto 16.
-10. **Diferencias de cobro sin certificado de retención:** 78 recibos cobraron menos que la factura sin certificado ($ 27.847.877,59); se asientan en 11413 «Retención sin identificar» y están en la lista «Certificados a pedir» (pantalla Retenciones sufridas). Los 11 certificados de 2026 ya están cargados en 11408 / 11409.
+10. **Diferencias de cobro sin certificado de retención:** 63 recibos cobraron menos que la factura sin certificado ($ 13.626.660,71): 35 de 2024-25 (todos de La Matanza, $ 5.663.910,20) y 28 de 2026 ($ 7.962.750,51: Tránsito Seguro, Opticom, Geo Media, MDA, MMS/Nespresso, Latina/Minor, Indexport, Clyhp). Se asientan en 11413 «Retención sin identificar» y están en la lista «Certificados a pedir» (pantalla Retenciones sufridas). Con los 30 certificados de La Matanza 2026 y los 11 de la primera entrega ya hay 41 certificados 2026 cargados en 11408 / 11409.
 11. **Banco:** $ 1.063.029,21 entre el cierre de los libros 2024 y el extracto 2025, y el salto del 01/07/2026 ($ 46.069.843,69 en ContaFlow; $ 46.070.143,69 en el paquete = comisión de $ 300,00). Anotados en el extracto, sin ajustes. Falta el extracto de diciembre 2026. 4 líneas «transferencia devuelta» (pagos y su devolución) quedan sin asiento propio por diseño.
 12. **Facturas cobradas sin cobro identificado:** eran 51 FE por $ 260.455.736,43 (cobradas en el paquete pero sin recibo ni crédito vinculable); con la planilla de retenciones de Ro se identificaron 22, quedan **29 por $ 98.262.617,58** en **A revisar** (sin cambio de estado: manda el paquete).
 13. **Nombres de clientes duplicados sin CUIT** (HAVAS, ASUNTO IMPRESO, DAK, MDA, VISIT, FUEGOS) y los conteos de Ro (411/91/2 FR; 49/23 FE) difieren de los que encontró la importación.

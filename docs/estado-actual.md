@@ -479,3 +479,12 @@ Detalle en `docs/control-paquete-2024-2026.md` (sección 0) y en el ítem 26 de 
 - **Retenciones sufridas (punto 7):** tabla `retenciones_sufridas` ampliada (`certificado_path`, `fuente`, `observaciones`, `factura_id`, `cuenta_codigo`); el asiento del recibo reparte entre 11408 / 11409 / 11413 (`asentarRecibo` en `cor-comun.mjs`). Pantalla **Retenciones sufridas** (`/retenciones-sufridas`, API `/api/retenciones-sufridas`): certificados con su PDF, clasificadas por Tango y «Certificados a pedir» por cliente.
 - **A revisar:** nueva sección «Para confirmar» (tabla `a_confirmar`).
 - **Controles:** los 6 saldos del paquete siguen coincidiendo al centavo; Controles de cuadre 9 ✅ / 12 🔴.
+
+## Etapa 10 — cierre de los «Para confirmar» y La Matanza (23/12/2026)
+
+Detalle en `docs/control-paquete-2024-2026.md` (sección 0) y en el ítem 27 de `docs/checklist-20-12.md`.
+
+- **Hitcowork:** retención Ganancias reg. 94 en la OP 164 y saldo de $ 1.000 como «Diferencia a definir» (`estado_pago` que empieza con «Diferencia a definir»: la excluyen los lotes, el Cash Flow y el Dashboard lo cuenta por saldo).
+- **E.R.A. OP 632:** retención de $ 50.554,71 con certificado y PDF; **FE 303 y 332** a Libero; **Azar** como pago anticipado.
+- **Retenciones sufridas:** 30 certificados de La Matanza 2026 cargados; 8 recibos de Tango a nivel de recibo (`recibo_id = 0` + `recibo_tango`, sin asiento); pantalla con la sección «Por recibo de Tango».
+- **Controles:** saldos del paquete al centavo salvo los $ 1.000 de Hitcowork; Controles de cuadre 9 ✅ / 12 🔴.
