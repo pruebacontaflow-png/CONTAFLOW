@@ -19,7 +19,15 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
   if (!extracto) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
   const lineas = await db.all(
-    `SELECT el.*, pc.codigo as cuenta_codigo, pc.nombre as cuenta_nombre
+    `SELECT el.*, pc.codigo as cuenta_codigo, pc.nombre as cuenta_nombre,
+            CASE WHEN el.referencia_tipo='orden_pago' THEN (SELECT numero FROM ordenes_pago WHERE id=el.referencia_id)
+                 WHEN el.referencia_tipo='recibo_cobro' THEN (SELECT numero FROM recibos_cobro WHERE id=el.referencia_id)
+                 WHEN el.referencia_tipo='factura_emitida' THEN (SELECT tipo_comprobante || ' ' || punto_venta || '-' || numero FROM facturas_emitidas WHERE id=el.referencia_id) END AS ref_numero,
+            CASE WHEN el.asiento_id IS NOT NULL THEN 1
+                 WHEN el.referencia_tipo='orden_pago' THEN EXISTS(SELECT 1 FROM asientos a WHERE a.referencia_tipo='orden_pago' AND a.referencia_id=el.referencia_id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)
+                 WHEN el.referencia_tipo='recibo_cobro' THEN EXISTS(SELECT 1 FROM asientos a WHERE a.referencia_tipo='recibo_cobro' AND a.referencia_id=el.referencia_id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)
+                 WHEN el.referencia_tipo='factura_emitida' THEN EXISTS(SELECT 1 FROM asientos a WHERE a.referencia_tipo='factura_emitida' AND a.tipo='cobro' AND a.referencia_id=el.referencia_id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)
+                 ELSE 0 END AS tiene_asiento
      FROM extractos_lineas el
      LEFT JOIN plan_cuentas pc ON pc.id = el.cuenta_contable_id
      WHERE el.extracto_id=? ORDER BY el.fecha, el.id`,

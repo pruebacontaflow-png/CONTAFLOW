@@ -11,8 +11,15 @@ import { PropuestasExtracto } from "@/components/PropuestasExtracto";
 
 const TIPO_REF_LABEL: Record<string, string> = {
   orden_pago: "Orden de pago",
+  recibo_cobro: "Recibo de cobro",
   factura_emitida: "Factura emitida",
+  transferencia_devuelta: "Transferencia devuelta",
   manual: "Manual",
+};
+const LINK_REF: Record<string, (l: any) => string> = {
+  orden_pago: l => `/ordenes-pago?abrir=${l.referencia_id}`,
+  recibo_cobro: l => `/recibos?buscar=${encodeURIComponent(l.ref_numero || "")}`,
+  factura_emitida: l => `/facturas-emitidas?buscar=${encodeURIComponent(String(l.ref_numero || "").split("-").pop() || "")}`,
 };
 
 export default function ExtractoDetallePage() {
@@ -237,10 +244,17 @@ export default function ExtractoDetallePage() {
                       {l.cuenta_codigo && <div style={{ fontSize: "10px", color: "var(--c-text-muted)", marginTop: "2px" }}>{l.cuenta_codigo} – {l.cuenta_nombre}</div>}
                       {l.conciliado && l.referencia_tipo && (
                         <div style={{ fontSize: "10px", color: "var(--color-positive-text)", marginTop: "2px", display: "flex", alignItems: "center", gap: "3px" }}>
-                          <Link2 size={9} /> {TIPO_REF_LABEL[l.referencia_tipo]} #{l.referencia_id}
+                          <Link2 size={9} />
+                          {LINK_REF[l.referencia_tipo] ? <a href={LINK_REF[l.referencia_tipo](l)} style={{ color: "inherit", textDecoration: "underline" }}>{TIPO_REF_LABEL[l.referencia_tipo] || l.referencia_tipo} {l.ref_numero || `#${l.referencia_id}`}</a> : <>{TIPO_REF_LABEL[l.referencia_tipo] || l.referencia_tipo} #{l.referencia_id}</>}
                         </div>
                       )}
-                      {l.asiento_id && <div style={{ marginTop: "4px" }}><VerAsiento tipo="extracto_linea" id={Number(l.id)} compacto /></div>}
+                      {l.conciliado && (l.tiene_asiento ? (
+                        <div style={{ marginTop: "4px" }}>
+                          {l.asiento_id ? <VerAsiento tipo="extracto_linea" id={Number(l.id)} compacto />
+                            : l.referencia_tipo === "factura_emitida" ? <VerAsiento tipo="factura_emitida" id={Number(l.referencia_id)} soloTipo="cobro" compacto />
+                            : <VerAsiento tipo={l.referencia_tipo} id={Number(l.referencia_id)} compacto />}
+                        </div>
+                      ) : <div style={{ marginTop: "4px", fontSize: "10px", color: "var(--color-warning-text)" }}>Sin asiento (ver Controles)</div>)}
                     </div>
                   )}
                 </td>

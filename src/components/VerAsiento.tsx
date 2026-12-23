@@ -5,7 +5,7 @@ import { BookOpen, X } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 /** Botón "Ver asiento": muestra los asientos del comprobante (incluidos los reversados y sus reversos). */
-export function VerAsiento({ tipo, id, compacto = false }: { tipo: string; id: number; compacto?: boolean }) {
+export function VerAsiento({ tipo, id, compacto = false, soloTipo }: { tipo: string; id: number; compacto?: boolean; soloTipo?: string }) {
   const [abierto, setAbierto] = useState(false);
   const [asientos, setAsientos] = useState<any[] | null>(null);
   const [error, setError] = useState("");
@@ -13,7 +13,7 @@ export function VerAsiento({ tipo, id, compacto = false }: { tipo: string; id: n
   const abrir = async (e: React.MouseEvent) => {
     e.stopPropagation();
     setAbierto(true); setAsientos(null); setError("");
-    const r = await fetch(`/api/asientos/por-referencia?tipo=${tipo}&id=${id}`);
+    const r = await fetch(`/api/asientos/por-referencia?tipo=${tipo}&id=${id}${soloTipo ? `&asiento_tipo=${soloTipo}` : ""}`);
     if (r.ok) setAsientos(await r.json()); else setError("No se pudo leer el asiento");
   };
 

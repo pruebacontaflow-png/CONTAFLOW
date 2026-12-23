@@ -56,6 +56,7 @@ export default function RecibosPage() {
     if (res.ok) { const d = await res.json(); setCuentas(Array.isArray(d?.cuentas) ? d.cuentas : []); }
   };
 
+  useEffect(() => { const b = new URLSearchParams(window.location.search).get("buscar"); if (b) setSearch(b); }, []);
   useEffect(() => { fetchRecibos(); }, [search]);
   useEffect(() => { fetchClientes(); fetchCuentas(); }, []);
 

@@ -73,6 +73,18 @@ export default function OrdenesPagoPage() {
 
   useEffect(() => { if (status === "authenticated") fetchOrdenes(); }, [status, fetchOrdenes]);
 
+  // Enlace desde Extractos → Conciliados: /ordenes-pago?abrir=<id> abre el detalle de esa OP
+  useEffect(() => {
+    if (status !== "authenticated" || loading) return;
+    const abrir = Number(new URLSearchParams(window.location.search).get("abrir"));
+    if (abrir && ordenes.some(o => o.id === abrir) && !detalle[abrir]) {
+      const f = ordenes.find(o => o.id === abrir);
+      setFiltro(p => ({ ...p, texto: String(f.numero || "") }));
+      loadDetalle(abrir);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, loading, ordenes]);
+
   const nextOpNumero = () => {
     const year = new Date().getFullYear();
     const prefix = `OP ${year}-`;

@@ -34,6 +34,7 @@ export default function FacturasEmitidasPage() {
     const q = new URLSearchParams(window.location.search);
     if (q.get('estado')) setEstadoFilter(q.get('estado') || '');
     if (q.get('vence') === '7d') setVence7d(true);
+    if (q.get('buscar')) setSearch(q.get('buscar') || '');
     setUrlLista(true);
   }, []);
 
