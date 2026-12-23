@@ -71,6 +71,7 @@ const NAV_GROUPS = [
       { href: "/conciliacion/diferencias", label: "Diferencias con ARCA", icon: GitCompare },
       { href: "/conciliacion", label: "Importar ARCA (cruce)", icon: GitCompare },
       { href: "/bandeja", label: "Bandeja de revisión", icon: Inbox },
+      { href: "/a-revisar", label: "A revisar (paquete)", icon: Inbox },
       { href: "/reportes", label: "Reportes", icon: BarChart3 },
       { href: "/retenciones-config", label: "Config. retenciones", icon: Percent },
       { href: "/reglas-clasificacion", label: "Reglas de clasif.", icon: Filter },
