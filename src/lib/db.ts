@@ -545,6 +545,9 @@ async function initializeSchema() {
   // Columnas adicionales en proveedores
   await tryAlter(`ALTER TABLE proveedores ADD COLUMN banco TEXT DEFAULT ''`);
   await tryAlter(`ALTER TABLE proveedores ADD COLUMN categoria_arca TEXT DEFAULT ''`);
+  // Etapa 10: empresas fantasía y proyectos de cada cliente (paquete 2024-2026)
+  await tryAlter(`ALTER TABLE clientes ADD COLUMN empresas_fantasia TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE clientes ADD COLUMN proyectos TEXT DEFAULT ''`);
 
   // A4 — tabla comerciales
   await c.execute(`CREATE TABLE IF NOT EXISTS comerciales (

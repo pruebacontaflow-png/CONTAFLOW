@@ -95,6 +95,7 @@ export default function ClientesPage() {
                       {c.razon_social}
                     </button>
                     {c.email && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{c.email}</div>}
+                    {(c.empresas_fantasia || c.proyectos) && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{[c.empresas_fantasia, c.proyectos].filter(Boolean).join(' · ')}</div>}
                   </td>
                   <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{c.cuit}</td>
                   <td>{c.categoria || '—'}</td>
