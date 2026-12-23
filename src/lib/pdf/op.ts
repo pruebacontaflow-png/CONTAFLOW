@@ -83,19 +83,14 @@ export async function generarPdfOP(
   y -= 36;
 
   // ── Datos del proveedor ──────────────────────────────────────────────────────
-  y = pdf.drawSectionLabel(page, y, "Proveedor");
+  y = pdf.drawSeccion(page, y, "Proveedor");
+  y = pdf.drawDatos(page, y, [["Razón social", op.proveedor]], 1);
+  y = pdf.drawDatos(page, y, [["CUIT", op.cuit || "—"], ["Código", op.codigo_proveedor || "—"], ["CBU", op.cbu || "—"], ["Domicilio", op.direccion || "—"]], 2);
   y -= 4;
-  const col2x = MARGIN_L + CONTENT_W / 2 + 10;
-  y = pdf.drawKV(page, MARGIN_L, y, "Razón Social:", truncar(op.proveedor, font, 8.5, col2x - (MARGIN_L + 85) - 8), 85);
-  const yAntesProveedor = y + 13;
-  pdf.drawKV(page, col2x, yAntesProveedor, "CUIT:", op.cuit || "—", 55);
-  y = pdf.drawKV(page, MARGIN_L, y, "Código:", op.codigo_proveedor || "—", 85);
-  pdf.drawKV(page, col2x, y + 13, "CBU:", op.cbu || "—", 55);
-  y = pdf.drawKV(page, MARGIN_L, y, "Domicilio:", truncar(op.direccion || "—", font, 8.5, 230), 85);
-  y -= 6;
 
   // ── Facturas imputadas ───────────────────────────────────────────────────────
   y = pdf.drawSectionLabel(page, y, "Comprobantes imputados");
+  y -= 3;
   const COL_TIPO  = { x: MARGIN_L,       w: 95,  label: "TIPO",        align: "left"   as const };
   const COL_NRO   = { x: MARGIN_L + 95,  w: 120, label: "NÚMERO",      align: "left"   as const };
   const COL_FEMIS = { x: MARGIN_L + 215, w: 80,  label: "F. EMISIÓN",  align: "center" as const };
@@ -129,7 +124,7 @@ export async function generarPdfOP(
     y -= 16;
   });
   // Línea de cierre
-  page.drawLine({ start: { x: MARGIN_L, y }, end: { x: MARGIN_R, y }, thickness: 0.5, color: GRIS });
+  pdf.drawSeparador(page, y);
   y -= 10;
 
   // ── Totales parciales ─────────────────────────────────────────────────────
@@ -140,6 +135,7 @@ export async function generarPdfOP(
   if (rets.length > 0) {
     y -= 6;
     y = pdf.drawSectionLabel(page, y, "Retenciones");
+    y -= 3;
     const RC_DESC = { x: MARGIN_L,       w: 160, label: "CONCEPTO",          align: "left"   as const };
     const RC_REG  = { x: MARGIN_L + 160, w: 55,  label: "CÓD. RÉGIMEN",      align: "center" as const };
     const RC_CERT = { x: MARGIN_L + 215, w: 80,  label: "Nº CERTIFICADO",    align: "center" as const };
@@ -159,7 +155,7 @@ export async function generarPdfOP(
       ], bg);
       y -= 15;
     });
-    page.drawLine({ start: { x: MARGIN_L, y }, end: { x: MARGIN_R, y }, thickness: 0.5, color: GRIS });
+    pdf.drawSeparador(page, y);
     y -= 10;
   }
 
@@ -176,12 +172,9 @@ export async function generarPdfOP(
 
   // ── Datos impositivos del proveedor ─────────────────────────────────────────
   y -= 4;
-  y = pdf.drawSectionLabel(page, y, "Datos impositivos del proveedor");
-  y -= 4;
+  y = pdf.drawSeccion(page, y, "Datos impositivos del proveedor");
 
   const condIva = op.condicion_iva || op.condicion_iva_deducida || "Sin datos";
-  y = pdf.drawKV(page, MARGIN_L, y, "Condición frente al IVA:", condIva, 160);
-
   const condGan = op.exento_ganancias
     ? "Exento de Ganancias"
     : op.condicion_ganancias || "Sin datos";
@@ -193,46 +186,33 @@ export async function generarPdfOP(
       condGanTexto += ` — Excluido según certificado N° ${op.exclusion_ganancias_cert} (${Number(op.exclusion_ganancias_pct || 0).toFixed(0)}%)`;
     }
   }
-  y = pdf.drawKV(page, MARGIN_L, y, "Condición en Ganancias:", condGanTexto, 160);
-
   const iibb = op.exento_iibb ? "Exento de IIBB"
     : op.nro_iibb ? `${op.nro_iibb}${op.jurisdiccion_iibb ? " — " + op.jurisdiccion_iibb : ""}`
     : "Sin datos";
-  y = pdf.drawKV(page, MARGIN_L, y, "Ingresos Brutos:", iibb, 160);
-
   const regRet = rets.length > 0
     ? rets.map(r => `${r.descripcion || r.tipo || "Ganancias"} (cód. ${r.codigo_regimen || "—"})`).join(", ")
     : "No corresponde retención";
-  y = pdf.drawKV(page, MARGIN_L, y, "Régimen de retención:", regRet, 160);
-  y -= 4;
+  y = pdf.drawDatos(page, y, [
+    ["Condición IVA", condIva], ["Condición Ganancias", condGanTexto],
+    ["Ingresos Brutos", iibb], ["Régimen de retención", regRet],
+  ], 1, 125);
 
   // ── Cuenta bancaria ──────────────────────────────────────────────────────────
   if (op.banco_nombre || op.cuenta_nombre) {
-    y = pdf.drawSectionLabel(page, y, "Cuenta de salida");
-    y -= 4;
-    y = pdf.drawKV(page, MARGIN_L, y, "Banco:", op.banco_nombre || op.cuenta_nombre || "—", 90);
-    if (op.banco_fecha) y = pdf.drawKV(page, MARGIN_L, y, "Fecha transferencia:", fmtFecha(op.banco_fecha), 130);
-    y -= 4;
+    y = pdf.drawSeccion(page, y, "Cuenta de salida");
+    const filas: Array<[string, string]> = [["Banco", op.banco_nombre || op.cuenta_nombre || "—"]];
+    if (op.banco_fecha) filas.push(["Fecha transferencia", fmtFecha(op.banco_fecha)]);
+    y = pdf.drawDatos(page, y, filas, 1, 125);
   }
 
   // ── Neto en letras ───────────────────────────────────────────────────────────
   y -= 4;
-  page.drawRectangle({ x: MARGIN_L, y: y - 24, width: CONTENT_W, height: 24, color: GRIS_L });
-  page.drawText("SON:", { x: MARGIN_L + 8, y: y - 8, size: 7.5, font: fontB, color: GRIS });
-  const sonTexto = numeroALetras(neto);
-  const maxW = CONTENT_W - 50;
-  const sonTrunc = truncar(sonTexto, font, 8.5, maxW);
-  page.drawText(sonTrunc, { x: MARGIN_L + 36, y: y - 8, size: 8.5, font, color: NEGRO });
-  y -= 32;
+  y = pdf.drawSon(page, y, numeroALetras(neto)) - 8;
 
-  // ── Firma ────────────────────────────────────────────────────────────────────
-  if (y > 100) {
-    const lineY = Math.min(y - 20, 150);
-    page.drawLine({ start: { x: MARGIN_R - 160, y: lineY }, end: { x: MARGIN_R, y: lineY }, thickness: 0.5, color: NEGRO });
-    const fnW = font.widthOfTextAtSize(empresa.firmante, 8.5);
-    page.drawText(empresa.firmante, { x: MARGIN_R - fnW, y: lineY - 12, size: 8.5, font, color: NEGRO });
-    const cgW = font.widthOfTextAtSize(empresa.cargo, 7.5);
-    page.drawText(empresa.cargo, { x: MARGIN_R - cgW, y: lineY - 22, size: 7.5, font, color: GRIS });
+  // ── Firma (imagen de Lucas Jinkis si existe datos/firmas/firma-lucas-jinkis.png) ─────────────────
+  {
+    const lineY = Math.max(Math.min(y - 72, 150), 82); // deja lugar para la imagen (hasta 62 pt) sobre la línea
+    pdf.drawFirma(page, empresa, MARGIN_R - 95, lineY, true);
   }
 
   // ── Observaciones ────────────────────────────────────────────────────────────

@@ -7,6 +7,7 @@
 import { ContaFlowPDF, EmpresaInfo, AZUL, VERDE, ROJO, GRIS, GRIS_L, NEGRO, BLANCO,
          CONTENT_W, MARGIN_L, MARGIN_R, A4_H, fmtMoneda, fmtFecha, truncar } from "./base";
 import { rgb } from "pdf-lib";
+import db from "@/lib/db";
 
 interface RetencionData {
   tipo: string;
@@ -31,6 +32,8 @@ export async function generarPdfRetencion(
   const pdf = new ContaFlowPDF();
   await pdf.init();
   const { font, fontB } = pdf;
+  // El comprobante de retención NO lleva la firma de Lucas, salvo que se active el parámetro `retencion_firma_lucas` = 1
+  const conFirma = String((await db.get(`SELECT valor FROM parametros WHERE clave='retencion_firma_lucas'`) as any)?.valor || "") === "1";
 
   for (const ret of rets) {
     for (let copia = 0; copia < 2; copia++) {
@@ -38,12 +41,13 @@ export async function generarPdfRetencion(
       const { height } = page.getSize();
       let y = pdf.drawHeader(page, empresa, "COMPROBANTE DE RETENCIÓN");
 
-      // Copia (original / duplicado) — esquina superior derecha, ya dibujada encima del header
+      // Copia (original / duplicado): en la barra azul, DEBAJO del título, para no tapar «COMPROBANTE DE RETENCIÓN»
       const copiaLabel = copia === 0 ? "ORIGINAL" : "DUPLICADO";
       const copiaColor = copia === 0 ? VERDE : GRIS;
-      page.drawRectangle({ x: MARGIN_R - 72, y: height - 24, width: 72, height: 20, color: copiaColor });
       const cwTxt = fontB.widthOfTextAtSize(copiaLabel, 7.5);
-      page.drawText(copiaLabel, { x: MARGIN_R - 72 + (72 - cwTxt) / 2, y: height - 17, size: 7.5, font: fontB, color: BLANCO });
+      const pillW = Math.max(72, cwTxt + 20), pillH = 15;
+      page.drawRectangle({ x: MARGIN_R - pillW, y: height - 62, width: pillW, height: pillH, color: copiaColor });
+      page.drawText(copiaLabel, { x: MARGIN_R - pillW + (pillW - cwTxt) / 2, y: height - 62 + (pillH - 7.5 * 0.718) / 2, size: 7.5, font: fontB, color: BLANCO });
 
       // ── Datos del certificado ─────────────────────────────────────────────
       page.drawRectangle({ x: MARGIN_L, y: y - 32, width: CONTENT_W, height: 32, color: rgb(0.93, 0.95, 0.98) });
@@ -56,44 +60,31 @@ export async function generarPdfRetencion(
       y -= 40;
 
       // ── Agente de retención (la empresa) ─────────────────────────────────
-      y = pdf.drawSectionLabel(page, y, "Agente de retención");
+      y = pdf.drawSeccion(page, y, "Agente de retención");
+      y = pdf.drawDatos(page, y, [["Razón social", empresa.razonSocial], ["CUIT", empresa.cuit], ["Domicilio", `${empresa.domicilio}, ${empresa.localidad}`]], 1, 92);
       y -= 4;
-      y = pdf.drawKV(page, MARGIN_L, y, "Razón Social:", empresa.razonSocial, 90);
-      const ya2 = y + 13;
-      pdf.drawKV(page, MARGIN_L + CONTENT_W / 2, ya2, "CUIT:", empresa.cuit, 50);
-      y = pdf.drawKV(page, MARGIN_L, y, "Domicilio:", `${empresa.domicilio}, ${empresa.localidad}`, 90);
-      y -= 8;
 
       // ── Sujeto retenido (el proveedor) ─────────────────────────────────────
-      y = pdf.drawSectionLabel(page, y, "Sujeto retenido");
+      y = pdf.drawSeccion(page, y, "Sujeto retenido");
+      const sujeto: Array<[string, string]> = [["Razón social", ret.retenido || op.proveedor], ["CUIT", ret.cuit_retenido || op.cuit || "—"]];
+      if (op.direccion) sujeto.push(["Domicilio", op.direccion]);
+      y = pdf.drawDatos(page, y, sujeto, 1, 92);
       y -= 4;
-      // Razón social completa (a todo el ancho) y CUIT en su propia línea: un nombre largo no debe pisar el CUIT ni truncarse
-      y = pdf.drawKV(page, MARGIN_L, y, "Razón Social:", truncar(ret.retenido || op.proveedor, font, 8.5, CONTENT_W - 90 - 8), 90);
-      y = pdf.drawKV(page, MARGIN_L, y, "CUIT:", ret.cuit_retenido || op.cuit || "—", 90);
-      if (op.direccion) y = pdf.drawKV(page, MARGIN_L, y, "Domicilio:", truncar(op.direccion, font, 8.5, 230), 90);
-      y -= 8;
 
       // ── Datos de la retención ─────────────────────────────────────────────
-      y = pdf.drawSectionLabel(page, y, "Datos de la retención");
-      y -= 4;
-
+      y = pdf.drawSeccion(page, y, "Datos de la retención");
       const impuestoLabel = ret.tipo === "ganancias_sicore" || ret.tipo === "ganancias"
         ? "Impuesto a las Ganancias"
         : ret.tipo === "iibb_agip" || ret.tipo === "iibb_arba" || ret.tipo === "iibb"
         ? "Ingresos Brutos"
         : (ret.tipo || "—");
-
-      y = pdf.drawKV(page, MARGIN_L, y, "Impuesto:", impuestoLabel, 110);
-      const yc2 = y + 13;
-      pdf.drawKV(page, MARGIN_L + CONTENT_W / 2, yc2, "Código de Régimen:", ret.codigo_regimen || "—", 110);
-      y = pdf.drawKV(page, MARGIN_L, y, "Concepto:", truncar(ret.descripcion || "—", font, 8.5, 230), 110);
-      if (ret.comprobante_origen) {
-        y = pdf.drawKV(page, MARGIN_L, y, "Comprobante origen:", truncar(String(ret.comprobante_origen), font, 8.5, 230), 110);
-      }
-      y -= 8;
+      const datosRet: Array<[string, string]> = [["Impuesto", impuestoLabel], ["Código de régimen", ret.codigo_regimen || "—"], ["Concepto", ret.descripcion || "—"]];
+      if (ret.comprobante_origen) datosRet.push(["Comprobante origen", String(ret.comprobante_origen)]);
+      y = pdf.drawDatos(page, y, datosRet, 1, 92);
+      y -= 4;
 
       // ── Importes ─────────────────────────────────────────────────────────
-      page.drawLine({ start: { x: MARGIN_L, y: y }, end: { x: MARGIN_R, y }, thickness: 0.5, color: GRIS });
+      pdf.drawSeparador(page, y);
       y -= 4;
 
       const IMP_LABEL_W = 240;
@@ -125,14 +116,7 @@ export async function generarPdfRetencion(
       });
       y -= 24;
 
-      const lineY = y;
-      page.drawLine({ start: { x: MARGIN_R - 160, y: lineY }, end: { x: MARGIN_R, y: lineY }, thickness: 0.5, color: NEGRO });
-      const fnW = font.widthOfTextAtSize(empresa.firmante, 8.5);
-      page.drawText(empresa.firmante, { x: MARGIN_R - fnW, y: lineY - 12, size: 8.5, font, color: NEGRO });
-      const cgW = font.widthOfTextAtSize(empresa.cargo, 7.5);
-      page.drawText(empresa.cargo, { x: MARGIN_R - cgW, y: lineY - 22, size: 7.5, font, color: GRIS });
-      const empW = fontB.widthOfTextAtSize(empresa.razonSocial, 7.5);
-      page.drawText(`Por ${empresa.razonSocial}`, { x: MARGIN_R - empW - 20, y: lineY - 34, size: 7.5, font: fontB, color: GRIS });
+      pdf.drawFirma(page, empresa, MARGIN_R - 95, conFirma ? y - 56 : y, conFirma);
     }
   }
 

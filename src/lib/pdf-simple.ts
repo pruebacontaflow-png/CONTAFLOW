@@ -86,7 +86,13 @@ export function numeroALetras(valor: number): string {
   const cent = Math.round((Math.abs(valor) - ent) * 100);
   const mill = Math.floor(ent / 1e6), miles = Math.floor((ent % 1e6) / 1000), resto = ent % 1000;
   const parts: string[] = [];
-  if (mill) parts.push(mill === 1 ? "UN MILLON" : hasta999(mill).replace(/UNO$/, "UN") + " MILLONES");
+  if (mill) {
+    // Hasta 999.999 millones: «NOVECIENTOS OCHENTA Y SIETE MIL SEISCIENTOS CINCUENTA Y CUATRO MILLONES»
+    const milMill = Math.floor(mill / 1000), mm = mill % 1000;
+    const pMill = mm ? (mm === 1 && !milMill ? "UN MILLON" : hasta999(mm).replace(/UNO$/, "UN") + " MILLONES") : "";
+    const pMilMill = milMill ? (milMill === 1 ? "MIL" : hasta999(milMill).replace(/UNO$/, "UN") + " MIL") : "";
+    parts.push([pMilMill, pMill || (milMill ? "MILLONES" : "")].filter(Boolean).join(" "));
+  }
   if (miles) parts.push(miles === 1 ? "MIL" : hasta999(miles).replace(/UNO$/, "UN") + " MIL");
   if (resto) parts.push(hasta999(resto));
   const txt = parts.length ? parts.join(" ") : "CERO";
