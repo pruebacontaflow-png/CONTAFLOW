@@ -264,7 +264,7 @@ export async function calcularSistema(db: Db, p: Parametros) {
   for (const r of await db.all(`SELECT ri.factura_id, SUM(ri.importe) AS t FROM recibos_cobro_items ri JOIN recibos_cobro r ON r.id=ri.recibo_id AND COALESCE(r.anulado,0)=0 GROUP BY 1`)) cobradoPorFactura.set(Number(r.factura_id), Number(r.t));
   for (const f of await db.all(
     `SELECT id, cliente_id, tipo_comprobante, punto_venta, numero, fecha_emision, fecha_vencimiento, importe_total, moneda, estado, importe_neto
-     FROM facturas_emitidas WHERE estado NOT IN ('anulada','anulada_nc','rechazada')`)) {
+     FROM facturas_emitidas WHERE estado NOT IN ('anulada','anulada_nc','rechazada','a_revisar')`)) {
     const total = Number(f.importe_total) || 0;
     const pend = ["cobro_pendiente", "vencida"].includes(String(f.estado));
     const vto = dia(f.fecha_vencimiento) && fechaOk(f.fecha_vencimiento) ? dia(f.fecha_vencimiento) : (fechaOk(f.fecha_emision) ? sumarDias(dia(f.fecha_emision), plazoDe(Number(f.cliente_id))) : "");
@@ -293,7 +293,7 @@ export async function calcularSistema(db: Db, p: Parametros) {
     `SELECT f.id, f.proveedor_id, f.tipo_comprobante, f.punto_venta, f.numero, f.fecha_emision, f.fecha_vencimiento, f.importe_total, f.credito_interno, f.moneda, f.estado, f.estado_pago,
             COALESCE(p.razon_social,'Proveedor') AS proveedor
      FROM facturas_recibidas f LEFT JOIN proveedores p ON p.id=f.proveedor_id
-     WHERE f.estado NOT IN ('anulada','anulada_nc','rechazada','nc_aplicada') AND COALESCE(f.es_interna,0)=0`)) {
+     WHERE f.estado NOT IN ('anulada','anulada_nc','rechazada','nc_aplicada','a_revisar') AND COALESCE(f.es_interna,0)=0`)) {
     const total = Number(f.importe_total) || 0;
     const vto = fechaOk(f.fecha_vencimiento) ? dia(f.fecha_vencimiento) : dia(f.fecha_emision);
     if (!fechaOk(vto)) continue;

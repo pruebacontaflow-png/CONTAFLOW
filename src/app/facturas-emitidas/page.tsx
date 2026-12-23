@@ -9,8 +9,8 @@ import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getCo
 
 const TIPOS_IVA = ['21%', '10.5%', 'exento', 'no_gravado'];
 const TIPOS_COMP = ['A', 'B', 'C', 'E', 'M'];
-const ESTADOS = ['cobro_pendiente', 'cobrada', 'vencida'];
-const ESTADO_LABEL: Record<string, string> = { cobro_pendiente: 'Cobro pendiente', cobrada: 'Cobrada', vencida: 'Vencida', anulada: 'Anulada (NC)' };
+const ESTADOS = ['cobro_pendiente', 'cobrada', 'a_revisar'];
+const ESTADO_LABEL: Record<string, string> = { cobro_pendiente: 'Cobro pendiente', cobrada: 'Cobrada', vencida: 'Vencida', anulada: 'Anulada (NC)', a_revisar: 'A revisar' };
 const emptyForm = { cliente_id:'', tipo_comprobante:'A', numero:'', fecha_emision:'', fecha_vencimiento:'', importe_neto:'', tipo_iva:'21%', importe_iva:'', importe_total:'', concepto:'', estado:'cobro_pendiente' };
 
 export default function FacturasEmitidasPage() {
@@ -158,10 +158,10 @@ export default function FacturasEmitidasPage() {
                       </td>
                       <td style={{ fontSize: '12px' }}>{f.tipo_iva}</td>
                       <td>
-                        <span className={`badge ${f.estado === 'cobrada' ? 'badge-green' : f.estado === 'vencida' ? 'badge-red' : 'badge-blue'}`}>
+                        <span className={`badge ${f.estado === 'cobrada' ? 'badge-green' : f.estado === 'vencida' ? 'badge-red' : f.estado === 'a_revisar' ? 'badge-yellow' : 'badge-blue'}`}>
                           {ESTADO_LABEL[f.estado] || f.estado}
                         </span>
-                        {f.estado !== 'cobrada' && f.estado !== 'anulada' && f.plazo_dias && Math.abs(dias) > Number(f.plazo_dias) && (
+                        {f.estado !== 'cobrada' && f.estado !== 'anulada' && f.estado !== 'a_revisar' && f.plazo_dias && Math.abs(dias) > Number(f.plazo_dias) && (
                           <div style={{ fontSize: '10px', color: 'var(--color-negative-text)', fontWeight: '600', marginTop: '2px' }}>⚠ Avisar a legales</div>
                         )}
                       </td>

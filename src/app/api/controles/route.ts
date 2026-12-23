@@ -256,7 +256,7 @@ export async function GET() {
   try {
     const feRaro: any = await db.get(
       `SELECT COUNT(*) as n FROM facturas_emitidas
-       WHERE estado NOT IN ('pendiente_revision','requiere_revision','cobro_pendiente','cobrada','anulada','rechazada')
+       WHERE estado NOT IN ('pendiente_revision','requiere_revision','cobro_pendiente','cobrada','anulada','rechazada','a_revisar')
          AND estado IS NOT NULL AND estado != ''`
     );
     const n = Number(feRaro?.n || 0);
@@ -334,7 +334,7 @@ export async function GET() {
       `SELECT COALESCE(SUM(al.debe),0) - COALESCE(SUM(al.haber),0) AS saldo
        FROM asientos_lineas al JOIN plan_cuentas pc ON pc.id = al.cuenta_id WHERE pc.codigo = '11301'`
     );
-    const pend: any = await db.get(`SELECT COALESCE(SUM(importe_total),0) AS total, COUNT(*) AS n FROM facturas_emitidas WHERE estado NOT IN ('cobrada','anulada','rechazada')`);
+    const pend: any = await db.get(`SELECT COALESCE(SUM(importe_total),0) AS total, COUNT(*) AS n FROM facturas_emitidas WHERE estado NOT IN ('cobrada','anulada','rechazada','a_revisar')`);
     const saldo = Number(s?.saldo || 0);
     const esperado = Number(pend?.total || 0);
     const diff = saldo - esperado;

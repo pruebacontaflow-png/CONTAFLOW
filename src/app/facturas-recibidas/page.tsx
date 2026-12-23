@@ -11,7 +11,7 @@ import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getCo
 const TIPOS_IVA = ['21%', '10.5%', 'exento', 'no_gravado'];
 const TIPOS_COMP = ['A', 'B', 'C', 'E', 'M', 'Nota de Crédito A', 'Nota de Crédito B', 'Nota de Crédito C'];
 const esTipoNC = (t: string) => /nota\s+de\s+cr[eé]dito/i.test(t || '');
-const ESTADOS = ['pendiente_revision', 'requiere_revision', 'pendiente_pago', 'pagada', 'anulada', 'anulada_nc', 'nc_aplicada', 'observada', 'rechazada'];
+const ESTADOS = ['pendiente_revision', 'requiere_revision', 'pendiente_pago', 'pagada', 'anulada', 'anulada_nc', 'nc_aplicada', 'a_revisar', 'observada', 'rechazada'];
 const ESTADO_LABEL: Record<string, string> = {
   pendiente_revision: 'Pendiente revisión',
   requiere_revision:  'Requiere revisión',
@@ -20,6 +20,7 @@ const ESTADO_LABEL: Record<string, string> = {
   anulada: 'Anulada',
   anulada_nc: 'Anulada (NC)',
   nc_aplicada: 'NC aplicada',
+  a_revisar: 'A revisar',
   observada: 'Observada',
   rechazada: 'Rechazada',
 };
@@ -334,7 +335,7 @@ export default function FacturasRecibidasPage() {
                         <span className={`badge ${
                           f.estado === 'pagada' ? 'badge-green' :
                           f.estado === 'anulada' || f.estado === 'anulada_nc' || f.estado === 'nc_aplicada' ? 'badge-gray' :
-                          f.estado === 'observada' ? 'badge-yellow' :
+                          f.estado === 'observada' || f.estado === 'a_revisar' ? 'badge-yellow' :
                           f.estado === 'pendiente_revision' ? 'badge-blue' :
                           f.estado === 'requiere_revision' ? 'badge-yellow' :
                           f.estado === 'rechazada' ? 'badge-red' : 'badge-red'

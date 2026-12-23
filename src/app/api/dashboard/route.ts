@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
     const VTO_FE = `COALESCE(NULLIF(fecha_vencimiento,''), fecha_emision)`;
     const PEND_FE = `tipo_comprobante NOT LIKE 'Nota de Cr%' AND nc_imputa_id IS NULL
       AND id NOT IN (SELECT nc_imputa_id FROM facturas_emitidas WHERE nc_imputa_id IS NOT NULL)
-      AND (fecha_cobro IS NULL OR fecha_cobro = '' OR fecha_cobro > '${hoy}')`;
+      AND estado<>'a_revisar' AND (fecha_cobro IS NULL OR fecha_cobro = '' OR fecha_cobro > '${hoy}')`;
     const cobrosPorVencer7dRes = await db.get(
       `SELECT COUNT(*) as count, COALESCE(SUM(importe_total), 0) as total
        FROM facturas_emitidas
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
 
     // ── 6. Aging CxP / CxC ──────────────────────────────────────────────────
     const VTO_FR = `COALESCE(NULLIF(fecha_vencimiento,''), fecha_emision)`;
-    const PEND_FR = `tipo_comprobante NOT LIKE 'Nota de Cr%' AND COALESCE(estado_pago,'') NOT IN ('NO PAGAR') AND fecha_emision <= '${hoy}' AND id NOT IN (SELECT nc_imputa_id FROM facturas_recibidas WHERE nc_imputa_id IS NOT NULL) AND (fecha_pago IS NULL OR fecha_pago = '' OR fecha_pago > '${hoy}')`;
+    const PEND_FR = `tipo_comprobante NOT LIKE 'Nota de Cr%' AND COALESCE(estado_pago,'') NOT IN ('NO PAGAR') AND estado<>'a_revisar' AND fecha_emision <= '${hoy}' AND id NOT IN (SELECT nc_imputa_id FROM facturas_recibidas WHERE nc_imputa_id IS NOT NULL) AND (fecha_pago IS NULL OR fecha_pago = '' OR fecha_pago > '${hoy}')`;
     const agingCxP = await db.get(
       `SELECT
         COALESCE(SUM(CASE WHEN ${VTO_FR} > ? THEN importe_total - COALESCE(credito_interno,0) ELSE 0 END), 0) as por_vencer,

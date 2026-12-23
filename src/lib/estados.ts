@@ -9,6 +9,7 @@ export const ESTADOS_FACTURA_RECIBIDA = [
   "anulada",
   "anulada_nc",
   "nc_aplicada", // NC aplicada contra facturas en una OP
+  "a_revisar", // el paquete 2024-2026 no permite saber si se pagó: no es deuda hasta que se aclare
   "rechazada",
 ] as const;
 export type EstadoFacturaRecibida = typeof ESTADOS_FACTURA_RECIBIDA[number];
@@ -19,6 +20,7 @@ export const ESTADOS_FACTURA_EMITIDA = [
   "cobro_pendiente",
   "cobrada",
   "anulada",
+  "a_revisar", // sin cobranza identificada: no cuenta como cobranza pendiente
   "rechazada",
 ] as const;
 export type EstadoFacturaEmitida = typeof ESTADOS_FACTURA_EMITIDA[number];

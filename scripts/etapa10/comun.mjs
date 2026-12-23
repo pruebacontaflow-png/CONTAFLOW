@@ -3,6 +3,7 @@
 import { createRequire } from "module";
 import path from "path";
 export * from "./paquete.mjs";
+import { PAQUETE } from "./paquete.mjs";
 export const require = createRequire(import.meta.url);
 export const APLICAR = process.argv.includes("--aplicar");
 const jiti = require("jiti")(import.meta.url, { alias: { "@": path.resolve("src") }, interopDefault: true });
@@ -26,6 +27,17 @@ export function tipoPaq(t) {
 export const esNC = t => /^Nota de Cr/.test(t);
 /** "00003-00000086" / "00001A00000356" → [pv, numero] como texto (5 y 8 dígitos). */
 export function pvNum(s) {
-  const m = txt(s).match(/^(\d{5})-?[AB]?(\d{8})$/);
+  const m = txt(s).match(/^(\d{5})-?[ABC]?(\d{8})$/);
   return m ? [m[1], m[2]] : [null, null];
 }
+import fs from "fs";
+/** Copia un PDF del paquete a facturas-pdf/paquete/... (solo lectura del origen). Devuelve la ruta relativa de ContaFlow o "" si no existe. */
+export function copiarPdf(rel) {
+  const r = txt(rel); if (!r) return "";
+  const origen = PAQUETE + r.replace(/^\/+/, "");
+  const dest = "facturas-pdf/paquete/" + r.replace(/^PDF\//, "");
+  if (!fs.existsSync(origen)) return null;
+  if (APLICAR && !fs.existsSync(dest)) { fs.mkdirSync(dest.replace(/\/[^/]*$/, ""), { recursive: true }); fs.copyFileSync(origen, dest); }
+  return dest;
+}
+export const sumarDias = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);

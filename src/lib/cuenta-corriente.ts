@@ -51,8 +51,9 @@ export async function cuentaCorriente(esCliente: boolean): Promise<any[]> {
     const total = Number(f.importe_total);
     const cancela = porFactura.get(Number(f.id)) || [];
     const pagado = redondear(cancela.reduce((s, c) => s + Math.abs(c.importe), 0));
+    const aRevisar = f.estado === "a_revisar"; // no es deuda ni cobranza: queda visible pero sin saldo
     const cerrada = ["pagada", "cobrada", "nc_aplicada"].includes(f.estado);
-    const saldo = cerrada ? 0 : redondear(Math.sign(total || 1) * Math.max(Math.abs(total) - Number(f.credito_interno || 0) - pagado, 0));
+    const saldo = cerrada || aRevisar ? 0 : redondear(Math.sign(total || 1) * Math.max(Math.abs(total) - Number(f.credito_interno || 0) - pagado, 0));
     const vto = f.fecha_vencimiento || f.fecha_emision;
     const dias = vto ? Math.round((Date.parse(hoy) - Date.parse(vto)) / 86400000) : 0;
     const moneda = f.moneda || "ARS";
@@ -69,7 +70,7 @@ export async function cuentaCorriente(esCliente: boolean): Promise<any[]> {
     e.facturas.push({
       id: Number(f.id), tipo_comprobante: f.tipo_comprobante, punto_venta: f.punto_venta, numero: f.numero,
       fecha_emision: f.fecha_emision, fecha_vencimiento: f.fecha_vencimiento, total, moneda, saldo, dias,
-      pagado: cerrada ? Math.abs(total) - Number(f.credito_interno || 0) : pagado, credito: Number(f.credito_interno || 0), abierta: saldo !== 0, estado: f.estado, nota: f.nota,
+      pagado: aRevisar ? 0 : cerrada ? Math.abs(total) - Number(f.credito_interno || 0) : pagado, credito: Number(f.credito_interno || 0), abierta: saldo !== 0, estado: f.estado, nota: f.nota,
       fecha_cancelacion: f.fecha_cancelacion, cancelaciones: cancela, lote: f.lote, pdf: urlPdf(f.pdf_path),
     });
   }
