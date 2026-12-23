@@ -60,9 +60,10 @@ w("## 5. Banco Credicoop", "", "| Control | Paquete | ContaFlow | |", "|---|---:
 
 // ── 6. A revisar ───────────────────────────────────────────────────────────
 const ar = await q1("select count(*) n, round(sum(importe_total),2) t from facturas_recibidas where estado='a_revisar'");
+const paqRev = hoja("03_Facturas_Recibidas_2024-2026.xlsx", "A revisar"); const nRevP = paqRev.length, tRevP = redondear(paqRev.reduce((a, r) => a + Math.abs(Number(r.Total) || 0), 0));
 const ae = await q1("select count(*) n, round(sum(importe_total),2) t from facturas_emitidas where estado='a_revisar'");
 w("## 6. A revisar", "", "| | Paquete | ContaFlow | |", "|---|---:|---:|---|",
-  `| Recibidas: cantidad | 71 | ${ar.n} | ${ok(ar.n === 71)} |`, `| Recibidas: importe | $ 22.902.003,92 | $ ${pesos(ar.t)} | ${ok(Math.abs(ar.t - 22902003.92) < 0.01)} |`,
+  `| Recibidas: cantidad | ${nRevP} (71 en el paquete original) | ${ar.n} | ${ok(ar.n === nRevP)} |`, `| Recibidas: importe | $ ${pesos(tRevP)} ($ 22.902.003,92 en el original) | $ ${pesos(ar.t)} | ${ok(Math.abs(ar.t - tRevP) < 0.01)} |`,
   `| Emitidas: cantidad | 15 | ${ae.n} | ${ok(ae.n === 15)} |`, `| Emitidas: importe | $ 49.679.315,33 | $ ${pesos(ae.t)} | ${ok(Math.abs(ae.t - 49679315.33) < 0.01)} |`, "",
   "Ninguna cuenta como deuda ni como cobranza, ni entra en lotes de pago ni en el Cash Flow, y no llevan asiento. Se ven en la pantalla **A revisar**.", "");
 

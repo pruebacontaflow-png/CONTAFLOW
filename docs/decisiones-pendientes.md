@@ -331,3 +331,18 @@ Cargadas 112 de 138 filas de la solapa CxC.
 1. **Comisión 4%:** confirmar que la base es sin IVA y solo de facturas emitidas desde 11/2026 (noviembre $323.760; con los cobros de facturas anteriores sería $719.760).
 2. **Extracto enero a junio:** pedir el original al banco. Faltan débitos por $46.069.843,69 en 14 días (detalle en `carga-2026.md` y el CSV).
 3. **Transferencia del 03/12 a FBR ($4.674.862,97):** solo la respalda la OP 654 de Tango; el extracto de diciembre todavía no está cargado y el comprobante guardado es el del 25/11.
+
+## 16. Correcciones de la Etapa 10 con las respuestas de Ro (23/12)
+
+### Para la contadora (Sole)
+1. **Retenciones sufridas (cobros por menos que la factura):** se mantiene la cuenta 11413 «Retención sin identificar» para las que no tienen certificado, igual que en Tango. 2024-2025: la clasificación sale de los asientos de Tesorería de Tango (Ganancias 11408 / IIBB 11409 / sin identificar 11413). 2026: 11 certificados cargados (Opticom, Geo Media, MDA) con su PDF; el resto queda en 11413 y en la lista «Certificados a pedir» (pantalla Retenciones sufridas). **La reclasificación definitiva de cada una la confirma la contadora.**
+2. **Proveedores sin cuenta contable (124):** sin cambios. Falta que la contadora pase el maestro de proveedores de Tango con las cuentas o que se defina proveedor por proveedor (pendiente con Sole). Hasta entonces sus facturas no llevan asiento (por ejemplo Hitcowork).
+3. **Cuenta 11413:** en el plan se llama «Retenciones ARBA»; en el uso real es «Retención sin identificar». Confirmar el nombre.
+
+### Para Ro
+1. **51 facturas emitidas cobradas sin cobro identificado ($ 260,5 M):** quedan en A revisar. Cruzarlas una por una contra el extracto 2025 (con los cobros identificados por importe exacto en esta etapa bajaron).
+2. **Hitcowork FA 00002-00005279:** la OP 164 de Tango imputó $ 2.264.120 (la factura es de $ 2.265.120 = USD 1.573 × 1.440). Quedan $ 1.000 sin explicar: confirmar con el PDF de la OP.
+3. **Azar Matarrese FC C 00004-00000250:** fecha 30/11/2026 informada, posterior al pago del 02/11/2026. Confirmar con el PDF.
+4. **FC 303 y 332:** en ContaFlow están a OMG ARGENTINA y en el paquete a LIBERO. No se tocaron.
+5. **ERA, OP 632:** el banco debitó $ 3.084.241,21 y la OP suma $ 3.134.795,92 (diferencia $ 50.554,71, ¿retención?).
+6. **Recibos de Tango sin factura identificada (8 con retención):** REC 58, 61 (Matanza), 21, 24, 203, 193 (La Cabrera), 198, 200 (Minor): sus retenciones ($ 470.842,87) no están en ContaFlow hasta que se identifique la factura.

@@ -354,3 +354,23 @@ Informe completo con tablas paquete vs ContaFlow en `docs/control-paquete-2024-2
 - [x] **E. Recibos de cobro:** 234 recibos numerados RC-AAAA-NNNNNN con diferencias de cobro sin certificado asentadas en 11413; PDF con modelo OP.
 - [x] **F. Control final:** los 6 saldos de control del paquete coinciden al centavo (deuda 19 / $ 21.868.142,41; cobranzas 12 / $ 65.414.266,40; DAK 8 / $ 64.799.999,99; Anticipo Ganancias $ 970.780,51 y SICORE $ 162.044,27 vencidos; Credicoop $ 53.563.637,60; a revisar 71 / $ 22.902.003,92 y 15 / $ 49.679.315,33). Se corrigió un cobro duplicado (REC 58 y REC 61, anulados con reverso), se vincularon las 317 OP 2024 a su línea del extracto (OPs sin extracto: 479 → 162) y el control «asientos sin comprobante» reconoce las FR anuladas por NC.
 - [ ] **Pendiente de Ro / la contadora (⬜):** cuenta contable de los proveedores sin cuenta (218 FR sin asiento); 6 FR + 1 FE con importe distinto; factura ASUNTO IMPRESO 00001-00000152 (cobrada sin fecha ni movimiento); 162 OP sin línea de extracto; 70 recibos de Tango sin factura identificada; diferencias de cobro sin certificado (≈ $ 46,7 M); extracto de diciembre 2026; diferencia de $ 1.063.029,21 entre libros 2024 y extracto 2025.
+
+
+## Ítem 26 — Etapa 10: correcciones con las respuestas de Ro (23/12/2026)
+
+Prompt: `docs/prompt_contaflow_etapa10-correcciones.md`. Informe punto por punto en `docs/control-paquete-2024-2026.md`, sección 0. Backup antes de cada bloque, todo con reverso de asiento (no se borró nada), commit y push por punto.
+
+- [x] **1. HITCOWORK FA 5279:** USD 1.573 × 1.440 = $ 2.265.120, pagada con la OP 164 (neto $ 2.152.472). Queda $ 1.000 sin explicar → «Para confirmar».
+- [x] **2. PITOCCO:** FC 228 $ 4.000.000 + NC 11 −$ 100.000; pago $ 3.900.000.
+- [x] **3. AZAR MATARRESE:** FC 249 $ 1.100.000 + FC 250 $ 10.000; transferencia del 02/11 $ 1.850.000 = FC 226 + 249 + 250 (fecha de la FC 250, 30/11, a confirmar).
+- [x] **4. DURAND:** FC 327 (27/03, $ 1.640.000) anulada por la NC 16; FC 328 $ 1.140.000 pagada con las OP 347 y 346.
+- [x] **5. FE 306 y 307:** Libero, proyecto Mendoza, cobradas el 29/05/2026 con dos recibos.
+- [x] **6. E.R.A. 00003-00000514:** ND A de $ 24.000 pagada en la OP 632 (duplicado anulado con reverso). Diferencia banco/OP $ 50.554,71 → «Para confirmar».
+- [x] **7. Retenciones sufridas:** 2026 → 11 certificados PDF cargados (Ganancias 11408 / IIBB 11409, importe exacto de la planilla) y $ 22.183.967,39 en 11413 hasta que lleguen; 2024-25 → clasificadas como Tango (11408 $ 12.963.198,58 / 11409 $ 4.605.480,95 / 11413 $ 5.663.910,20; $ 470.842,87 de 8 recibos sin factura única quedan aparte). Pantalla nueva **Retenciones sufridas** con «Certificados a pedir» por cliente (menú Contabilidad). La reclasificación definitiva la confirma la contadora.
+- [x] **8. 51 FE cobradas sin cobro identificado:** sin cambio de estado; 22 se pudieron identificar al armar las retenciones, quedan 29 ($ 98.262.617,58) en A revisar.
+- [x] **9. 124 proveedores sin cuenta:** sin cambios, anotado como pendiente con Sole.
+- [x] **10. ASUNTO IMPRESO FE 152:** recibo 18/11/2026 $ 46.400 conciliado con asiento; el control 11301 quedó solo con los $ 9.300.000 de apertura 2023 (+ $ 0,06 de redondeo previo).
+- [x] **11. OMD FC 335:** crédito 26/11/2026 $ 9.558.000 + retención IIBB $ 243.000 (11409), cliente OMD, desvinculada de la FC 352.
+- [x] **Nueva sección «Para confirmar»** en A revisar (4 temas: Hitcowork $ 1.000, Azar FC 250, FC 335/303/332, ERA OP 632).
+- [x] **Control final:** `f-control.mjs` vuelve a dar los 6 saldos del paquete al centavo (deuda 19 / $ 21.868.142,41; cobranzas 12 / $ 65.414.266,40; DAK 8 / $ 64.799.999,99; Credicoop $ 53.563.637,60; impuestos vencidos sin cambio). Único cambio: «A revisar» recibidas 71 → 69 ($ 22.902.003,92 → $ 21.752.003,92) porque Ro marcó pagadas la FC 328 de Durand y la FC 250 de Azar en el paquete. Controles de cuadre: 9 ✅ / 12 🔴 (ahora ✅ «Facturas pagadas tienen OP» y «Cobradas sin asiento/fecha»); `npx tsc --noEmit` limpio.
+- [ ] **Pendiente de Ro / la contadora (⬜):** ver `decisiones-pendientes.md`, punto 16 (retenciones definitivas, 8 recibos de Tango sin factura única, $ 1.000 Hitcowork, $ 50.554,71 ERA, FC 303/332, nombre de la cuenta 11413).

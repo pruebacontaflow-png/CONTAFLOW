@@ -470,3 +470,12 @@ Pedido de Ro: un solo sistema; lo que se carga una vez impacta en todos los mód
 - **Conciliación:** `src/lib/propuestas-conciliacion.ts` + `/api/extractos/[id]/propuestas` + `PropuestasExtracto.tsx`: propone generar el recibo o ejecutar el lote, siempre con confirmación.
 - **Impuestos:** `src/lib/impuestos-pagos.ts` vincula la DDJJ pagada con el débito del extracto y su vencimiento.
 - **Controles de cuadre:** 4 nuevos (lotes con OP, recibos con asiento y comisión, Cash Flow = bancos + cajas, impacto en todos los módulos). Estado: 9 ✅ / 12 🔴.
+
+## Etapa 10 — correcciones con las respuestas de Ro (23/12/2026)
+
+Detalle en `docs/control-paquete-2024-2026.md` (sección 0) y en el ítem 26 de `docs/checklist-20-12.md`; decisiones abiertas en `docs/decisiones-pendientes.md`, punto 16.
+
+- **Puntos 1 a 6, 10 y 11** corregidos con reverso de asiento (scripts `scripts/etapa10/cor-*.mjs`, que simulan salvo `--aplicar`): Hitcowork en USD, Pitocco con NC, Azar Matarrese, Durand anulada por NC, FE Libero con dos recibos, ERA como ND A, Asunto Impreso con su recibo, OMD con retención IIBB.
+- **Retenciones sufridas (punto 7):** tabla `retenciones_sufridas` ampliada (`certificado_path`, `fuente`, `observaciones`, `factura_id`, `cuenta_codigo`); el asiento del recibo reparte entre 11408 / 11409 / 11413 (`asentarRecibo` en `cor-comun.mjs`). Pantalla **Retenciones sufridas** (`/retenciones-sufridas`, API `/api/retenciones-sufridas`): certificados con su PDF, clasificadas por Tango y «Certificados a pedir» por cliente.
+- **A revisar:** nueva sección «Para confirmar» (tabla `a_confirmar`).
+- **Controles:** los 6 saldos del paquete siguen coincidiendo al centavo; Controles de cuadre 9 ✅ / 12 🔴.
