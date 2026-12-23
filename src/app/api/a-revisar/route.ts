@@ -16,5 +16,15 @@ export async function GET() {
     `SELECT f.id, f.fecha_emision, f.tipo_comprobante, f.punto_venta, f.numero, f.importe_total, f.motivo_revision, f.pdf_path, c.razon_social AS entidad, c.cuit
      FROM facturas_emitidas f JOIN clientes c ON c.id=f.cliente_id WHERE f.estado='a_revisar' ORDER BY f.fecha_emision, f.id`);
   const pendientes_facturar = await db.all(`SELECT * FROM pendientes_facturar ORDER BY id`);
-  return NextResponse.json({ recibidas, emitidas, pendientes_facturar });
+  // Cobros con diferencia: entró menos que la factura y no hay certificado de retención en el paquete → queda como saldo
+  const cobros_con_diferencia = await db.all(
+    `SELECT r.id, r.numero, r.fecha, r.importe, r.diferencia, r.motivo_diferencia, r.numero_tango, c.razon_social AS cliente
+     FROM recibos_cobro r JOIN clientes c ON c.id=r.cliente_id WHERE COALESCE(r.anulado,0)=0 AND COALESCE(r.diferencia,0)>0.01 ORDER BY r.fecha, r.id`).catch(() => []);
+  // Facturas cobradas según el paquete sin un cobro identificable: no llevan recibo
+  const cobradas_sin_recibo = await db.all(
+    `SELECT f.id, f.fecha_emision, f.tipo_comprobante, f.punto_venta, f.numero, f.importe_total, c.razon_social AS cliente
+     FROM facturas_emitidas f JOIN clientes c ON c.id=f.cliente_id
+     WHERE f.estado='cobrada' AND NOT EXISTS (SELECT 1 FROM recibos_cobro_items ri JOIN recibos_cobro r ON r.id=ri.recibo_id AND COALESCE(r.anulado,0)=0 WHERE ri.factura_id=f.id)
+     ORDER BY f.fecha_emision, f.id`);
+  return NextResponse.json({ recibidas, emitidas, pendientes_facturar, cobros_con_diferencia, cobradas_sin_recibo });
 }

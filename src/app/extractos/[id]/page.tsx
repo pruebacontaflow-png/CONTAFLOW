@@ -245,12 +245,13 @@ export default function ExtractoDetallePage() {
                       {l.conciliado && l.referencia_tipo && (
                         <div style={{ fontSize: "10px", color: "var(--color-positive-text)", marginTop: "2px", display: "flex", alignItems: "center", gap: "3px" }}>
                           <Link2 size={9} />
-                          {LINK_REF[l.referencia_tipo] ? <a href={LINK_REF[l.referencia_tipo](l)} style={{ color: "inherit", textDecoration: "underline" }}>{TIPO_REF_LABEL[l.referencia_tipo] || l.referencia_tipo} {l.ref_numero || `#${l.referencia_id}`}</a> : <>{TIPO_REF_LABEL[l.referencia_tipo] || l.referencia_tipo} #{l.referencia_id}</>}
+                          {l.recibo_id ? <a href={`/recibos?buscar=${encodeURIComponent(l.recibo_numero)}`} style={{ color: "inherit", textDecoration: "underline" }}>Recibo {l.recibo_numero}</a> : LINK_REF[l.referencia_tipo] ? <a href={LINK_REF[l.referencia_tipo](l)} style={{ color: "inherit", textDecoration: "underline" }}>{TIPO_REF_LABEL[l.referencia_tipo] || l.referencia_tipo} {l.ref_numero || `#${l.referencia_id}`}</a> : <>{TIPO_REF_LABEL[l.referencia_tipo] || l.referencia_tipo} #{l.referencia_id}</>}
                         </div>
                       )}
                       {l.conciliado && (l.tiene_asiento ? (
                         <div style={{ marginTop: "4px" }}>
                           {l.asiento_id ? <VerAsiento tipo="extracto_linea" id={Number(l.id)} compacto />
+                            : l.recibo_id ? <VerAsiento tipo="recibo_cobro" id={Number(l.recibo_id)} compacto />
                             : l.referencia_tipo === "factura_emitida" ? <VerAsiento tipo="factura_emitida" id={Number(l.referencia_id)} soloTipo="cobro" compacto />
                             : <VerAsiento tipo={l.referencia_tipo} id={Number(l.referencia_id)} compacto />}
                         </div>

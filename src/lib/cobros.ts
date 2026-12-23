@@ -9,13 +9,13 @@ export class ErrorCobro extends Error {
 
 export type FacturaCobrada = { factura_id: number; importe: number };
 
-/** Próximo número de recibo del año, con el mismo formato que usa la pantalla (RC-2026-001). */
+/** Próximo número de recibo del año, con el mismo formato que usa la pantalla (RC-2026-000001; los anteriores de 3 dígitos siguen siendo válidos). */
 export async function siguienteNumeroRecibo(fecha: string): Promise<string> {
   const anio = String(fecha).slice(0, 4);
   const prefijo = `RC-${anio}-`;
   const filas = await db.all(`SELECT numero FROM recibos_cobro WHERE numero LIKE ?`, [`${prefijo}%`]);
   const nums = filas.map((r: any) => parseInt(String(r.numero).slice(prefijo.length), 10)).filter((n: number) => !isNaN(n));
-  return `${prefijo}${String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, "0")}`;
+  return `${prefijo}${String((nums.length ? Math.max(...nums) : 0) + 1).padStart(6, "0")}`;
 }
 
 /**

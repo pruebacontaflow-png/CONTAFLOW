@@ -20,10 +20,13 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
 
   const lineas = await db.all(
     `SELECT el.*, pc.codigo as cuenta_codigo, pc.nombre as cuenta_nombre,
+            (SELECT id FROM recibos_cobro WHERE linea_extracto_id=el.id AND COALESCE(anulado,0)=0 LIMIT 1) AS recibo_id,
+            (SELECT numero FROM recibos_cobro WHERE linea_extracto_id=el.id AND COALESCE(anulado,0)=0 LIMIT 1) AS recibo_numero,
             CASE WHEN el.referencia_tipo='orden_pago' THEN (SELECT numero FROM ordenes_pago WHERE id=el.referencia_id)
                  WHEN el.referencia_tipo='recibo_cobro' THEN (SELECT numero FROM recibos_cobro WHERE id=el.referencia_id)
                  WHEN el.referencia_tipo='factura_emitida' THEN (SELECT tipo_comprobante || ' ' || punto_venta || '-' || numero FROM facturas_emitidas WHERE id=el.referencia_id) END AS ref_numero,
             CASE WHEN el.asiento_id IS NOT NULL THEN 1
+                 WHEN EXISTS(SELECT 1 FROM recibos_cobro r JOIN asientos a ON a.referencia_tipo='recibo_cobro' AND a.referencia_id=r.id AND a.reversa_de IS NULL AND a.reversado_por IS NULL WHERE r.linea_extracto_id=el.id AND COALESCE(r.anulado,0)=0) THEN 1
                  WHEN el.referencia_tipo='orden_pago' THEN EXISTS(SELECT 1 FROM asientos a WHERE a.referencia_tipo='orden_pago' AND a.referencia_id=el.referencia_id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)
                  WHEN el.referencia_tipo='recibo_cobro' THEN EXISTS(SELECT 1 FROM asientos a WHERE a.referencia_tipo='recibo_cobro' AND a.referencia_id=el.referencia_id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)
                  WHEN el.referencia_tipo='factura_emitida' THEN EXISTS(SELECT 1 FROM asientos a WHERE a.referencia_tipo='factura_emitida' AND a.tipo='cobro' AND a.referencia_id=el.referencia_id AND a.reversa_de IS NULL AND a.reversado_por IS NULL)

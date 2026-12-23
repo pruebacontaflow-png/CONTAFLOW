@@ -1039,6 +1039,21 @@ async function initializeSchema() {
   await addColumnIfMissing("extractos_lineas", "cuenta_tango TEXT DEFAULT ''");
   await addColumnIfMissing("extractos_lineas", "comentario_ro TEXT DEFAULT ''");
   await addColumnIfMissing("extractos_lineas", "tiene_dos_cuentas INTEGER DEFAULT 0");
+  // Etapa 10 (E): recibos reales del paquete 2024-2026
+  await addColumnIfMissing("recibos_cobro", "numero_tango TEXT DEFAULT ''");
+  await addColumnIfMissing("recibos_cobro", "origen TEXT DEFAULT ''");
+  await addColumnIfMissing("recibos_cobro", "linea_extracto_id INTEGER DEFAULT NULL");
+  await addColumnIfMissing("recibos_cobro", "diferencia REAL DEFAULT 0");
+  await addColumnIfMissing("recibos_cobro", "motivo_diferencia TEXT DEFAULT ''");
+  await c.execute(`CREATE TABLE IF NOT EXISTS retenciones_sufridas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recibo_id INTEGER NOT NULL,
+    tipo TEXT NOT NULL DEFAULT '',
+    certificado_numero TEXT NOT NULL DEFAULT '',
+    fecha TEXT DEFAULT '',
+    importe REAL NOT NULL DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now'))
+  )`);
   await addColumnIfMissing("extractos_bancarios", "origen TEXT DEFAULT 'historico_2025'");
   await addColumnIfMissing("extractos_lineas", "origen TEXT DEFAULT 'historico_2025'");
   await addColumnIfMissing("ordenes_pago", "op_nro_tango TEXT DEFAULT ''");

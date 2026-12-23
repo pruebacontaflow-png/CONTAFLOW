@@ -18,7 +18,7 @@ function periodoDeDate(fecha: string) {
   return { anio: Number(fecha.slice(0, 4)), mes: Number(fecha.slice(5, 7)) };
 }
 
-async function insertarAsiento(
+export async function insertarAsiento(
   fecha: string,
   descripcion: string,
   tipo: string,

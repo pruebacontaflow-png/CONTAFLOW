@@ -47,6 +47,22 @@ export default function ARevisarPage() {
           <>
             <Tabla titulo="Facturas recibidas a revisar" filas={d.recibidas} vacio="No hay facturas recibidas a revisar." />
             <Tabla titulo="Facturas emitidas a revisar" filas={d.emitidas} vacio="No hay facturas emitidas a revisar." />
+            <section style={{ marginBottom: 28 }}>
+              <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>Cobros con diferencia sin certificado <span style={{ color: "var(--c-text-muted)", fontWeight: 500 }}>· {d.cobros_con_diferencia.length} · {formatCurrency(d.cobros_con_diferencia.reduce((s: number, f: any) => s + Number(f.diferencia || 0), 0))}</span></h2>
+              <p style={{ color: "var(--c-text-muted)", fontSize: 12, marginBottom: 8 }}>Entró por banco menos que el importe de la factura. La diferencia solo es retención sufrida si hay certificado; como el paquete no los trae, queda como saldo (cuenta 11413) hasta que se cargue el certificado.</p>
+              <table className="table" style={{ width: "100%", fontSize: 12 }}>
+                <thead><tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th style={{ textAlign: "right" }}>Entró</th><th style={{ textAlign: "right" }}>Diferencia</th></tr></thead>
+                <tbody>{d.cobros_con_diferencia.map((f: any) => <tr key={f.id}><td><a href={`/recibos?buscar=${encodeURIComponent(f.numero)}`} style={{ textDecoration: "underline" }}>{f.numero}</a>{f.numero_tango ? <span style={{ color: "var(--c-text-muted)" }}> · {f.numero_tango}</span> : null}</td><td>{formatDate(f.fecha)}</td><td>{f.cliente}</td><td style={{ textAlign: "right" }}>{formatCurrency(f.importe)}</td><td style={{ textAlign: "right" }}>{formatCurrency(f.diferencia)}</td></tr>)}</tbody>
+              </table>
+            </section>
+            <section style={{ marginBottom: 28 }}>
+              <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>Facturas cobradas sin cobro identificado <span style={{ color: "var(--c-text-muted)", fontWeight: 500 }}>· {d.cobradas_sin_recibo.length} · {formatCurrency(d.cobradas_sin_recibo.reduce((s: number, f: any) => s + Number(f.importe_total || 0), 0))}</span></h2>
+              <p style={{ color: "var(--c-text-muted)", fontSize: 12, marginBottom: 8 }}>El paquete las da por cobradas pero no trae el cobro (recibo de Tango ni crédito del extracto). No llevan recibo.</p>
+              <table className="table" style={{ width: "100%", fontSize: 12 }}>
+                <thead><tr><th>Fecha</th><th>Cliente</th><th>Comprobante</th><th style={{ textAlign: "right" }}>Importe</th></tr></thead>
+                <tbody>{d.cobradas_sin_recibo.map((f: any) => <tr key={f.id}><td>{formatDate(f.fecha_emision)}</td><td>{f.cliente}</td><td>{f.tipo_comprobante} {f.punto_venta}-{f.numero}</td><td style={{ textAlign: "right" }}>{formatCurrency(f.importe_total)}</td></tr>)}</tbody>
+              </table>
+            </section>
             <section>
               <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>Pendientes de facturar <span style={{ color: "var(--c-text-muted)", fontWeight: 500 }}>· {d.pendientes_facturar.length} · {formatCurrency(d.pendientes_facturar.reduce((s: number, f: any) => s + Number(f.importe || 0), 0))}</span></h2>
               <p style={{ color: "var(--c-text-muted)", fontSize: 12, marginBottom: 8 }}>Servicios que el paquete marca como «Sin facturar»: todavía no son factura, por eso no están en Facturas emitidas.</p>
