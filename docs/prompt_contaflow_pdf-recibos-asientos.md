@@ -1,3 +1,5 @@
+> **REEMPLAZADO por `docs/prompt_contaflow_etapa10.md` (23/12/2026).** No ejecutar este archivo: los puntos 1 a 4 están incluidos allá y el 5 se resuelve con el paquete 2024-2026.
+
 # Prompt para Claude Code — Asientos en conciliados, firma, PDFs prolijos, recibos y pendientes reales (pedido de Ro, 23/12/2026)
 
 Reglas de siempre:
