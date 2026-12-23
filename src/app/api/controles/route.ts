@@ -183,12 +183,12 @@ export async function GET() {
   try {
     const frSinA: any = await db.get(
       `SELECT COUNT(*) as n FROM facturas_recibidas fr
-       WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada')
+       WHERE fr.estado NOT IN ('anulada','anulada_nc','rechazada','a_revisar')
          AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fr.id AND a.referencia_tipo='factura_recibida' AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`
     );
     const feSinA: any = await db.get(
       `SELECT COUNT(*) as n FROM facturas_emitidas fe
-       WHERE fe.estado NOT IN ('anulada')
+       WHERE fe.estado NOT IN ('anulada','a_revisar')
          AND NOT EXISTS (SELECT 1 FROM asientos a WHERE a.referencia_id=fe.id AND a.referencia_tipo='factura_emitida' AND a.tipo<>'cobro' AND a.reversa_de IS NULL AND a.reversado_por IS NULL)`
     );
     const opSinA: any = await db.get(

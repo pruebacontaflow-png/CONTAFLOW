@@ -3,6 +3,11 @@
 
 ---
 
+## Etapa 10 (23/12/2026) — paquete IT CLICK 2024-2026 cargado y controlado
+
+Ver `docs/control-paquete-2024-2026.md` (tabla paquete vs ContaFlow para cada control) y `docs/checklist-20-12.md` ítem 25. Los 6 saldos de control del paquete coinciden al centavo; los controles de cuadre en rojo quedan explicados uno por uno (proveedores sin cuenta contable, apertura de clientes 2023 por $ 9.300.000, 162 OP sin línea de extracto, diferencias de importe puntuales y datos que faltan: extracto de diciembre 2026, PDFs 2024-2025).
+
+
 ## Corrección del 11/12/2026 (revisión crítica)
 
 | Punto | Descripción | Estado | Resultado |

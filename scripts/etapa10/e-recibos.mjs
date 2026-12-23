@@ -32,6 +32,8 @@ const reclamadas = new Set((await db.all("select linea_extracto_id i from recibo
 // ── Armado de los cobros ───────────────────────────────────────────────────
 const lista = []; const sinIdentificar = [], conflictos = [];
 const cobPorRec = new Map(); for (const c of cobros) { const m = /Tango (REC \d+)/.exec(txt(c.Origen)); if (m) (cobPorRec.get(m[1]) ?? cobPorRec.set(m[1], []).get(m[1])).push(c); }
+const facturasDeCobros = new Set();
+for (const c of cobros) { const [pv, n] = pvNum(c.Factura); if (!/Tango REC/.test(txt(c.Origen))) continue; for (const f of feKey(pv, n)) if (norm(f.cli).split(" ")[0] === norm(c.Cliente).split(" ")[0]) facturasDeCobros.add(f.id); }
 for (const r of recTango) {
   let facts = [];
   if (cobPorRec.has(r.k)) {
@@ -44,6 +46,8 @@ for (const r of recTango) {
     const n = String(Number(m[1])).padStart(8, "0"); const cand = fe.filter(f => String(f.numero).padStart(8, "0") === n && Math.abs(f.importe_total - r.cxc) < 0.02 && !/Cr[eé]dito/.test(f.tipo_comprobante));
     if (cand.length !== 1) { sinIdentificar.push(r); continue; } facts = cand; r.via = "Leyenda del asiento Tango";
   }
+  // La leyenda de Tango a veces nombra una factura que otro cobro del paquete ya canceló: manda "Cobros por factura"
+  if (r.via === "Leyenda del asiento Tango" && facts.some(f => facturasDeCobros.has(f.id) || lista.some(l => l.facts.some(x => x.id === f.id)))) { sinIdentificar.push({ ...r, motivo: "la leyenda nombra una factura que otro recibo del paquete ya canceló" }); continue; }
   if (facts.some(f => f.estado !== "cobrada")) { conflictos.push([r.k, `factura ${facts.map(f => f.punto_venta + "-" + f.numero + " " + f.estado)} no está cobrada en el paquete`]); continue; }
   if (Math.abs(redondear(facts.reduce((a, f) => a + f.importe_total, 0)) - r.cxc) > 0.02) { conflictos.push([r.k, `las facturas suman ${pesos(facts.reduce((a, f) => a + f.importe_total, 0))} y el recibo Tango ${pesos(r.cxc)}`]); continue; }
   lista.push({ ...r, facts, origen: "tango" });
@@ -82,6 +86,9 @@ for (const l of resto) {
   facts.forEach(x => factYaCubiertas.add(x.id)); reclamadas.add(l.id);
   lista.push({ k: "", fecha: l.fecha, ley: txt(l.comentario), banco: l.credito, cxc: redondear(facts.reduce((a, x) => a + x.importe_total, 0)), facts, linea: l, origen: "extracto", via: "Crédito del extracto vinculado a la factura" });
 }
+// Idempotencia: un cobro cuya factura ya tiene un recibo vigente no se vuelve a generar
+const conRecibo = new Set((await db.all("select distinct i.factura_id f from recibos_cobro_items i join recibos_cobro r on r.id=i.recibo_id and coalesce(r.anulado,0)=0").catch(() => [])).map(r => r.f));
+for (let i = lista.length - 1; i >= 0; i--) if (lista[i].facts.every(f => conRecibo.has(f.id))) lista.splice(i, 1);
 lista.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.k.localeCompare(b.k, "es", { numeric: true }));
 const conDif = lista.filter(c => redondear(c.cxc - c.banco) > 0.02), sobra = lista.filter(c => redondear(c.banco - c.cxc) > 0.02);
 console.log({ recibosAGenerar: lista.length, tango: lista.filter(c => c.origen === "tango").length, extracto: lista.filter(c => c.origen === "extracto").length, conLinea: lista.filter(c => c.linea).length, conDiferencia: conDif.length, difTotal: pesos(conDif.reduce((a, c) => a + c.cxc - c.banco, 0)), ingresoMayorAFactura: sobra.length, tangoSinIdentificar: sinIdentificar.length, conflictos: conflictos.length, creditosSinFacturaCobrada: extraSinFactura });

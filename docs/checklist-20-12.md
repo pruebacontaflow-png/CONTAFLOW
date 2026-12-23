@@ -342,3 +342,15 @@ Detalle en `docs/integraciones-internas.md` (sección «Cash Flow con el diseño
 - [x] Modo claro comparado lado a lado con la captura, 2027 y 2026; modo oscuro revisado.
 - [x] XLS y XLSX exportados y reabiertos; `npx tsc --noEmit` limpio; controles de cuadre sin cambios (9 ✅ / 12 🔴); respaldo restaurado (planes de prueba y usuario QA borrados), `PRAGMA integrity_check` ok.
 - [ ] Para Ro/Mari: el Cash Flow 2027 sin Excel muestra solo lo que el sistema ya sabe (casi sin ingresos futuros); cargar el Excel de proyección de Mari lo reemplaza.
+
+
+## Ítem 25 — Etapa 10: importación del paquete IT CLICK 2024-2026 (23/12/2026)
+
+Informe completo con tablas paquete vs ContaFlow en `docs/control-paquete-2024-2026.md`. Cada bloque con respaldo previo (`etapa10-*`), commit y push.
+
+- [x] **A. Datos:** maestros, plan de cuentas + apertura, facturas recibidas y emitidas (con asiento borrador y reverso), pagos/OP históricas, lotes 2026 vinculados a su OP, extractos (2025-2026 línea a línea con el paquete: 3.090/3.090; 2024 de los libros de Tango: 1.094 líneas, extracto propio en la misma cuenta) e impuestos de Tango 2024-2025.
+- [x] **B. Conciliados con botón Asiento:** probado en pantalla (extracto 5: 490/490; extracto 4: cobros abren su asiento; 4 líneas «transferencia devuelta» se informan).
+- [x] **C+D. PDFs:** firma de Lucas Jinkis en OP y recibo (la retención no, salvo parámetro), secciones prolijas con función común, `numeroALetras` hasta 999.999 millones; probados con datos reales y extremos.
+- [x] **E. Recibos de cobro:** 234 recibos numerados RC-AAAA-NNNNNN con diferencias de cobro sin certificado asentadas en 11413; PDF con modelo OP.
+- [x] **F. Control final:** los 6 saldos de control del paquete coinciden al centavo (deuda 19 / $ 21.868.142,41; cobranzas 12 / $ 65.414.266,40; DAK 8 / $ 64.799.999,99; Anticipo Ganancias $ 970.780,51 y SICORE $ 162.044,27 vencidos; Credicoop $ 53.563.637,60; a revisar 71 / $ 22.902.003,92 y 15 / $ 49.679.315,33). Se corrigió un cobro duplicado (REC 58 y REC 61, anulados con reverso), se vincularon las 317 OP 2024 a su línea del extracto (OPs sin extracto: 479 → 162) y el control «asientos sin comprobante» reconoce las FR anuladas por NC.
+- [ ] **Pendiente de Ro / la contadora (⬜):** cuenta contable de los proveedores sin cuenta (218 FR sin asiento); 6 FR + 1 FE con importe distinto; factura ASUNTO IMPRESO 00001-00000152 (cobrada sin fecha ni movimiento); 162 OP sin línea de extracto; 70 recibos de Tango sin factura identificada; diferencias de cobro sin certificado (≈ $ 46,7 M); extracto de diciembre 2026; diferencia de $ 1.063.029,21 entre libros 2024 y extracto 2025.
