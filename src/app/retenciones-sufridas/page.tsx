@@ -65,6 +65,16 @@ export default function RetencionesSufridasPage() {
                 ))}</tbody>
               </table>
             </Seccion>
+            {d.por_recibo_tango?.length > 0 && (
+              <Seccion titulo="Por recibo de Tango, sin factura única (a revisar por Ro)" n={d.por_recibo_tango.length} total={suma(d.por_recibo_tango)} nota="Como en Tango, la retención queda asociada al recibo y a la cuenta de la planilla, aunque no haya una factura única. No genera asiento hasta que se asigne la factura (para no tocar el saldo de Deudores por Ventas).">
+                <table className="table" style={{ width: "100%", fontSize: 12 }}>
+                  <thead><tr><th>Fecha</th><th>Recibo Tango</th><th>Leyenda</th><th>Cuenta</th><th style={{ textAlign: "right" }}>Importe</th></tr></thead>
+                  <tbody>{d.por_recibo_tango.map((x: any) => (
+                    <tr key={x.id}><td>{formatDate(x.fecha)}</td><td>{x.recibo_tango}</td><td>{x.leyenda}</td><td>{x.cuenta_codigo}{x.tipo === "ganancias" ? " Ganancias" : x.tipo === "iibb" ? " IIBB" : " sin identificar"}</td><td style={{ textAlign: "right" }}>{formatCurrency(x.importe)}</td></tr>
+                  ))}</tbody>
+                </table>
+              </Seccion>
+            )}
             <Seccion titulo="Clasificadas por Tango (2024-2025), sin certificado en el paquete" n={d.tango.length} total={suma(d.tango)} nota="Surgen de los asientos de Tesorería de Tango (Ganancias 11408 / IIBB 11409). Los certificados no están en el paquete.">
               <table className="table" style={{ width: "100%", fontSize: 12 }}>
                 <thead><tr><th>Fecha</th><th>Cliente</th><th>Facturas</th><th>Impuesto</th><th style={{ textAlign: "right" }}>Importe</th><th>Recibo</th></tr></thead>

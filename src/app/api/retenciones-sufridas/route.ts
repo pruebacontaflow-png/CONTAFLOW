@@ -22,5 +22,9 @@ export async function GET() {
      WHERE COALESCE(r.anulado,0)=0 AND COALESCE(r.diferencia,0)>0.01 ORDER BY c.razon_social, r.fecha, r.id`);
   const porCliente: Record<string, { cliente: string; cantidad: number; importe: number }> = {};
   for (const x of a_pedir as any[]) { const k = x.cliente; (porCliente[k] ||= { cliente: k, cantidad: 0, importe: 0 }); porCliente[k].cantidad++; porCliente[k].importe += Number(x.importe); }
-  return NextResponse.json({ certificados, informadas, tango, a_pedir, por_cliente: Object.values(porCliente).sort((a, b) => b.importe - a.importe) });
+  // Retenciones cargadas a nivel de recibo de Tango (como en Tango), sin factura única: Ro las revisa una por una
+  const por_recibo_tango = await db.all(
+    `SELECT s.id, s.tipo, s.fecha, s.importe, s.cuenta_codigo, s.recibo_tango, s.cliente_texto, s.leyenda, s.observaciones
+     FROM retenciones_sufridas s WHERE COALESCE(s.recibo_id,0)=0 AND COALESCE(s.recibo_tango,'')<>'' AND s.importe>0 ORDER BY s.fecha, s.recibo_tango, s.id`);
+  return NextResponse.json({ por_recibo_tango, certificados, informadas, tango, a_pedir, por_cliente: Object.values(porCliente).sort((a, b) => b.importe - a.importe) });
 }

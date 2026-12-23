@@ -1060,6 +1060,9 @@ async function initializeSchema() {
   await addColumnIfMissing("retenciones_sufridas", "observaciones TEXT DEFAULT ''");
   await addColumnIfMissing("retenciones_sufridas", "factura_id INTEGER");
   await addColumnIfMissing("retenciones_sufridas", "cuenta_codigo TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_sufridas", "recibo_tango TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_sufridas", "cliente_texto TEXT DEFAULT ''");
+  await addColumnIfMissing("retenciones_sufridas", "leyenda TEXT DEFAULT ''");
   await c.execute(`CREATE TABLE IF NOT EXISTS a_confirmar (
     id INTEGER PRIMARY KEY AUTOINCREMENT, area TEXT DEFAULT '', referencia TEXT DEFAULT '', detalle TEXT DEFAULT '',
     importe REAL DEFAULT 0, creado_por TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now','localtime')), resuelto INTEGER DEFAULT 0
