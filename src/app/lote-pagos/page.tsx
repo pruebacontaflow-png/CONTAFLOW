@@ -354,6 +354,10 @@ export default function LotePagosPage() {
                                 <a href={`/api/lotes-pagos/${selected.id}/legajo`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "var(--color-negative-light)", color: "var(--color-negative-text)", border: "0.5px solid var(--c-negative-border)", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
                                   📄 Legajo PDF
                                 </a>
+                                {/* Planilla del lote (reemplaza la solapa que armaba n8n en el Google Sheet) */}
+                                <a href={`/api/lotes-pagos/${selected.id}/planilla`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "var(--color-card)", color: "var(--color-text)", border: "0.5px solid var(--color-border-strong)", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
+                                  <FileSpreadsheet size={13} /> Planilla (CSV)
+                                </a>
                                 {/* Archivo banco: aprobado o ejecutado */}
                                 {["aprobado","ejecutado"].includes(selected?.estado) && (
                                   <a href={`/api/lotes-pagos/${selected.id}/archivo-banco`} download style={{ display: "flex", alignItems: "center", gap: "5px", background: "var(--tint-green)", color: "var(--color-positive-text)", border: "0.5px solid var(--c-positive-border)", borderRadius: "7px", padding: "5px 10px", cursor: "pointer", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>

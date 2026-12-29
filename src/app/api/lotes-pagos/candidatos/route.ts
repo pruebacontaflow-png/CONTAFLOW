@@ -29,7 +29,9 @@ export async function GET(req: NextRequest) {
        p.cbu,
        p.cuit                      AS cuit_proveedor,
        p.codigo_proveedor,
-       CASE WHEN fr.fecha_vencimiento < date('now') THEN 1 ELSE 0 END AS vencida
+       CASE WHEN fr.fecha_vencimiento < date('now') THEN 1 ELSE 0 END AS vencida,
+       COALESCE(fr.proyecto,'') AS proyecto,
+       CASE WHEN upper(COALESCE(p.razon_social,'')) LIKE '%LIBERO CONTENIDOS%' THEN 'SE PAGA DESDE EL BCO LBO' ELSE '' END AS nota
      FROM facturas_recibidas fr
      LEFT JOIN proveedores p ON p.id = fr.proveedor_id
      WHERE fr.estado = 'pendiente_pago'
@@ -44,8 +46,11 @@ export async function GET(req: NextRequest) {
        AND fr.tipo_comprobante NOT LIKE 'NC%'
        AND fr.fecha_vencimiento <= ?
        AND (fr.moneda IS NULL OR fr.moneda = '' OR fr.moneda = 'ARS')
-     ORDER BY fr.fecha_vencimiento ASC, proveedor ASC`,
-    [fechaPago]
+       -- Reglas de Ro: CROSSLATAM LLC nunca entra, y hay proveedores que dejan de entrar en los lotes desde una fecha
+       AND upper(COALESCE(p.razon_social,'')) NOT LIKE '%CROSSLATAM%'
+       AND (COALESCE(p.excluir_lote_desde,'') = '' OR ? < p.excluir_lote_desde)
+     ORDER BY proyecto ASC, fr.fecha_emision ASC, fr.fecha_vencimiento ASC, proveedor ASC`,
+    [fechaPago, fechaPago]
   );
 
   // NCs pendientes (a favor del cliente, reducen lo que se le paga al proveedor)
