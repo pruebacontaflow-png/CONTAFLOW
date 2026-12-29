@@ -5,9 +5,7 @@
  */
 import db from "@/lib/db";
 
-export type ClaveAuto =
-  | "drive_facturas" | "drive_comprobantes" | "mail_retenciones_sole"
-  | "mail_solicitud_factura" | "mail_reclamos" | "colaborador_sofi";
+export type ClaveAuto = "drive_facturas" | "drive_comprobantes";
 
 export async function param(clave: string, def = ""): Promise<string> {
   const r = await db.get(`SELECT valor FROM parametros WHERE clave=?`, [clave]);

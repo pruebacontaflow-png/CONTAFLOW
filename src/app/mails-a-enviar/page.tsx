@@ -9,7 +9,7 @@ import { Mail, Paperclip, RefreshCw, ChevronDown, ChevronRight } from "lucide-re
 
 interface M { id: number; tipo: string; destinatario: string; cc: string; asunto: string; cuerpo_html: string; adjuntos: string[]; modo: string; estado: string; detalle: string; proveedor: string | null; creado_en: string; actualizado_en: string | null }
 
-const TIPOS: Record<string, string> = { aviso_pago: "Aviso de pago", solicitud_factura: "Solicitud de factura", reclamo: "Reclamo", retenciones_sole: "Retenciones a Sole", respuesta_colaborador: "Respuesta a colaborador" };
+const TIPOS: Record<string, string> = { aviso_pago: "Aviso de pago" };
 const ESTADOS: Record<string, { t: string; c: string; bg: string }> = {
   pendiente: { t: "Pendiente", c: "var(--color-warning-text)", bg: "var(--color-warning-light)" },
   borrador_creado: { t: "Borrador creado", c: "var(--color-primary-text)", bg: "var(--color-primary-light)" },

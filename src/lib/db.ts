@@ -1149,11 +1149,9 @@ async function initializeSchema() {
   const AUTO: [string, string, string, string, string][] = [
     ["drive_facturas", "Facturas de proveedores desde el Drive (00:00)", "Lee las carpetas de proveedores, carga las facturas y las renombra con el prefijo de cargada.", "Facturas Proveedores Drive → CxP Claude", "borrador"],
     ["drive_comprobantes", "Comprobantes de pago desde el Drive (00:00)", "Lee Comprobantes → mes, los vincula con la OP o el lote, los renombra y prepara el aviso de pago.", "Comprobantes de Pago → CxP + Aviso", "borrador"],
-    ["mail_retenciones_sole", "Retenciones quincenales para Sole (días 1 y 16)", "Arma el Excel y los PDF de la quincena y prepara el mail.", "Retenciones para Sole (1 y 16)", "borrador"],
-    ["mail_solicitud_factura", "Solicitud de factura mensual (del 25 al 27)", "Arma la lista de a quién pedirle la factura del mes y el texto de cada mail.", "Solicitud de Facturación - Honorarios", "borrador"],
-    ["mail_reclamos", "Reclamo de facturas y de datos bancarios (días 3 y 8)", "Detecta honorarios sin factura y proveedores sin CBU y prepara el reclamo.", "Reclamo de facturas de honorarios", "borrador"],
-    ["colaborador_sofi", "Colaborador presentado por Sofi (Time Out)", "Da de alta al proveedor nuevo, crea su carpeta en el Drive y prepara la respuesta.", "Facturación colaboradores (mails de Sofi)", "borrador"],
   ];
+  // Ro decidió (29/12/2026) que Sole ve las retenciones en el sistema y que solicitud de factura, reclamos y colaborador de Sofi siguen en n8n
+  await c.execute(`DELETE FROM automatizaciones WHERE clave IN ('mail_retenciones_sole','mail_solicitud_factura','mail_reclamos','colaborador_sofi')`);
   for (const [clave, nombre, desc, flujo, modo] of AUTO) {
     await c.execute({ sql: `INSERT OR IGNORE INTO automatizaciones (clave,nombre,descripcion,n8n_flujo,activa,modo) VALUES (?,?,?,?,0,?)`, args: [clave, nombre, desc, flujo, modo] });
   }
@@ -1196,28 +1194,19 @@ async function initializeSchema() {
     ["claude_confianza_minima", "0.85", "Debajo de esta confianza la factura va a la Bandeja de revisión"],
     ["drive_modo_prueba_ruta", "", "Solo para probar: si tiene una ruta de carpeta local, el sync usa esa carpeta en vez del Drive"],
     ["automatico_ultima_corrida", "", "Última corrida automática (la actualiza el sistema)"],
-    ["automatico_mails_fecha", "", "Último día en que se armaron los mails programados (lo actualiza el sistema)"],
-    ["retenciones_sole_carpeta", "C:\\Users\\rocio\\Downloads\\RETENCIONES", "Carpeta donde se dejan el Excel y los PDF de cada quincena de retenciones"],
-    ["mail_sole_destinatario", "", "Email de Sole para el mail de retenciones (el flujo de n8n lo dejaba vacío en el borrador)"],
-    ["mail_sole_cc", "", "Con copia del mail de retenciones a Sole (separados por coma)"],
-    ["mail_instructivo_ruta", "", "Ruta del PDF con el instructivo para subir la factura al Drive (se adjunta a la solicitud mensual)"],
     ["automatico_hora", "00:00", "Hora (Argentina) a la que corre la sincronización diaria"],
     ["comprobantes_nombres_fijos", JSON.stringify({ "AMOEDO ALFREDO ALEJANDRO": "Amoedo Alfredo", "ZADOROZNE NICOLAS ANDRES": "Zadorozne Nicolas", "PACHECO ROMERA BIANCA": "Pacheco Bianca", "PELLEGRINO ANDREA (Guido Corsini)": "Corsini Guido", "PADULA MARIA PILAR": "Padula Maria Pilar", "ERA CONSULTORES LEGALES": "ERA Consultores Legales", "SCI SOLUTIONS SRL": "SCI Solutions", "POCLAVA JAVIER DOMINGO": "Poclava Javier", "DE JUANO GUILLERMO TOMAS": "De Juano Guillermo", "ALI NESTOR ANDRES": "Ali Nestor", "AZAR MATARRESE GERARDO": "Azar Gerardo", "ROLON SOLEDAD": "Rolon Soledad" }), "Nombres que se usan en el archivo del comprobante de pago (razón social → nombre). Los toma del flujo de n8n de Ro"],
   ];
   for (const [k, v, d] of PARAMS) await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES (?,?,?)`, args: [k, v, d] });
 
-  // A quién se le pide la factura cada mes y quién queda afuera de los lotes (reglas de Ro, tomadas de sus flujos de n8n)
-  await addColumnIfMissing("proveedores", "solicitud_factura TEXT DEFAULT ''");   // '' | 'honorarios' | 'alquiler'
-  await addColumnIfMissing("proveedores", "solicitud_hasta TEXT DEFAULT ''");     // último mes (AAAA-MM) en que se le pide
+  await c.execute(`DELETE FROM parametros WHERE clave IN ('retenciones_sole_carpeta','mail_sole_destinatario','mail_sole_cc','mail_instructivo_ruta','automatico_mails_fecha')`);
+
+  // Quién queda afuera de los lotes de pago desde una fecha (regla de Ro)
   await addColumnIfMissing("proveedores", "excluir_lote_desde TEXT DEFAULT ''");  // desde esta fecha no entra en los lotes de pago
   const sembrado = await c.execute(`SELECT valor FROM parametros WHERE clave='seed_reglas_proveedores_v1'`);
   if (!sembrado.rows.length) {
-    for (const n of ["JINKIS TOMAS", "FALKE SOFIA CAROLINA", "MOLLO DIEGO VALENTINO", "DAHLMAN LEANDRO ANIBAL ANDRES", "MENEGOLLA DOLORES", "PASTORINO JULIETA"])
-      await c.execute({ sql: `UPDATE proveedores SET solicitud_factura='honorarios' WHERE razon_social=? AND COALESCE(solicitud_factura,'')=''`, args: [n] });
-    await c.execute(`UPDATE proveedores SET solicitud_factura='honorarios', solicitud_hasta='2026-11', excluir_lote_desde='2027-01-01' WHERE razon_social='CASAMIQUELA SHEILA EDITH' AND COALESCE(solicitud_factura,'')=''`);
-    await c.execute(`UPDATE proveedores SET excluir_lote_desde='2027-01-01' WHERE razon_social='ALI NESTOR ANDRES' AND COALESCE(excluir_lote_desde,'')=''`);
-    await c.execute(`UPDATE proveedores SET solicitud_factura='alquiler' WHERE razon_social='FRITZLER ARIEL HERNAN' AND COALESCE(solicitud_factura,'')=''`);
-    await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('seed_reglas_proveedores_v1','1','Marca interna: ya se cargaron las reglas iniciales de solicitud de factura y exclusión de lotes')`, args: [] });
+    await c.execute(`UPDATE proveedores SET excluir_lote_desde='2027-01-01' WHERE razon_social IN ('CASAMIQUELA SHEILA EDITH','ALI NESTOR ANDRES') AND COALESCE(excluir_lote_desde,'')=''`);
+    await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('seed_reglas_proveedores_v1','1','Marca interna: ya se cargaron las exclusiones iniciales de lotes')`, args: [] });
   }
 }
 

@@ -7,20 +7,17 @@ import db from "@/lib/db";
 import type { ClaveAuto } from "@/lib/automatizaciones";
 import { modoDe } from "@/lib/automatizaciones";
 
-export type TipoMail = "aviso_pago" | "solicitud_factura" | "reclamo" | "retenciones_sole" | "respuesta_colaborador";
+// Solo el aviso de pago: la solicitud de factura, los reclamos y el colaborador de Sofi siguen en n8n, y Sole ve las retenciones en el sistema.
+export type TipoMail = "aviso_pago";
 export const TIPOS_MAIL: Record<TipoMail, { nombre: string; automatizacion: ClaveAuto }> = {
   aviso_pago: { nombre: "Aviso de pago", automatizacion: "drive_comprobantes" },
-  solicitud_factura: { nombre: "Solicitud de factura", automatizacion: "mail_solicitud_factura" },
-  reclamo: { nombre: "Reclamo", automatizacion: "mail_reclamos" },
-  retenciones_sole: { nombre: "Retenciones a Sole", automatizacion: "mail_retenciones_sole" },
-  respuesta_colaborador: { nombre: "Respuesta a colaborador", automatizacion: "colaborador_sofi" },
 };
 
 export const ESTADOS_MAIL = ["pendiente", "borrador_creado", "enviado", "error", "falta_email", "descartado"] as const;
 
 export const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// Estilos del mail de Ro (los de sus mails de solicitud y de respuesta a colaboradores)
+// Estilos del mail de Ro
 const ESTILO = "font-family: Aptos, Calibri, Helvetica, sans-serif; font-size: 12pt; color: #000000;";
 const ESTILO_GRIS = "font-family: Aptos, Calibri, Helvetica, sans-serif; font-size: 12pt; color: #666666;";
 export const linea = (html: string) => `<div style="${ESTILO}">${html}</div>`;
@@ -36,8 +33,6 @@ export interface NuevoMail {
   destinatario?: string; cc?: string; adjuntos?: string[];
   clave_unica?: string; referencia_tipo?: string; referencia_id?: number | null; proveedor_id?: number | null;
   modo?: "borrador" | "envio"; creado_por?: string;
-  /** El borrador de n8n puede quedar sin destinatario (Ro lo completa en Gmail), como el flujo de retenciones a Sole */
-  permitirSinDestinatario?: boolean;
 }
 
 /** Deja el mail en la bandeja. Si ya existe uno con la misma clave_unica, no lo duplica. */
@@ -49,9 +44,8 @@ export async function encolarMail(m: NuevoMail): Promise<{ id: number; creado: b
   const modo = m.modo || await modoDe(TIPOS_MAIL[m.tipo].automatizacion);
   const dest = (m.destinatario || "").trim();
   const valido = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+(\s*[,;]\s*[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+)*$/.test(dest);
-  const sinDestOk = !!m.permitirSinDestinatario && !dest && modo === "borrador";
-  const estado = valido || sinDestOk ? "pendiente" : "falta_email";
-  const detalle = valido || sinDestOk ? "" : dest ? `El email del maestro no es válido: "${dest}"` : "El proveedor no tiene email en el maestro";
+  const estado = valido ? "pendiente" : "falta_email";
+  const detalle = valido ? "" : dest ? `El email del maestro no es válido: "${dest}"` : "El proveedor no tiene email en el maestro";
   const r = await db.run(
     `INSERT INTO mails_a_enviar (tipo, clave_unica, destinatario, cc, asunto, cuerpo_html, adjuntos, modo, estado, detalle, referencia_tipo, referencia_id, proveedor_id, creado_por)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
