@@ -11,6 +11,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { asientoCompra, asientoVenta } from "@/lib/asientos-auto";
+import { marcarCargadaEnDrive } from "@/lib/drive-sync";
 
 export async function PUT(
   req: NextRequest,
@@ -84,7 +85,16 @@ export async function PUT(
     // Todo comprobante aprobado genera su asiento
     await (tipo === "venta" ? asientoVenta(Number(id)) : asientoCompra(Number(id))).catch(e => console.warn("asiento:", e));
 
-    return NextResponse.json({ ok: true, nuevo_estado });
+    const avisos: string[] = [];
+    if (tipo === "compra") {
+      const asiento = await db.get(`SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='factura_recibida' LIMIT 1`, [id]);
+      if (!asiento) avisos.push("Quedó aprobada pero sin asiento de compra: falta la cuenta contable del proveedor (Proveedores → editar).");
+      // Si vino del Drive: queda marcada como cargada (prefijo) y revisada por una persona
+      await db.run(`UPDATE facturas_recibidas SET revision_auto = CASE WHEN carga_auto=1 THEN 'revisada' ELSE revision_auto END WHERE id=?`, [id]);
+      const r = await marcarCargadaEnDrive(Number(id));
+      if (r.aviso) avisos.push(r.aviso);
+    }
+    return NextResponse.json({ ok: true, nuevo_estado, avisos });
   }
 
   if (accion === "rechazar") {

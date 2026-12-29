@@ -9,8 +9,9 @@ import {
   RefreshCw, CheckSquare, FileText, X,
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { ComprobantesSinVincular } from "./ComprobantesSinVincular";
 
-type TabKey = "compras" | "ventas";
+type TabKey = "compras" | "ventas" | "comprobantes";
 type EstadoBandeja = "pendiente_revision" | "requiere_revision";
 
 const ESTADO_INFO: Record<EstadoBandeja, { label: string; color: string; bg: string }> = {
@@ -90,6 +91,8 @@ export default function BandejaPage() {
   const [tab, setTab] = useState<TabKey>("compras");
   const [compras, setCompras] = useState<Comprobante[]>([]);
   const [ventas, setVentas] = useState<Comprobante[]>([]);
+  const [comprobantes, setComprobantes] = useState<any[]>([]);
+  const [aviso, setAviso] = useState("");
   const [proveedores, setProveedores] = useState<any[]>([]);
   const [clientes, setClientes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,12 +109,14 @@ export default function BandejaPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     setSelectedIds(new Set());
-    const [rC, rV, rP, rCl] = await Promise.all([
+    const [rC, rV, rP, rCl, rCp] = await Promise.all([
       fetch("/api/bandeja?tipo=compra").then(r => r.json()),
       fetch("/api/bandeja?tipo=venta").then(r => r.json()),
       fetch("/api/proveedores").then(r => r.json()),
       fetch("/api/clientes").then(r => r.json()),
+      fetch("/api/comprobantes-drive").then(r => r.json()).catch(() => []),
     ]);
+    setComprobantes(Array.isArray(rCp) ? rCp : []);
     setCompras(Array.isArray(rC) ? rC : []);
     setVentas(Array.isArray(rV) ? rV : []);
     setProveedores(Array.isArray(rP) ? rP : []);
@@ -154,16 +159,30 @@ export default function BandejaPage() {
     for (const id of ids) {
       const body: any = { accion: "aprobar", nuevo_estado: nuevoEstado, tipo: tab === "compras" ? "compra" : "venta" };
       if (formData) Object.assign(body, { form: formData });
-      await fetch(`/api/bandeja/${id}`, {
+      const r = await fetch(`/api/bandeja/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+      const d = await r.json().catch(() => ({}));
+      if (d?.avisos?.length) setAviso(d.avisos.join(" "));
+      else if (!r.ok && d?.error) setAviso(d.error);
     }
     setSaving(false);
     setSelected(null);
     setSelectedIds(new Set());
     fetchData();
+  };
+
+  const altaProveedor = async (id: number) => {
+    setSaving(true);
+    const r = await fetch(`/api/bandeja/${id}/alta-proveedor`, { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    setSaving(false);
+    if (!r.ok) { setAviso(d.error || "No se pudo dar de alta el proveedor"); return; }
+    setAviso(d.ya_existia ? "El proveedor ya existía en el maestro: quedó asignado a la factura." : "Proveedor dado de alta y asignado. Antes de aprobar, completá su cuenta contable en Proveedores: sin cuenta no se genera el asiento de compra.");
+    await fetchData();
+    setSelected(null);
   };
 
   const handleRechazar = async (id: number, motivo: string) => {
@@ -218,8 +237,8 @@ export default function BandejaPage() {
       <div style={{ padding: "24px 28px", flex: 1, display: "flex", flexDirection: "column", gap: "16px" }}>
         {/* Tabs */}
         <div style={{ display: "flex", gap: "4px", borderBottom: "1px solid var(--c-line)", paddingBottom: "0" }}>
-          {(["compras", "ventas"] as TabKey[]).map(t => {
-            const count = (t === "compras" ? compras : ventas).length;
+          {(["compras", "ventas", "comprobantes"] as TabKey[]).map(t => {
+            const count = (t === "compras" ? compras : t === "ventas" ? ventas : comprobantes).length;
             return (
               <button key={t} onClick={() => { setTab(t); setSelected(null); setSelectedIds(new Set()); }}
                 style={{
@@ -231,7 +250,7 @@ export default function BandejaPage() {
                   marginBottom: "-1px",
                 }}
               >
-                {t === "compras" ? "Compras" : "Ventas"}
+                {t === "compras" ? "Compras" : t === "ventas" ? "Ventas" : "Comprobantes de pago"}
                 {count > 0 && (
                   <span style={{ background: "var(--color-primary-light)", color: "var(--color-primary-text)", borderRadius: "10px", padding: "1px 7px", fontSize: "11px", fontWeight: "700" }}>
                     {count}
@@ -242,7 +261,14 @@ export default function BandejaPage() {
           })}
         </div>
 
-        {loading ? (
+        {aviso && (
+          <div role="alert" style={{ background: "var(--color-warning-light)", color: "var(--color-warning-text)", border: "0.5px solid var(--c-warning-border)", borderRadius: "8px", padding: "10px 14px", fontSize: "13px", display: "flex", justifyContent: "space-between", gap: "12px" }}>
+            <span>{aviso}</span><button onClick={() => setAviso("")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "inherit" }}><X size={14} /></button>
+          </div>
+        )}
+        {tab === "comprobantes" ? (
+          <ComprobantesSinVincular items={comprobantes} onChange={fetchData} onAviso={setAviso} />
+        ) : loading ? (
           <div style={{ textAlign: "center", padding: "60px", color: "var(--color-text-secondary)" }}>Cargando bandeja...</div>
         ) : items.length === 0 ? (
           <div style={{ textAlign: "center", padding: "60px", color: "var(--c-text-muted)" }}>
@@ -377,6 +403,11 @@ export default function BandejaPage() {
                       <div style={{ background: "var(--color-warning-light)", border: "0.5px solid var(--c-warning-border)", borderRadius: "8px", padding: "10px 12px", marginBottom: "14px", fontSize: "12px", color: "var(--color-warning-text)" }}>
                         <AlertTriangle size={12} style={{ display: "inline", marginRight: "5px" }} />
                         {selected.motivo_revision}
+                        {tab === "compras" && selected.origen === "drive" && !(selected as any).proveedor_id && /Proveedor nuevo/i.test(selected.motivo_revision) && (
+                          <button onClick={() => altaProveedor(selected.id)} disabled={saving} style={{ ...primaryBtn, marginTop: "8px", padding: "6px 12px", fontSize: "12px" }}>
+                            Dar de alta este proveedor
+                          </button>
+                        )}
                       </div>
                     )}
 

@@ -36,6 +36,8 @@ export interface NuevoMail {
   destinatario?: string; cc?: string; adjuntos?: string[];
   clave_unica?: string; referencia_tipo?: string; referencia_id?: number | null; proveedor_id?: number | null;
   modo?: "borrador" | "envio"; creado_por?: string;
+  /** El borrador de n8n puede quedar sin destinatario (Ro lo completa en Gmail), como el flujo de retenciones a Sole */
+  permitirSinDestinatario?: boolean;
 }
 
 /** Deja el mail en la bandeja. Si ya existe uno con la misma clave_unica, no lo duplica. */
@@ -47,8 +49,9 @@ export async function encolarMail(m: NuevoMail): Promise<{ id: number; creado: b
   const modo = m.modo || await modoDe(TIPOS_MAIL[m.tipo].automatizacion);
   const dest = (m.destinatario || "").trim();
   const valido = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+(\s*[,;]\s*[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+)*$/.test(dest);
-  const estado = valido ? "pendiente" : "falta_email";
-  const detalle = valido ? "" : dest ? `El email del maestro no es válido: "${dest}"` : "El proveedor no tiene email en el maestro";
+  const sinDestOk = !!m.permitirSinDestinatario && !dest && modo === "borrador";
+  const estado = valido || sinDestOk ? "pendiente" : "falta_email";
+  const detalle = valido || sinDestOk ? "" : dest ? `El email del maestro no es válido: "${dest}"` : "El proveedor no tiene email en el maestro";
   const r = await db.run(
     `INSERT INTO mails_a_enviar (tipo, clave_unica, destinatario, cc, asunto, cuerpo_html, adjuntos, modo, estado, detalle, referencia_tipo, referencia_id, proveedor_id, creado_por)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,

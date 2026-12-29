@@ -10,7 +10,7 @@ import {
   LogOut, ChevronRight, ChevronDown, RefreshCw, Inbox, CreditCard, BookOpen, Percent,
   BookMarked, ListOrdered, Clock, Receipt, FileSpreadsheet, Filter, ShieldCheck, HardDrive,
   Banknote, Landmark, DollarSign, Package, BarChart2, UserCheck, FileSignature,
-  Stamp, BrainCircuit, FileCheck2, PiggyBank, Boxes, Settings,
+  Stamp, BrainCircuit, FileCheck2, PiggyBank, Boxes, Settings, Mail,
 } from "lucide-react";
 
 const NAV_GROUPS = [
@@ -123,7 +123,8 @@ const NAV_GROUPS = [
       { href: "/configuracion", label: "Configuración", icon: Settings },
       { href: "/importacion", label: "Importación", icon: Upload },
       { href: "/usuarios", label: "Usuarios", icon: ShieldCheck, adminOnly: true },
-      { href: "/configuracion-drive", label: "Google Drive", icon: HardDrive, adminOnly: true },
+      { href: "/configuracion-drive", label: "Google Drive y tareas", icon: HardDrive, adminOnly: true },
+      { href: "/mails-a-enviar", label: "Mails a enviar", icon: Mail, adminOnly: true },
     ],
   },
 ];

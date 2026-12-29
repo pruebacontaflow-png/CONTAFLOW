@@ -1196,10 +1196,29 @@ async function initializeSchema() {
     ["claude_confianza_minima", "0.85", "Debajo de esta confianza la factura va a la Bandeja de revisión"],
     ["drive_modo_prueba_ruta", "", "Solo para probar: si tiene una ruta de carpeta local, el sync usa esa carpeta en vez del Drive"],
     ["automatico_ultima_corrida", "", "Última corrida automática (la actualiza el sistema)"],
+    ["automatico_mails_fecha", "", "Último día en que se armaron los mails programados (lo actualiza el sistema)"],
+    ["retenciones_sole_carpeta", "C:\\Users\\rocio\\Downloads\\RETENCIONES", "Carpeta donde se dejan el Excel y los PDF de cada quincena de retenciones"],
+    ["mail_sole_destinatario", "", "Email de Sole para el mail de retenciones (el flujo de n8n lo dejaba vacío en el borrador)"],
+    ["mail_sole_cc", "", "Con copia del mail de retenciones a Sole (separados por coma)"],
+    ["mail_instructivo_ruta", "", "Ruta del PDF con el instructivo para subir la factura al Drive (se adjunta a la solicitud mensual)"],
     ["automatico_hora", "00:00", "Hora (Argentina) a la que corre la sincronización diaria"],
     ["comprobantes_nombres_fijos", JSON.stringify({ "AMOEDO ALFREDO ALEJANDRO": "Amoedo Alfredo", "ZADOROZNE NICOLAS ANDRES": "Zadorozne Nicolas", "PACHECO ROMERA BIANCA": "Pacheco Bianca", "PELLEGRINO ANDREA (Guido Corsini)": "Corsini Guido", "PADULA MARIA PILAR": "Padula Maria Pilar", "ERA CONSULTORES LEGALES": "ERA Consultores Legales", "SCI SOLUTIONS SRL": "SCI Solutions", "POCLAVA JAVIER DOMINGO": "Poclava Javier", "DE JUANO GUILLERMO TOMAS": "De Juano Guillermo", "ALI NESTOR ANDRES": "Ali Nestor", "AZAR MATARRESE GERARDO": "Azar Gerardo", "ROLON SOLEDAD": "Rolon Soledad" }), "Nombres que se usan en el archivo del comprobante de pago (razón social → nombre). Los toma del flujo de n8n de Ro"],
   ];
   for (const [k, v, d] of PARAMS) await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES (?,?,?)`, args: [k, v, d] });
+
+  // A quién se le pide la factura cada mes y quién queda afuera de los lotes (reglas de Ro, tomadas de sus flujos de n8n)
+  await addColumnIfMissing("proveedores", "solicitud_factura TEXT DEFAULT ''");   // '' | 'honorarios' | 'alquiler'
+  await addColumnIfMissing("proveedores", "solicitud_hasta TEXT DEFAULT ''");     // último mes (AAAA-MM) en que se le pide
+  await addColumnIfMissing("proveedores", "excluir_lote_desde TEXT DEFAULT ''");  // desde esta fecha no entra en los lotes de pago
+  const sembrado = await c.execute(`SELECT valor FROM parametros WHERE clave='seed_reglas_proveedores_v1'`);
+  if (!sembrado.rows.length) {
+    for (const n of ["JINKIS TOMAS", "FALKE SOFIA CAROLINA", "MOLLO DIEGO VALENTINO", "DAHLMAN LEANDRO ANIBAL ANDRES", "MENEGOLLA DOLORES", "PASTORINO JULIETA"])
+      await c.execute({ sql: `UPDATE proveedores SET solicitud_factura='honorarios' WHERE razon_social=? AND COALESCE(solicitud_factura,'')=''`, args: [n] });
+    await c.execute(`UPDATE proveedores SET solicitud_factura='honorarios', solicitud_hasta='2026-11', excluir_lote_desde='2027-01-01' WHERE razon_social='CASAMIQUELA SHEILA EDITH' AND COALESCE(solicitud_factura,'')=''`);
+    await c.execute(`UPDATE proveedores SET excluir_lote_desde='2027-01-01' WHERE razon_social='ALI NESTOR ANDRES' AND COALESCE(excluir_lote_desde,'')=''`);
+    await c.execute(`UPDATE proveedores SET solicitud_factura='alquiler' WHERE razon_social='FRITZLER ARIEL HERNAN' AND COALESCE(solicitud_factura,'')=''`);
+    await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('seed_reglas_proveedores_v1','1','Marca interna: ya se cargaron las reglas iniciales de solicitud de factura y exclusión de lotes')`, args: [] });
+  }
 }
 
 export default db;

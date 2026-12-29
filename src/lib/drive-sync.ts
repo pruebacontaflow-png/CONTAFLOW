@@ -152,6 +152,7 @@ export async function correrFacturasDrive(opts: { disparo: string; usuario: stri
       }
     }
 
+    if (cont.archivos === 0) return await cerrar("ok", `No había archivos nuevos (${cont.ignorados} ya procesados o ya cargados).`);
     const partes = [`Se cargaron ${cont.cargadas} factura${cont.cargadas === 1 ? "" : "s"}`];
     const motivos: Record<string, number> = {};
     for (const d of detalle) if (d.resultado === "bandeja") for (const m of d.motivos || []) {
@@ -166,5 +167,26 @@ export async function correrFacturasDrive(opts: { disparo: string; usuario: stri
     return await cerrar(cont.errores > 0 || sinRenombrar > 0 ? "parcial" : "ok", partes.join(", ") + ".");
   } catch (e: any) {
     return await cerrar("error", "La corrida se cortó: " + String(e?.message || e).slice(0, 300));
+  }
+}
+
+/**
+ * Cuando una persona aprueba en la Bandeja una factura que vino del Drive, el archivo también se marca como cargado
+ * (prefijo "CXP - "), igual que las que se cargan solas. Es "mejor esfuerzo": si el Drive no deja, se avisa pero la factura queda aprobada.
+ */
+export async function marcarCargadaEnDrive(facturaId: number): Promise<{ renombrado: boolean; aviso?: string }> {
+  const f = await db.get(`SELECT drive_file_id, archivo_drive_original, origen FROM facturas_recibidas WHERE id=?`, [facturaId]);
+  if (!f || f.origen !== "drive" || !f.drive_file_id || !f.archivo_drive_original) return { renombrado: false };
+  if (yaCargado(String(f.archivo_drive_original))) return { renombrado: false };
+  try {
+    const b = await getBackend();
+    if (b.tipo !== "local" && !tokenPermiteEscribir()) return { renombrado: false, aviso: "No se renombró en el Drive: la conexión es de solo lectura." };
+    const prefijo = await param("drive_prefijo_cargado", "CXP - ");
+    const nuevoId = await b.renombrar(String(f.drive_file_id), prefijo + String(f.archivo_drive_original));
+    if (nuevoId !== f.drive_file_id) await db.run(`UPDATE facturas_recibidas SET drive_file_id=? WHERE id=?`, [nuevoId, facturaId]);
+    await db.run(`UPDATE drive_archivos_vistos SET resultado='cargada', actualizado_en=datetime('now','localtime') WHERE drive_file_id=?`, [f.drive_file_id]);
+    return { renombrado: true };
+  } catch (e: any) {
+    return { renombrado: false, aviso: "No se pudo renombrar en el Drive: " + String(e?.message || e).slice(0, 120) };
   }
 }

@@ -16,6 +16,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [status, router]);
 
+  // Si la corrida de las 00:00 no se hizo (PC apagada), al abrir ContaFlow se pone al día sola, una vez por sesión del navegador
+  useEffect(() => {
+    const rol = (session?.user as any)?.role;
+    if (status !== "authenticated" || !["admin", "contador"].includes(rol)) return;
+    if (sessionStorage.getItem("cf_recuperar")) return;
+    sessionStorage.setItem("cf_recuperar", "1");
+    fetch("/api/automatico/recuperar", { method: "POST" }).catch(() => {});
+  }, [status, session]);
+
   if (status === "loading") {
     return (
       <div style={{

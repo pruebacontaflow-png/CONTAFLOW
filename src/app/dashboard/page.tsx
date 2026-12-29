@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisoAutomatico } from "@/components/AvisoAutomatico";
 import { useEffect, useState, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import {
@@ -149,6 +150,7 @@ export default function DashboardPage() {
       </div>
 
       <div style={{ padding: '24px 28px', flex: 1 }}>
+        <AvisoAutomatico />
         {loading ? (
           <div style={{ textAlign: 'center', padding: '60px', color: 'var(--color-text-secondary)' }}>Cargando métricas...</div>
         ) : !data ? null : (

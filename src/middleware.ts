@@ -32,8 +32,9 @@ export default withAuth(
   }
 );
 
+// Las rutas /api/automatico/ejecutar y /api/mails/* que usan la tarea programada y n8n no llevan sesión: se protegen con x-api-key dentro de cada ruta.
 export const config = {
   matcher: [
-    "/((?!login|_next/static|_next/image|favicon.ico|api/auth|api/ingesta).*)",
+    "/((?!login|_next/static|_next/image|favicon.ico|api/auth|api/ingesta|api/automatico/ejecutar|api/mails/pendientes|api/mails/[0-9]+/estado).*)",
   ],
 };

@@ -270,10 +270,76 @@ export async function correrComprobantesDrive(opts: { disparo: string; usuario: 
           [f.id, f.name, mes.name, /_G\d+/i.test(f.name) ? "certificado" : "op", "sin_vincular", "Sin comprobante bancario asociado", corridaId]);
       }
     }
+    if (cont.archivos === 0) return await cerrar("ok", "No había comprobantes nuevos.");
     const partes = [`${cont.cargadas} comprobante${cont.cargadas === 1 ? "" : "s"} vinculado${cont.cargadas === 1 ? "" : "s"} con su OP`, `${cont.a_bandeja} sin vincular (quedan en la bandeja, sin renombrar)`];
     if (cont.errores) partes.push(`${cont.errores} con error`);
     return await cerrar(cont.errores ? "parcial" : "ok", partes.join(", ") + ".");
   } catch (e: any) {
     return await cerrar("error", "La corrida de comprobantes se cortó: " + String(e?.message || e).slice(0, 300));
   }
+}
+
+/** OP candidatas para un comprobante que quedó sin vincular (del mismo proveedor si se conoce, si no todas las abiertas) */
+export async function opsCandidatas(comprobanteId: number): Promise<any[]> {
+  const c = await db.get(`SELECT proveedor_id, monto, fecha FROM comprobantes_pago_drive WHERE id=?`, [comprobanteId]);
+  if (!c) return [];
+  const rows = await db.all(
+    `SELECT op.id, op.numero, op.fecha, op.importe_neto, op.total_retenciones, op.estado, p.razon_social AS proveedor
+     FROM ordenes_pago op JOIN proveedores p ON p.id=op.proveedor_id
+     WHERE op.estado IN ('pagada','emitida') AND COALESCE(op.comprobante_path,'')='' AND COALESCE(op.comprobante_paths,'')=''
+       AND op.id NOT IN (SELECT op_id FROM comprobantes_pago_drive WHERE estado='vinculado' AND op_id IS NOT NULL)
+       AND (? IS NULL OR ?=0 OR op.proveedor_id=?)
+       AND op.fecha >= date(COALESCE(NULLIF(?,''),date('now')), '-60 day')
+     ORDER BY ABS(op.importe_neto - ?) ASC, op.fecha DESC LIMIT 15`,
+    [c.proveedor_id, c.proveedor_id, c.proveedor_id, c.fecha, Number(c.monto) || 0]);
+  return rows;
+}
+
+/**
+ * Vinculación a mano de un comprobante que quedó en la Bandeja: una persona elige la OP.
+ * Hace lo mismo que la corrida automática (adjunta, renombra, prepara el aviso) pero sin mover a la subcarpeta del proveedor
+ * si hay retención solo cuando el archivo está en la carpeta del mes.
+ */
+export async function vincularManual(comprobanteId: number, opId: number, usuario: string): Promise<{ ok: boolean; error?: string; aviso?: string }> {
+  const c = await db.get(`SELECT * FROM comprobantes_pago_drive WHERE id=?`, [comprobanteId]);
+  if (!c || c.estado !== "sin_vincular") return { ok: false, error: "El comprobante ya no está sin vincular" };
+  if (c.tipo !== "comprobante") return { ok: false, error: "Solo se vinculan comprobantes bancarios. Las OP y los certificados se asocian solos con su comprobante." };
+  const op: any = await db.get(`SELECT op.*, p.razon_social, p.cuit, p.email, COALESCE(p.nombre_en_cxp,'') AS nombre_en_cxp FROM ordenes_pago op JOIN proveedores p ON p.id=op.proveedor_id WHERE op.id=?`, [opId]);
+  if (!op) return { ok: false, error: "No existe esa orden de pago" };
+  if (op.comprobante_path || op.comprobante_paths) return { ok: false, error: "Esa orden de pago ya tiene un comprobante adjunto" };
+  const err = await checkPeriodoCerrado(String(op.fecha));
+  if (err) return { ok: false, error: err };
+
+  const b = await getBackend();
+  const buffer = await b.descargar(c.drive_file_id);
+  const info = await b.info(c.drive_file_id);
+  let nombresFijos: Record<string, string> = {};
+  try { nombresFijos = JSON.parse(await param("comprobantes_nombres_fijos", "{}")); } catch {}
+  const nombre = nombreParaArchivo(op.nombre_en_cxp || op.razon_social, op.cuit, nombresFijos, op.razon_social);
+  const facturas = await facturasDeOp(opId);
+  const nums = facturas.map(x => x.numero);
+  const parcial = facturas.some(x => Number(x.importe) > 0 && Number(x.importe) < Number(x.total) - 0.01);
+  const ext = path.extname(String(c.nombre_original)) || ".pdf";
+  const nuevo = `Comprobante de Pago - ${nombre} - FC Nro ${listaFC(nums.length ? nums : ["0"])}${parcial ? " (pago parcial)" : ""}${ext}`;
+  const hoy = ahoraAR();
+  const rel = path.posix.join("facturas-pdf", "comprobantes", String(hoy.anio), String(c.carpeta_mes || "MANUAL"), nombre);
+  const pComp = await guardarLocal(path.posix.join(rel, nuevo), buffer);
+  await db.run(`UPDATE ordenes_pago SET comprobante_path=?, comprobante_paths=? WHERE id=?`, [pComp, pComp, opId]);
+  await db.run(`UPDATE facturas_recibidas SET comprobante_pago_path=? WHERE id IN (SELECT factura_id FROM ordenes_pago_items WHERE orden_pago_id=?)`, [pComp, opId]);
+  if (op.estado === "emitida") { await db.run(`UPDATE ordenes_pago SET estado='pagada' WHERE id=?`, [opId]); await registrarPago(opId); }
+  await db.run(`UPDATE comprobantes_pago_drive SET estado='vinculado', op_id=?, proveedor_id=?, nombre_nuevo=?, facturas=?, motivo='Vinculado a mano', resuelto_por=?, archivo_local=?, procesado_en=datetime('now','localtime') WHERE id=?`,
+    [opId, op.proveedor_id, nuevo, listaFC(nums.length ? nums : ["0"]), usuario, pComp, comprobanteId]);
+
+  const conRet = Number(op.total_retenciones) > 0;
+  const aviso = htmlAvisoPago({ hora: Number(hoy.hora.slice(0, 2)), facturas: nums.map(n => String(Number(dig(n).slice(-8)))), parcial, conRetencion: conRet });
+  const adj = [path.join(process.cwd(), pComp)];
+  if (conRet) for (const rp of [op.tango_pdf_path, ...String(op.tango_ret_paths || "").split(";")].filter(Boolean)) adj.push(path.join(process.cwd(), rp));
+  await encolarMail({ tipo: "aviso_pago", destinatario: op.email, asunto: aviso.asunto, cuerpo_html: aviso.html, adjuntos: adj, clave_unica: `aviso:op:${opId}`, referencia_tipo: "orden_pago", referencia_id: opId, proveedor_id: op.proveedor_id, creado_por: usuario });
+
+  let avisoDrive = "";
+  if (b.tipo === "local" || tokenPermiteEscribir()) {
+    try { await b.renombrar(c.drive_file_id, nuevo); } catch (e: any) { avisoDrive = "Quedó vinculado, pero no se pudo renombrar en el Drive: " + String(e?.message || e).slice(0, 120); }
+  } else avisoDrive = "Quedó vinculado, pero no se renombró: la conexión con el Drive es de solo lectura.";
+  void info;
+  return { ok: true, aviso: avisoDrive || undefined };
 }
