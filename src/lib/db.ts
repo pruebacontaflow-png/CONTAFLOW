@@ -1148,10 +1148,11 @@ async function initializeSchema() {
     actualizada_por TEXT DEFAULT '', actualizada_en TEXT DEFAULT '')`);
   const AUTO: [string, string, string, string, string][] = [
     ["drive_facturas", "Facturas de proveedores desde el Drive (00:00)", "Lee las carpetas de proveedores, carga las facturas y las renombra con el prefijo de cargada.", "Facturas Proveedores Drive → CxP Claude", "borrador"],
-    ["drive_comprobantes", "Comprobantes de pago desde el Drive (00:00)", "Lee Comprobantes → mes, los vincula con la OP o el lote, los renombra y prepara el aviso de pago.", "Comprobantes de Pago → CxP + Aviso", "borrador"],
+    ["drive_comprobantes", "Comprobantes de pago de los lotes ejecutados (00:00)", "Busca en Comprobantes → mes los comprobantes de las OP de cada lote ejecutado hasta completarlos, los renombra y prepara el aviso de pago.", "Comprobantes de Pago → CxP + Aviso", "borrador"],
   ];
   // Ro decidió (29/12/2026) que Sole ve las retenciones en el sistema y que solicitud de factura, reclamos y colaborador de Sofi siguen en n8n
   await c.execute(`DELETE FROM automatizaciones WHERE clave IN ('mail_retenciones_sole','mail_solicitud_factura','mail_reclamos','colaborador_sofi')`);
+  await c.execute(`UPDATE automatizaciones SET nombre='Comprobantes de pago de los lotes ejecutados (00:00)', descripcion='Busca en Comprobantes → mes los comprobantes de las OP de cada lote ejecutado hasta completarlos, los renombra y prepara el aviso de pago.' WHERE clave='drive_comprobantes'`);
   for (const [clave, nombre, desc, flujo, modo] of AUTO) {
     await c.execute({ sql: `INSERT OR IGNORE INTO automatizaciones (clave,nombre,descripcion,n8n_flujo,activa,modo) VALUES (?,?,?,?,0,?)`, args: [clave, nombre, desc, flujo, modo] });
   }
