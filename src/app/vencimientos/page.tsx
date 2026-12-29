@@ -4,11 +4,19 @@ import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
 import { Plus, X, Edit2, Trash2, Calendar, AlertTriangle, Check, List, ChevronLeft, ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { formatCurrency, formatDate, getDiasHastaVencimiento, getColorVencimiento } from "@/lib/utils";
+import { TablaFiltrable } from "@/components/TablaFiltrable";
 
-const emptyForm = { descripcion: '', fecha_vencimiento: '', importe: '', estado: 'pendiente' };
+const CONCEPTOS = ['Proveedor', 'Impuesto', 'Seguro', 'Servicio', 'Otro'];
+const CONCEPTO_BADGE: Record<string, string> = { Proveedor: 'badge-yellow', Impuesto: 'badge-blue', Seguro: 'badge-green', Servicio: 'badge-gray', Otro: 'badge-gray' };
+/** Cuenta corriente del proveedor (se abre ya desplegada) */
+const irACuentaCorriente = (router: any, v: any) => { if (v.concepto === 'Proveedor' && v.proveedor_id) router.push(`/cuentas-corrientes?proveedor=${v.proveedor_id}`); };
+
+const emptyForm = { descripcion: '', fecha_vencimiento: '', importe: '', estado: 'pendiente', concepto: 'Impuesto', proveedor_id: '' };
 
 export default function VencimientosPage() {
+  const router = useRouter();
   const { data: session } = useSession();
   const isAdmin = (session?.user as any)?.role === 'admin';
   const [vencimientos, setVencimientos] = useState<any[]>([]);
@@ -21,6 +29,9 @@ export default function VencimientosPage() {
   const [editId, setEditId] = useState<number|null>(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [saving, setSaving] = useState(false);
+  const [proveedores, setProveedores] = useState<any[]>([]);
+
+  useEffect(() => { (async () => { const r = await fetch('/api/proveedores'); if (r.ok) setProveedores(await r.json()); })(); }, []);
 
   const fetchData = async () => {
     setLoading(true);
@@ -34,8 +45,8 @@ export default function VencimientosPage() {
   const handleSave = async () => {
     setSaving(true);
     const url = editId ? `/api/vencimientos/${editId}` : '/api/vencimientos';
-    const res = await fetch(url, { method: editId ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ ...form, importe: parseFloat(form.importe) || 0 }) });
-    if (res.ok) { setShowForm(false); fetchData(); }
+    const res = await fetch(url, { method: editId ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ ...form, importe: parseFloat(form.importe) || 0, proveedor_id: form.concepto === 'Proveedor' && form.proveedor_id ? Number(form.proveedor_id) : null }) });
+    if (res.ok) { setShowForm(false); fetchData(); } else { const e = await res.json().catch(() => ({})); alert(e.error || 'No se pudo guardar'); }
     setSaving(false);
   };
 
@@ -105,56 +116,49 @@ export default function VencimientosPage() {
             {loading ? (
               <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Cargando...</div>
             ) : (
-              <table className="data-table">
-                <thead>
-                  <tr><th>Alerta</th><th>Descripción</th><th>Tipo</th><th>Fecha</th><th>Días</th><th>Estado</th><th style={{ textAlign: 'right' }}>Importe</th><th></th></tr>
-                </thead>
-                <tbody>
-                  {vencimientos.length === 0 ? (
-                    <tr><td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>Sin vencimientos</td></tr>
-                  ) : vencimientos.map((v) => {
+              <TablaFiltrable<any>
+                filas={vencimientos} rowKey={v => `${v.tipo}-${v.id}`} vacio="Sin vencimientos"
+                columnas={[
+                  { key: 'alerta', titulo: 'Alerta', filtrable: false, render: v => {
+                    const col = v.estado === 'pagado' ? 'green' : getColorVencimiento(getDiasHastaVencimiento(v.fecha_vencimiento));
+                    return <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: colorMap[col].text }} />;
+                  } },
+                  { key: 'descripcion', titulo: 'Descripción', valor: v => v.tipo === 'factura_recibida' ? `${v.descripcion} · ${v.tipo_comprobante}-${v.numero}` : v.descripcion, cellStyle: { fontWeight: '500' }, render: v => {
+                    const texto = v.tipo === 'factura_recibida' ? `${v.descripcion} · ${v.tipo_comprobante}-${v.numero}` : v.descripcion;
+                    return v.concepto === 'Proveedor' && v.proveedor_id
+                      ? <a href={`/cuentas-corrientes?proveedor=${v.proveedor_id}`} onClick={e => { e.preventDefault(); irACuentaCorriente(router, v); }} title="Ver la cuenta corriente del proveedor" style={{ color: 'var(--color-primary-text)', textDecoration: 'underline', cursor: 'pointer' }}>{texto}</a>
+                      : texto;
+                  } },
+                  { key: 'concepto', titulo: 'Concepto', valor: v => v.concepto || 'Otro', render: v => <span className={`badge ${CONCEPTO_BADGE[v.concepto] || 'badge-gray'}`}>{v.concepto || 'Otro'}</span> },
+                  { key: 'tipo', titulo: 'Tipo', valor: v => v.tipo === 'fiscal' ? 'Fiscal' : 'Factura', render: v => <span className={`badge ${v.tipo === 'fiscal' ? 'badge-blue' : 'badge-gray'}`}>{v.tipo === 'fiscal' ? 'Fiscal' : 'Factura'}</span> },
+                  { key: 'fecha', titulo: 'Fecha', tipo: 'fecha', valor: v => v.fecha_vencimiento, cellStyle: { fontSize: '13px' }, render: v => formatDate(v.fecha_vencimiento) },
+                  { key: 'dias', titulo: 'Días', valor: v => { const d = getDiasHastaVencimiento(v.fecha_vencimiento); return v.estado === 'pagado' ? 'Pagado' : d < 0 ? 'Vencido' : d <= 7 ? 'Próximos 7 días' : d <= 30 ? 'Próximos 30 días' : 'Más adelante'; }, render: v => {
                     const dias = getDiasHastaVencimiento(v.fecha_vencimiento);
-                    const col = v.estado === 'pagado' ? 'green' : getColorVencimiento(dias);
-                    const c = colorMap[col];
-                    return (
-                      <tr key={`${v.tipo}-${v.id}`}>
-                        <td><div style={{ width: '10px', height: '10px', borderRadius: '50%', background: c.text }} /></td>
-                        <td style={{ fontWeight: '500' }}>
-                          {v.tipo === 'factura_recibida' ? `${v.descripcion} · ${v.tipo_comprobante}-${v.numero}` : v.descripcion}
-                        </td>
-                        <td>
-                          <span className={`badge ${v.tipo === 'fiscal' ? 'badge-blue' : 'badge-gray'}`}>
-                            {v.tipo === 'fiscal' ? 'Fiscal' : 'Factura'}
-                          </span>
-                        </td>
-                        <td style={{ fontSize: '13px' }}>{formatDate(v.fecha_vencimiento)}</td>
-                        <td>
-                          <span style={{ background: c.bg, color: c.text, padding: '2px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: '600' }}>
-                            {v.estado === 'pagado' ? 'Pagado' : dias < 0 ? `Venció hace ${Math.abs(dias)}d` : `${dias}d`}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`badge ${v.estado === 'pagado' ? 'badge-green' : 'badge-yellow'}`}>
-                            {v.estado === 'pagado' ? 'Pagado' : 'Pendiente'}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'right', fontWeight: '700', color: v.estado === 'pagado' ? 'var(--c-text-muted)' : 'var(--color-negative-text)' }}>
-                          {v.importe > 0 ? formatCurrency(v.importe) : '—'}
-                        </td>
-                        <td>
-                          {isAdmin && v.tipo === 'fiscal' && v.estado !== 'pagado' && (
-                            <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
+                    const c = colorMap[v.estado === 'pagado' ? 'green' : getColorVencimiento(dias)];
+                    return <span style={{ background: c.bg, color: c.text, padding: '2px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: '600' }}>{v.estado === 'pagado' ? 'Pagado' : dias < 0 ? `Venció hace ${Math.abs(dias)}d` : `${dias}d`}</span>;
+                  } },
+                  { key: 'estado', titulo: 'Estado', valor: v => v.estado === 'pagado' ? 'Pagado' : 'Pendiente', render: v => <span className={`badge ${v.estado === 'pagado' ? 'badge-green' : 'badge-yellow'}`}>{v.estado === 'pagado' ? 'Pagado' : 'Pendiente'}</span> },
+                  { key: 'importe', titulo: 'Importe', tipo: 'numero', align: 'right', valor: v => Number(v.importe || 0), cellStyle: { fontWeight: '700' }, render: v => (
+                    <span style={{ color: v.estado === 'pagado' ? 'var(--c-text-muted)' : 'var(--color-negative-text)' }}>{v.importe > 0 ? formatCurrency(v.importe) : '—'}</span>
+                  ) },
+                  { key: 'acc', titulo: '', filtrable: false, render: v => (
+                    isAdmin && v.tipo === 'fiscal' && v.estado !== 'pagado' ? (
+                      <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
                               <button onClick={() => marcarPagado(v.id, v)} style={{ ...iconBtn, background: 'var(--color-positive-light)', color: 'var(--color-positive-text)' }} title="Marcar como pagado"><Check size={13} /></button>
-                              <button onClick={() => { setForm({ descripcion: v.descripcion, fecha_vencimiento: v.fecha_vencimiento, importe: String(v.importe), estado: v.estado }); setEditId(v.id); setShowForm(true); }} style={iconBtn}><Edit2 size={13} /></button>
+                              <button onClick={() => { setForm({ descripcion: v.descripcion, fecha_vencimiento: v.fecha_vencimiento, importe: String(v.importe), estado: v.estado, concepto: v.concepto || 'Otro', proveedor_id: v.proveedor_id ? String(v.proveedor_id) : '' }); setEditId(v.id); setShowForm(true); }} style={iconBtn}><Edit2 size={13} /></button>
                               <button onClick={async () => { if (confirm('¿Eliminar?')) { await fetch(`/api/vencimientos/${v.id}`, {method:'DELETE'}); fetchData(); } }} style={{ ...iconBtn, color: 'var(--color-negative-text)' }}><Trash2 size={13} /></button>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                      </div>
+                    ) : null
+                  ) },
+                ]}
+                pie={(f, n) => (
+                  <tr style={{ fontWeight: 700, background: 'var(--c-surface)' }}>
+                    <td colSpan={7} style={{ textAlign: 'right' }}>Total pendiente de los {f.length} que se ven</td>
+                    <td style={{ textAlign: 'right' }}>{formatCurrency(f.filter(v => v.estado !== 'pagado').reduce((a, v) => a + Number(v.importe || 0), 0))}</td>
+                    <td colSpan={n - 8}></td>
+                  </tr>
+                )}
+              />
             )}
           </div>
         ) : (
@@ -170,6 +174,7 @@ export default function VencimientosPage() {
             formatDate={formatDate}
             getDiasHastaVencimiento={getDiasHastaVencimiento}
             getColorVencimiento={getColorVencimiento}
+            irAProveedor={(v: any) => irACuentaCorriente(router, v)}
           />
         )}
       </div>
@@ -179,7 +184,7 @@ export default function VencimientosPage() {
           <div onClick={() => setShowForm(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)' }} />
           <div style={{ position: 'relative', background: 'var(--color-card)', borderRadius: '12px', padding: '28px', width: '440px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div style={{ fontSize: '16px', fontWeight: '700' }}>{editId ? 'Editar vencimiento' : 'Nuevo vencimiento fiscal'}</div>
+              <div style={{ fontSize: '16px', fontWeight: '700' }}>{editId ? 'Editar vencimiento' : 'Nuevo vencimiento'}</div>
               <button onClick={() => setShowForm(false)} style={iconBtn}><X size={18} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -187,6 +192,21 @@ export default function VencimientosPage() {
                 <label style={labelStyle}>Descripción *</label>
                 <input value={form.descripcion} onChange={(e) => setForm(f => ({ ...f, descripcion: e.target.value }))} placeholder="Ej: IVA Período Mayo 2026" />
               </div>
+              <div>
+                <label style={labelStyle}>Concepto *</label>
+                <select value={form.concepto} onChange={(e) => setForm(f => ({ ...f, concepto: e.target.value, proveedor_id: e.target.value === 'Proveedor' ? f.proveedor_id : '' }))}>
+                  {CONCEPTOS.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              {form.concepto === 'Proveedor' && (
+                <div>
+                  <label style={labelStyle}>Proveedor</label>
+                  <select value={form.proveedor_id} onChange={(e) => setForm(f => ({ ...f, proveedor_id: e.target.value }))}>
+                    <option value="">— elegir proveedor —</option>
+                    {proveedores.map((p: any) => <option key={p.id} value={p.id}>{p.razon_social}</option>)}
+                  </select>
+                </div>
+              )}
               <div>
                 <label style={labelStyle}>Fecha de vencimiento *</label>
                 <input type="date" value={form.fecha_vencimiento} onChange={(e) => setForm(f => ({ ...f, fecha_vencimiento: e.target.value }))} />
@@ -222,7 +242,7 @@ const cancelBtn: React.CSSProperties = { background: 'var(--color-card)', color:
 const MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const DIAS_SEMANA = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 
-function CalendarioVencimientos({ vencimientos, calMes, setCalMes, calDiaSeleccionado, setCalDiaSeleccionado, colorMap, formatCurrency, formatDate, getDiasHastaVencimiento, getColorVencimiento }: any) {
+function CalendarioVencimientos({ vencimientos, calMes, setCalMes, calDiaSeleccionado, setCalDiaSeleccionado, colorMap, formatCurrency, formatDate, getDiasHastaVencimiento, getColorVencimiento, irAProveedor }: any) {
   const { year, month } = calMes;
 
   const primerDia = new Date(year, month, 1).getDay();
@@ -317,13 +337,14 @@ function CalendarioVencimientos({ vencimientos, calMes, setCalMes, calDiaSelecci
               const col = v.estado === 'pagado' ? 'green' : getColorVencimiento(dias);
               const c = colorMap[col];
               return (
-                <div key={i} style={{ padding: '10px 12px', borderRadius: '8px', border: `0.5px solid ${c.text}30`, background: c.bg }}>
-                  <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--color-text)', marginBottom: '3px' }}>
+                <div key={i} onClick={() => irAProveedor(v)} title={v.concepto === 'Proveedor' && v.proveedor_id ? 'Ver la cuenta corriente del proveedor' : undefined}
+                  style={{ padding: '10px 12px', borderRadius: '8px', border: `0.5px solid ${c.text}30`, background: c.bg, cursor: v.concepto === 'Proveedor' && v.proveedor_id ? 'pointer' : 'default' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '600', color: v.concepto === 'Proveedor' && v.proveedor_id ? 'var(--color-primary-text)' : 'var(--color-text)', textDecoration: v.concepto === 'Proveedor' && v.proveedor_id ? 'underline' : 'none', marginBottom: '3px' }}>
                     {v.tipo === 'factura_recibida' ? `${v.descripcion} · ${v.tipo_comprobante}-${v.numero}` : v.descripcion}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '11px', background: c.text + '20', color: c.text, padding: '2px 6px', borderRadius: '8px', fontWeight: '600' }}>
-                      {v.tipo === 'fiscal' ? 'Fiscal' : 'Factura'}
+                      {v.concepto || (v.tipo === 'fiscal' ? 'Fiscal' : 'Factura')}
                     </span>
                     <span style={{ fontSize: '12px', fontWeight: '700', color: c.text }}>
                       {v.importe > 0 ? formatCurrency(v.importe) : '—'}

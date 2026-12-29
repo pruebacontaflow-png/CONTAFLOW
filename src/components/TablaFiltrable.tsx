@@ -115,7 +115,15 @@ export function TablaFiltrable<T>({
     return r;
   }, [filas, filtros, orden]);
 
-  useEffect(() => { onFiltradas?.(filtradas); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [filtradas]);
+  // Solo avisa cuando cambia el contenido (no la identidad del arreglo): si el padre guarda lo avisado en su estado, no puede entrar en bucle
+  const avisadas = useRef<T[] | null>(null);
+  useEffect(() => {
+    const a = avisadas.current;
+    if (a && a.length === filtradas.length && a.every((x, i) => x === filtradas[i])) return;
+    avisadas.current = filtradas;
+    onFiltradas?.(filtradas);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [filtradas]);
   // Al cambiar los datos o los filtros se vuelve a la primera página
   useEffect(() => { setPagina(0); }, [filas, filtros, orden]);
 

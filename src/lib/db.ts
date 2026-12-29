@@ -1233,6 +1233,19 @@ async function initializeSchema() {
     }
     await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('seed_centros_costo_v1','1','Marca interna: ya se cargó el maestro de centros de costo con los de las facturas')`, args: [] });
   }
+
+  // Etapa 11 bloque 8: concepto del vencimiento (Proveedor / Impuesto / Seguro / Servicio / Otro) y, si es de un proveedor, cuál.
+  await addColumnIfMissing("vencimientos_fiscales", "concepto TEXT DEFAULT ''");
+  await addColumnIfMissing("vencimientos_fiscales", "proveedor_id INTEGER");
+  const sembradoVto = await c.execute(`SELECT valor FROM parametros WHERE clave='seed_vencimientos_concepto_v1'`);
+  if (!sembradoVto.rows.length) {
+    // Los vencimientos ya cargados son planes y cuotas de AFIP/ARCA/ARBA (IVA, SICORE, Ganancias, DDJJ, Bs. Personales, Ingresos Brutos): son impuestos.
+    // Cualquier otro texto queda como "Otro" para que Ro lo clasifique.
+    await c.execute(`UPDATE vencimientos_fiscales SET concepto='Impuesto' WHERE COALESCE(concepto,'')='' AND (
+      descripcion LIKE 'SICORE%' OR descripcion LIKE 'Ganancias%' OR descripcion LIKE 'IVA%' OR descripcion LIKE 'BS. Pers%' OR descripcion LIKE 'DDJJ%' OR descripcion LIKE 'Ingresos Brutos%')`);
+    await c.execute(`UPDATE vencimientos_fiscales SET concepto='Otro' WHERE COALESCE(concepto,'')=''`);
+    await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('seed_vencimientos_concepto_v1','1','Marca interna: ya se asignó el concepto a los vencimientos existentes')`, args: [] });
+  }
 }
 
 export default db;

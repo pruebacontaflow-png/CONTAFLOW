@@ -47,7 +47,14 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
 
   const cargar = async () => {
     const r = await fetch(`/api/cuenta-corriente?tipo=${tipo}`);
-    if (r.ok) setDatos(await r.json());
+    if (r.ok) {
+      const d = await r.json();
+      setDatos(d);
+      // Enlace desde Vencimientos: ?proveedor=ID abre esa cuenta corriente completa
+      const id = Number(new URLSearchParams(window.location.search).get(esCliente ? "cliente" : "proveedor"));
+      const e = id ? d.find((x: any) => x.id === id) : null;
+      if (e) { setPestana("lista"); setVer("todos"); setBuscar(e.nombre); setAbierto(e.id); }
+    }
     setCargando(false);
   };
 

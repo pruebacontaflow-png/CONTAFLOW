@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
 import { Plus, Edit2, Trash2, X, Search } from "lucide-react";
@@ -84,14 +84,15 @@ export default function ComisionesPage() {
 
   // Período: año y mes (la comisión de varios meses, como "2025-01/03", entra si cubre el mes elegido)
   const aniosDisp = Array.from(new Set(comisiones.map(c => mesesDelPeriodo(c.periodo)?.anio).filter(Boolean) as number[])).sort((a, b) => b - a);
-  const delPeriodo = comisiones.filter(c => {
+  // useMemo: la tabla avisa cuántas filas se ven (onFiltradas); si la lista cambiara en cada render, ese aviso entraría en un bucle
+  const delPeriodo = useMemo(() => comisiones.filter(c => {
     if (!anioFiltro && !mesFiltro) return true;
     const r = mesesDelPeriodo(c.periodo);
     if (!r) return false;
     if (anioFiltro && r.anio !== Number(anioFiltro)) return false;
     if (mesFiltro && !(Number(mesFiltro) >= r.desde && Number(mesFiltro) <= r.hasta)) return false;
     return true;
-  });
+  }), [comisiones, anioFiltro, mesFiltro]);
   // Cobrado mes a mes (fecha de pago) de lo que se ve
   const cobradoPorMes = new Map<string, Map<string, number>>();
   for (const c of delPeriodo) if (c.estado === "pagada" && c.fecha_pago) {
