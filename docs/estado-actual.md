@@ -3,6 +3,10 @@
 
 ---
 
+## Etapa 11 (29/12/2026) — ContaFlow se alimenta solo desde el Drive
+
+Ver `docs/checklist-20-12.md` ítem 28, `docs/n8n-a-contaflow.md` y `docs/como-se-alimenta-contaflow.md`. Corrida diaria 00:00 (facturas y comprobantes), Bandeja de revisión, "Mails a enviar" para n8n, reglas del lote de Ro. Todo arranca apagado; falta reconectar Drive con escritura y la clave de Claude.
+
 ## Etapa 10 (23/12/2026) — paquete IT CLICK 2024-2026 cargado y controlado
 
 Ver `docs/control-paquete-2024-2026.md` (tabla paquete vs ContaFlow para cada control) y `docs/checklist-20-12.md` ítem 25. Los 6 saldos de control del paquete coinciden al centavo; los controles de cuadre en rojo quedan explicados uno por uno (proveedores sin cuenta contable, apertura de clientes 2023 por $ 9.300.000, 162 OP sin línea de extracto, diferencias de importe puntuales y datos que faltan: extracto de diciembre 2026, PDFs 2024-2025).

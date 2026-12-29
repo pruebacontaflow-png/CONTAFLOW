@@ -60,23 +60,39 @@ Desde la página de configuración, el botón **"Sincronizar ahora"** procesa so
 
 ---
 
-## 6. Sincronización automática (cada 10 minutos)
+## 6. Sincronización automática: todos los días a las 00:00 (Etapa 11)
 
-El script `scripts/drive-sync.js` corre en un proceso Node.js separado con un `setInterval` de 10 minutos.
+> Reemplaza al sincronizador viejo de cada 10 minutos (`scripts/drive-sync.js`, ya no se usa).
 
-**Iniciar:**
-```bash
-npm run drive-sync
+**Qué hace.** A las 00:00 (hora de Argentina) la tarea programada de Windows llama a ContaFlow, que:
+1. recorre la carpeta raíz de proveedores y todas sus subcarpetas, y toma los PDF/JPG/PNG que no empiezan con `CXP -`;
+2. lee cada factura con la API de Claude y la valida (receptor = IT Click, emisor en el maestro, duplicados, importes que suman, confianza);
+3. si está todo bien la **carga sola** (asiento de compra, PDF adjunto, cuenta corriente, candidata para el lote) y le agrega `CXP - ` al nombre en el Drive; si no, la deja en la **Bandeja** con el motivo y no la renombra;
+4. lee los comprobantes de pago de "Comprobantes → mes", los vincula con su OP, los renombra ("Comprobante de Pago - Proveedor - FC Nro X") y deja el aviso de pago en "Mails a enviar". **Nunca marca una factura pagada solo por el comprobante.**
+
+**Prefijo.** n8n renombra con `CXP - ` (con espacios), no `CXP-`. ContaFlow usa ese mismo y saltea todo lo que empiece con `CXP -` o `CXP-`. Se cambia en el parámetro `drive_prefijo_cargado`.
+
+**Interruptores.** Cada tarea (Configuración → Google Drive y tareas) arranca **apagada**. Ro la prende cuando apagó el flujo equivalente de n8n; nunca tienen que correr las dos juntas.
+
+**Si la PC estaba apagada a las 00:00.** La tarea programada corre apenas se prende la PC (`StartWhenAvailable`) y, además, al abrir ContaFlow se verifica si falta la corrida de hoy y se hace sola. No se duplica nada.
+
+### Instalar / quitar la tarea programada (una sola vez, en la PC de Ro)
+
+```powershell
+cd C:\Users\rocio\Documents\contaflow
+powershell -ExecutionPolicy Bypass -File scripts\instalar-tarea-programada.ps1
 ```
-
-**Mantener corriendo en producción** (Windows):
-```batch
-:: Opción A — ventana CMD visible
-start "ContaFlow Drive Sync" node scripts/drive-sync.js
-
-:: Opción B — Task Scheduler (ejecutar en arranque del sistema)
-:: Acción: node.exe   Argumentos: C:\ruta\contaflow\scripts\drive-sync.js
+Crea "ContaFlow - Sincronizacion 00hs" (no pide administrador; si Windows no deja agregar el disparador "al iniciar sesión", queda solo el de las 00:00). Para quitarla:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\desinstalar-tarea-programada.ps1
 ```
+ContaFlow tiene que estar abierto en `http://localhost:3000`: si no responde, la tarea espera hasta 10 minutos y deja el motivo en `datos/sync-programada.log`.
+
+### Lo que tiene que dejar listo Ro (no se piden claves por chat)
+- **Reconectar la cuenta de Google (info@itclickmedia.com)** desde Google Drive y tareas: ahora hace falta el permiso de **escritura** (`drive`) para poder renombrar y crear carpetas.
+- **Clave de la API de Claude** en `.env.local` (`ANTHROPIC_API_KEY=`). La de hoy es inválida. El modelo se elige en la misma pantalla.
+- **Elegir la carpeta raíz de proveedores** (y la de Comprobantes) en la misma pantalla. El panel "Estado de la conexión" muestra en verde/rojo cada una de esas cuatro cosas.
+- Las claves `AUTOMATICO_API_KEY` y `MAILS_API_KEY` ya están en `.env.local` (no se muestran en ningún lado).
 
 ---
 

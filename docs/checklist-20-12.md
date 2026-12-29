@@ -388,3 +388,17 @@ Prompt: `docs/prompt_contaflow_etapa10-cierre.md`. Informe en `docs/control-paqu
 - [x] **6. La Matanza 2026:** 30 certificados (15 + 15) con su PDF; Ganancias $ 5.641.216,88 e IIBB $ 8.580.000,00 reclasificados de 11413 a 11408/11409; grupos de varias facturas con la OP asignada por orden; FC 151 y 156 anuladas sin cobro ni retención. «Certificados a pedir» ya no incluye La Matanza 2026.
 - [x] **Control final:** `f-control.mjs` da los 6 saldos del paquete al centavo, salvo los $ 1.000 de Hitcowork (explicados). Controles de cuadre 9 ✅ / 12 🔴 (11301 sigue solo con los $ 9.300.000 de apertura + $ 0,06); `npx tsc --noEmit` limpio. «Para confirmar» quedó vacío.
 - [ ] **Pendiente de Ro / la contadora (⬜):** ver `decisiones-pendientes.md`, punto 16 (PDF del certificado de Hitcowork y sus $ 1.000, factura de cada uno de los 8 recibos de Tango, 29 FE cobradas sin cobro identificado, nombre de la cuenta 11413).
+
+
+## Ítem 28 — Etapa 11: ContaFlow se alimenta solo desde el Drive y reemplaza a n8n (29/12/2026)
+
+Prompt: `docs/prompt_contaflow_etapa11.md`. Inventario de n8n en solo lectura (**no se tocó nada de n8n**): `docs/n8n-a-contaflow.md`. Guía corta: `docs/como-se-alimenta-contaflow.md`. Backup `etapa11-inicio`; pruebas sobre una **copia** de la base con PDFs reales y carpeta local de prueba; la base real no se modificó. Todas las tareas nuevas arrancan **apagadas**.
+
+- [x] **1.1 Drive → ContaFlow a las 00:00:** corrida diaria (facturas): 2 cargadas con asiento (una NC total imputada sola), 5 a la Bandeja con motivo (NC parcial, importes que no suman, receptor distinto, confianza 50 %, proveedor nuevo), 1 duplicada sin cargar, archivos `CXP -` ignorados. Tarea programada "ContaFlow - Sincronizacion 00hs" instalada en esta PC (próxima corrida 30/12 00:00; con los interruptores apagados no hace nada).
+- [x] **1.2 Comprobantes de pago:** 2 vinculados a su OP (uno con retención: carpeta del proveedor con OP + certificado), 1 sin vincular a la Bandeja; nunca marca pagada una factura solo por el comprobante.
+- [x] **1.3 Carga manual = automática:** al aprobar en la Bandeja se genera el mismo asiento y se renombra en el Drive (avisa si falta la cuenta contable del proveedor).
+- [x] **1.5 Estado de la conexión** (Drive / clave de Claude / tarea 00:00 / carpeta raíz) en rojo hoy: falta reconectar Google con permiso de escritura y cargar la clave de Claude (la actual es inválida).
+- [x] **1.6 n8n → ContaFlow:** pantalla "Mails a enviar" y API para n8n (`GET /api/mails/pendientes`, `POST /api/mails/{id}/estado`, con clave); retenciones a Sole, solicitud de factura, reclamo de honorarios y aviso de pago armados por ContaFlow; reglas del lote (CROSSLATAM, Libero, exclusiones desde 2027, orden por proyecto/fecha) y planilla CSV.
+- [ ] **Pendiente (⬜):** Gmail para los mails que entran (Sofi / Sole), reclamo de CBU y pagos sin factura (falta el texto), pantalla para editar la lista de solicitudes por proveedor, confirmar Fritzler ⇄ "Micro House" y la lista de honorarios, banco de cada proveedor (para el total por banco del lote), destinatario de Sole e instructivo.
+- [ ] **Bloques 2 a 10 del prompt:** no se hicieron en esta tanda (prioridad: bloque 1 y 1.6).
+- Controles de cuadre sobre la base real: 10 ✅ / 11 🔴, sin cambios por Etapa 11 (no se tocó la base real). `npx tsc --noEmit` limpio.
