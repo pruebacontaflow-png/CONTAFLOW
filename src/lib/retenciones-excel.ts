@@ -30,7 +30,7 @@ export async function excelRetenciones(f: FiltroRetenciones): Promise<{ buffer: 
        op.id                             as op_id,
        COALESCE(p.razon_social, op.nombre_en_banco, '') as proveedor,
        COALESCE(p.cuit, op.cuit_proveedor, '')          as cuit,
-       COALESCE(ra.nro_certificado, '')                  as nro_certificado,
+       COALESCE(NULLIF(ra.nro_certificado,''), NULLIF(ra.certificado_numero,''), '') as nro_certificado,
        op.numero                                         as nro_op
      FROM retenciones_aplicadas ra
      JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
@@ -55,4 +55,39 @@ export async function excelRetenciones(f: FiltroRetenciones): Promise<{ buffer: 
   const totRow = rows.length + 2;
   ws[`G${totRow}`] = { v: `Total retenciones: ${rows.reduce((s, r) => s + Number(r.retencion), 0).toFixed(2)}`, t: "s" };
   return { buffer: XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer, filas: rows, sufijo };
+}
+
+
+/**
+ * Retenciones practicadas (las que ContaFlow le hace a los proveedores al pagar), con lo que necesita la contadora para revisarlas en pantalla:
+ * proveedor, CUIT, facturas, OP, fecha de pago, base, régimen, importe, número de certificado y los PDF (certificado, OP, comprobante de pago, factura).
+ */
+export async function retencionesPracticadas(f: FiltroRetenciones): Promise<any[]> {
+  let cond = `strftime('%Y', op.fecha) = ?`;
+  const args: any[] = [String(f.anio)];
+  if (f.mes) { cond += ` AND strftime('%m', op.fecha) = ?`; args.push(String(f.mes).padStart(2, "0")); }
+  if (f.quincena === 1) cond += ` AND CAST(strftime('%d', op.fecha) AS INTEGER) BETWEEN 1 AND 15`;
+  else if (f.quincena === 2) cond += ` AND CAST(strftime('%d', op.fecha) AS INTEGER) BETWEEN 16 AND 31`;
+  const rows: any[] = await db.all(
+    `SELECT ra.id, op.id AS op_id, op.numero AS op_numero, op.fecha AS fecha_pago,
+            COALESCE(p.razon_social, op.nombre_en_banco, '') AS proveedor, COALESCE(p.cuit, op.cuit_proveedor, '') AS cuit,
+            ra.base_calculo AS base, COALESCE(rc.descripcion, ra.descripcion, '') AS regimen, COALESCE(rc.codigo_regimen, ra.codigo_regimen, '') AS codigo_regimen,
+            ra.alicuota, ra.importe,
+            COALESCE(NULLIF(ra.nro_certificado,''), NULLIF(ra.certificado_numero,''), '') AS certificado,
+            COALESCE(NULLIF(ra.certificado_path,''), '') AS certificado_path,
+            COALESCE(op.tango_pdf_path,'') AS op_pdf, COALESCE(op.tango_ret_paths,'') AS ret_paths,
+            COALESCE(NULLIF(op.comprobante_path,''), NULLIF(op.comprobante_paths,''), '') AS comprobante_path,
+            (SELECT GROUP_CONCAT(fr.numero, ', ') FROM ordenes_pago_items opi JOIN facturas_recibidas fr ON fr.id = opi.factura_id WHERE opi.orden_pago_id = op.id AND fr.tipo_comprobante NOT LIKE 'Nota de Cr%') AS facturas,
+            (SELECT COALESCE(NULLIF(fr.pdf_path,''),'') FROM ordenes_pago_items opi JOIN facturas_recibidas fr ON fr.id = opi.factura_id WHERE opi.orden_pago_id = op.id AND COALESCE(fr.pdf_path,'') <> '' LIMIT 1) AS factura_pdf
+     FROM retenciones_aplicadas ra
+     JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
+     LEFT JOIN retenciones_config rc ON rc.id = ra.config_id
+     LEFT JOIN proveedores p ON p.id = op.proveedor_id
+     WHERE ${cond} AND op.estado IN ('emitida','pagada')
+     ORDER BY op.fecha, op.id, ra.id`, args);
+  return rows.map(r => ({
+    ...r,
+    certificado_path: r.certificado_path || String(r.ret_paths).split(";")[0].trim(),
+    comprobante_path: String(r.comprobante_path).split(";")[0].trim(),
+  }));
 }
