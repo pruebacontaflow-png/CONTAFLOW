@@ -68,11 +68,11 @@ Desde la página de configuración, el botón **"Sincronizar ahora"** procesa so
 1. recorre la carpeta raíz de proveedores y todas sus subcarpetas, y toma los PDF/JPG/PNG que no empiezan con `CXP -`;
 2. lee cada factura con la API de Claude y la valida (receptor = IT Click, emisor en el maestro, duplicados, importes que suman, confianza);
 3. si está todo bien la **carga sola** (asiento de compra, PDF adjunto, cuenta corriente, candidata para el lote) y le agrega `CXP - ` al nombre en el Drive; si no, la deja en la **Bandeja** con el motivo y no la renombra;
-4. lee los comprobantes de pago de "Comprobantes → mes", los vincula con su OP, los renombra ("Comprobante de Pago - Proveedor - FC Nro X") y deja el aviso de pago en "Mails a enviar". **Nunca marca una factura pagada solo por el comprobante.**
+4. si hay lotes ejecutados esperando comprobantes, lee "Comprobantes → mes" y busca **solo los comprobantes de las OP de esos lotes**: los vincula, los renombra ("Comprobante de Pago - Proveedor - FC Nro X") y deja el aviso de pago en "Mails a enviar". La búsqueda sigue hasta completar cada lote; también está el botón "Buscar comprobantes ahora" en el lote. **Nunca marca una factura pagada solo por el comprobante.**
 
 **Prefijo.** n8n renombra con `CXP - ` (con espacios), no `CXP-`. ContaFlow usa ese mismo y saltea todo lo que empiece con `CXP -` o `CXP-`. Se cambia en el parámetro `drive_prefijo_cargado`.
 
-**Interruptores.** Cada tarea (Configuración → Google Drive y tareas) arranca **apagada**. Ro la prende cuando apagó el flujo equivalente de n8n; nunca tienen que correr las dos juntas.
+**Interruptores.** Cada tarea (Configuración → Google Drive y tareas: son dos, facturas y comprobantes) arranca **apagada**. Ro la prende cuando apagó el flujo equivalente de n8n; nunca tienen que correr las dos juntas.
 
 **Si la PC estaba apagada a las 00:00.** La tarea programada corre apenas se prende la PC (`StartWhenAvailable`) y, además, al abrir ContaFlow se verifica si falta la corrida de hoy y se hace sola. No se duplica nada.
 
