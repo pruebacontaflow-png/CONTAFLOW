@@ -31,11 +31,14 @@ export async function GET(req: NextRequest) {
       let ref: RefDetalle;
       try { ref = JSON.parse(q.get("ref") ?? ""); } catch { return NextResponse.json({ error: "Filtros inválidos." }, { status: 400 }); }
       const mes = q.get("mes") ?? "";
+      // real = lo que pasó (comprobantes); proyectado = lo que se espera; sin dato = como antes
+      const fp = q.get("flujo");
+      const flujoPedido = fp === "real" || fp === "proyectado" ? fp : null;
       if (!/^\d{4}-\d{2}$/.test(mes) || !Array.isArray(ref.rubros) || (ref.sentido !== "ingreso" && ref.sentido !== "egreso")) return NextResponse.json({ error: "Filtros inválidos." }, { status: 400 });
       const rango = rangoDeMeses(mes + "-01", mes + "-01");
       const r = await calcularSistema(db, { ...rango, moneda, tc, hoy });
       const items = r.items
-        .filter(i => i.mes === mes && i.sentido === ref.sentido && entraEnFlujo(i, hoy)
+        .filter(i => i.mes === mes && i.sentido === ref.sentido && (flujoPedido ? i.flujo === flujoPedido : entraEnFlujo(i, hoy))
           && (ref.rubros.length === 0 || ref.rubros.includes(i.rubro)) && (ref.sub === undefined || i.sub === ref.sub) && (ref.medio === undefined || (i.medio || "Banco sin asignar") === ref.medio))
         .sort((a, b) => a.fecha.localeCompare(b.fecha) || b.importe - a.importe);
       return NextResponse.json({ items, total: Math.round(items.reduce((a, i) => a + i.importe, 0) * 100) / 100, moneda });

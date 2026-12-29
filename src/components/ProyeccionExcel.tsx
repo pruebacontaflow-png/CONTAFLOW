@@ -6,10 +6,12 @@ import type { MonedaFlujo } from "@/lib/cashflow-proyeccion";
 
 type Filtros={desde:string;hasta:string;moneda:MonedaFlujo;tc:string};
 type Cifras={inicio:number;ingresos:number;egresos:number;neto:number;cierre:number};
-type Mes={id:string;mes:string;cifras:Cifras|null;sinCotizacion:boolean;parcial:boolean;ajuste?:number;tipo?:"cerrado"|"actual"|"futuro"};
-type Reporte={anio:number;archivo:string;monedaOrigen:string;borrador:boolean;origen?:"excel"|"sistema";avisos?:string[];meses:Mes[];detalle:Array<{fila:number;concepto:string;valores:Array<number|null>;ref?:RefDetalle}>};
+type RealMes=Cifras&{ajuste:number};
+type Mes={id:string;mes:string;cifras:Cifras|null;real?:RealMes|null;sinCotizacion:boolean;parcial:boolean;ajuste?:number;tipo?:"cerrado"|"actual"|"futuro"};
+type FilaD={fila:number;concepto:string;valores:Array<number|null>;reales?:Array<number|null>;ref?:RefDetalle};
+type Reporte={anio:number;archivo:string;monedaOrigen:string;borrador:boolean;origen?:"excel"|"sistema";avisos?:string[];meses:Mes[];detalle:FilaD[];detalleReal?:FilaD[]};
 type Item={fecha:string;rubro:string;sub:string;flujo:"real"|"proyectado";estado:string;importe:number;moneda:string;importeOrigen:number;aproximado:boolean;texto:string;extra?:string;href?:string};
-type Seleccion={mes:string;ref:RefDetalle;titulo:string};
+type Seleccion={mes:string;titulo:string;modo:"real"|"proyectado"|"excel";ref?:RefDetalle;archivo?:string;lineas?:Array<{fila:number;concepto:string;valor:number|null}>};
 const etiquetaEstado:Record<string,string>={conciliado:"Conciliado",sin_conciliar:"Sin conciliar",sin_comprobante:"Sin comprobante",caja:"Caja",pendiente:"Pendiente",vencido:"Vencido",esperado:"Esperado",estimado:"Estimado"};
 const card:CSSProperties={background:"var(--color-card)",borderRadius:12,border:"1px solid var(--color-border)",padding:16,marginBottom:16,minWidth:0};
 const col:CSSProperties={textAlign:"right",whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"};
@@ -53,9 +55,9 @@ export function ProyeccionExcel({filtros,revision,children}:{filtros:Filtros;rev
     return ()=>abort.abort();
   },[filtros,revision]);
   useEffect(()=>{
-    if(!sel){setDetalle(null);return;}
+    if(!sel||sel.modo==="excel"||!sel.ref){setDetalle(null);return;}
     const abort=new AbortController();setDetalle(null);setErrorDetalle("");
-    const q=new URLSearchParams({desde:filtros.desde,hasta:filtros.hasta,moneda:filtros.moneda,detalle:"1",mes:sel.mes,ref:JSON.stringify(sel.ref)});
+    const q=new URLSearchParams({desde:filtros.desde,hasta:filtros.hasta,moneda:filtros.moneda,detalle:"1",mes:sel.mes,flujo:sel.modo,ref:JSON.stringify(sel.ref)});
     if(filtros.tc)q.set("tc",filtros.tc);
     fetch("/api/cashflow/sistema?"+q,{cache:"no-store",signal:abort.signal}).then(async r=>{
       const v=await r.json();
@@ -81,12 +83,25 @@ export function ProyeccionExcel({filtros,revision,children}:{filtros:Filtros;rev
       const filasVisuales=agruparFilasPlan(r.detalle);
       const primerGrupo=r.anio+"-"+(filasVisuales.find(f=>f.tipo==="rubro"&&f.seccion==="ingresos"&&f.rol==="grupo") as {id:string}|undefined)?.id;
       const cerrado=(id:string,abierto:string)=>cerrados[id]===undefined?id!==abierto:cerrados[id];
-      const hayAjuste=r.meses.some(m=>Math.abs(m.ajuste??0)>=1);
+      const hayAjuste=r.meses.some(m=>Math.abs(m.real?.ajuste??0)>=1);
+      const hayReal=r.meses.some(m=>m.real);
+      const colsTotal=1+r.meses.reduce((a,m)=>a+(m.real?2:1),0)+(hayReal?2:1);
+      // Líneas del Excel que forman un importe: el rubro mismo, o los renglones que cuelgan de un grupo o de una sección.
+      const abrirExcel=(titulo:string,row:any,m:Mes,i:number)=>{
+        const rubros=filasVisuales.filter(x=>x.tipo==="rubro");
+        const hijos=row.rol==="detalle"?[row]:row.rol==="grupo"?rubros.filter(x=>x.grupoId===row.id)
+          :rubros.filter(x=>x.seccion===row.seccion&&(x.rol==="grupo"||(x.rol==="detalle"&&!x.grupoId)));
+        setSel({mes:m.id,modo:"excel",archivo:r.archivo,titulo:titulo+" (proyección) — "+m.mes,
+          lineas:hijos.map(x=>({fila:x.fila.fila,concepto:x.etiqueta,valor:x.fila.valores[i]}))});
+      };
       return <article key={r.anio}>
         <div style={card}>
           <h2 style={{fontSize:16,fontWeight:700,margin:0}} title={r.origen==="sistema"?"Armado con los datos cargados en ContaFlow (extractos, órdenes de pago, recibos, facturas, vencimientos y cajas): meses cerrados = real; mes actual = real más pendiente; meses que vienen = proyección. Hacé clic en un importe para ver los comprobantes.":undefined}>Cash Flow: Proyección Vs. Real</h2>
         </div>
           {delSistema&&r.meses.some(m=>Math.abs(m.ajuste??0)>=1)&&r.meses.filter(m=>Math.abs(m.ajuste??0)>=1).map(m=><p key={m.id} role="status" style={{fontSize:12,margin:"6px 0 0",color:"var(--color-warning-text)"}}>{m.mes}: el saldo real de los extractos al cierre difiere en {money(m.ajuste)} de lo que da el movimiento cargado; faltan movimientos entre extractos. El saldo se reajustó al real.</p>)}
+          {delSistema&&<p role="status" style={{fontSize:13,margin:"6px 0 0",fontWeight:600,color:"var(--color-warning-text)"}}>Sin proyección cargada para {r.anio}: se muestra la proyección calculada por el sistema (facturas, lotes, vencimientos, servicios y acuerdos). Cargá el Excel de proyección para usar la suya.</p>}
+          <p style={{fontSize:12,margin:"6px 0 0",color:"var(--c-text-2)"}}>La columna Real de cada mes aparece cuando el mes termina (desde el 1.º del mes siguiente), con lo que efectivamente pasó: bancos y cajas. Mientras el mes está en curso se ve solo la proyección.</p>
+          {!delSistema&&(r.avisos??[]).map(a=><p key={a} role="status" style={{fontSize:12,margin:"6px 0 0",color:"var(--color-warning-text)"}}>{a}</p>)}
           {delSistema&&(r.avisos??[]).map(a=><p key={a} role="status" style={{fontSize:12,margin:"6px 0 0",color:"var(--color-warning-text)"}}>{a}</p>)}
           {r.meses.some(m=>m.parcial)&&<p style={{fontSize:12,margin:"6px 0 0"}}>La plantilla proyecta por mes completo; los meses parciales del filtro se muestran completos, sin prorratear.</p>}
           {falta&&<p role="status" style={{fontSize:13,color:"var(--color-warning-text)"}}>Hay meses sin cotización. Podés ingresar arriba un tipo de cambio de prueba.</p>}
@@ -103,32 +118,85 @@ export function ProyeccionExcel({filtros,revision,children}:{filtros:Filtros;rev
         </div>
         <div style={{...card,overflowX:"auto",padding:0}}>
           <table className="data-table plan-tabla" aria-label="Plan por mes y rubro">
-            <thead><tr><th scope="col" style={name}>Concepto</th>{r.meses.map(m=><th key={m.id} title={m.mes} scope="col" style={{...col,textAlign:"center"}}>{monthLabels[Number(m.id.slice(5))-1]}</th>)}<th scope="col" style={col}>{anual?"Anual":"Período"}</th></tr></thead>
+            <thead>
+              <tr><th scope="col" rowSpan={2} style={name}>Concepto</th>
+                {r.meses.map(m=><th key={m.id} title={m.mes} scope="col" colSpan={m.real?2:1} rowSpan={m.real?1:2} style={{...col,textAlign:"center"}}>{monthLabels[Number(m.id.slice(5))-1]}</th>)}
+                <th scope="col" colSpan={hayReal?2:1} rowSpan={hayReal?1:2} style={{...col,textAlign:"center"}}>{anual?"Anual":"Período"}</th></tr>
+              {hayReal&&<tr>
+                {r.meses.map(m=>m.real?<Fragment key={m.id}><th scope="col" style={{...col,fontSize:10}}>Proy.</th><th scope="col" style={{...col,fontSize:10,background:"var(--c-surface-2)"}}>Real</th></Fragment>:null)}
+                <th scope="col" style={{...col,fontSize:10}}>Proy.</th><th scope="col" style={{...col,fontSize:10,background:"var(--c-surface-2)"}}>Real</th>
+              </tr>}
+            </thead>
             <tbody>
-              {def.map(d=><Fragment key={d.key}>
-                {d.key==="cierre"&&hayAjuste&&<tr className="cashflow-destacado plan-neto plan-resumen-normal" style={{fontWeight:400}}><th scope="row" style={name}>Ajuste por extractos faltantes</th>{r.meses.map(m=><td key={m.id} style={col}>{Math.abs(m.ajuste??0)>=1?money(m.ajuste):""}</td>)}<td style={col}>{money(r.meses.reduce((a,m)=>a+(m.ajuste??0),0))}</td></tr>}
+              {def.map(d=>{
+                const clicable=d.key==="ingresos"||d.key==="egresos";
+                const seccionExcel=clicable&&!delSistema?filasVisuales.find(f=>f.tipo==="rubro"&&f.rol==="seccion"&&f.seccion===(d.key==="ingresos"?"ingresos":"egresos")):undefined;
+                const sentido=d.key==="ingresos"?"ingreso":"egreso";
+                const abrirProy=(m:Mes,i:number)=>delSistema
+                  ?setSel({mes:m.id,modo:"proyectado",ref:{sentido,rubros:[]},titulo:d.label+" (proyección) — "+m.mes})
+                  :seccionExcel&&seccionExcel.tipo==="rubro"?abrirExcel(seccionExcel.fila.concepto,seccionExcel,m,i):undefined;
+                const abrirReal=(m:Mes)=>setSel({mes:m.id,modo:"real",ref:{sentido,rubros:[]},titulo:d.label+" (real) — "+m.mes});
+                const totReal=d.key==="inicio"?r.meses.find(m=>m.real)?.real?.inicio:d.key==="cierre"?[...r.meses].reverse().find(m=>m.real)?.real?.cierre:r.meses.reduce((a,m)=>a+(m.real?.[d.key]??0),0);
+                return <Fragment key={d.key}>
+                {d.key==="cierre"&&hayAjuste&&<tr className="cashflow-destacado plan-neto plan-resumen-normal" style={{fontWeight:400}}><th scope="row" style={name}>Ajuste por extractos faltantes (real)</th>{r.meses.map(m=><Fragment key={m.id}><td style={col}/>{m.real&&<td style={{...col,background:"var(--c-surface)"}}>{Math.abs(m.real.ajuste)>=1?money(m.real.ajuste):""}</td>}</Fragment>)}<td style={col}/>{hayReal&&<td style={{...col,background:"var(--c-surface)"}}>{money(r.meses.reduce((a,m)=>a+(m.real?.ajuste??0),0))}</td>}</tr>}
                 <tr className={"cashflow-destacado "+tonos[d.key]+(resumenNormal(d.key)?" plan-resumen-normal":"")} style={{fontWeight:resumenNormal(d.key)?400:700}}><th scope="row" style={name}>{d.label}</th>
-                {r.meses.map(m=><td key={m.id} style={{...col,color:d.color}}>{money(m.cifras?.[d.key])}</td>)}<td style={{...col,color:d.color}}>{money(total(d.key))}</td></tr>
-              </Fragment>)}
-              {r.detalle.length>0&&<tr className="cashflow-destacado"><th scope="row" colSpan={r.meses.length+2} style={{background:"var(--c-surface-2)",textAlign:"left"}}>Detalle de rubros de la plantilla</th></tr>}
+                {r.meses.map((m,i)=><Fragment key={m.id}>
+                  <td style={{...col,color:d.color}}>{clicable&&m.cifras&&Math.abs(m.cifras[d.key])>=0.005&&(delSistema||seccionExcel)
+                    ?<button type="button" className="plan-importe-link" title={delSistema?"Ver los comprobantes de la proyección":"Ver las líneas del Excel que forman este importe"} onClick={()=>abrirProy(m,i)}>{money(m.cifras[d.key])}</button>:money(m.cifras?.[d.key])}</td>
+                  {m.real&&<td style={{...col,color:d.color,background:"var(--c-surface)"}}>{clicable&&Math.abs(m.real[d.key])>=0.005
+                    ?<button type="button" className="plan-importe-link" title="Ver los comprobantes que forman el real" onClick={()=>abrirReal(m)}>{money(m.real[d.key])}</button>:money(m.real[d.key])}</td>}
+                </Fragment>)}
+                <td style={{...col,color:d.color}}>{money(total(d.key))}</td>
+                {hayReal&&<td style={{...col,color:d.color,background:"var(--c-surface)"}}>{money(totReal)}</td>}
+                </tr>
+              </Fragment>;})}
+              {r.detalle.length>0&&<tr className="cashflow-destacado"><th scope="row" colSpan={colsTotal} style={{background:"var(--c-surface-2)",textAlign:"left"}}>{delSistema?"Detalle por rubro (proyección y real)":"Detalle de rubros de la plantilla (proyección)"}</th></tr>}
               {filasVisuales.map(row=>{
-                if(row.tipo==="separador")return <tr key={row.id} className="plan-separador" aria-hidden="true"><td colSpan={r.meses.length+2} /></tr>;
+                if(row.tipo==="separador")return <tr key={row.id} className="plan-separador" aria-hidden="true"><td colSpan={colsTotal} /></tr>;
                 const {fila,rol,seccion}=row, id=r.anio+"-"+row.id, esGrupo=rol==="grupo";
                 if(row.grupoId&&cerrado(r.anio+"-"+row.grupoId,primerGrupo))return null;
                 const destacado=rol!=="detalle";
                 const clase="plan-"+rol+" plan-bloque-"+seccion+(destacado?" cashflow-destacado":"")+(row.grupoId?" plan-hijo":"");
+                const hayDato=(v:number|null|undefined)=>v!==null&&v!==undefined&&Math.abs(v)>=0.005;
+                const sumaReal=fila.reales?fila.reales.some(v=>v!==null)?fila.reales.reduce<number>((a,v)=>a+(v??0),0):null:null;
                 return <tr key={id} className={clase} style={destacado?{fontWeight:700}:undefined}>
                   <th scope="row" style={{...name,paddingLeft:row.grupoId?34:esGrupo?18:destacado?10:24,fontWeight:destacado?700:400}}>
                     {esGrupo?<button type="button" className="plan-grupo-control" aria-expanded={!cerrado(id,primerGrupo)} onClick={()=>setCerrados(prev=>({...prev,[id]:!cerrado(id,primerGrupo)}))}>
                       <span className="plan-grupo-flecha" aria-hidden="true">{cerrado(id,primerGrupo)?"▸":"▾"}</span>{row.etiqueta}
                     </button>:row.etiqueta}
                   </th>
-                  {fila.valores.map((v,i)=><td key={r.meses[i].id} style={col}>{fila.ref&&v!==null&&Math.abs(v)>=0.005?
-                    <button type="button" className="plan-importe-link" title="Ver los comprobantes que forman este importe"
-                      onClick={()=>setSel({mes:r.meses[i].id,ref:fila.ref!,titulo:row.etiqueta+" — "+r.meses[i].mes})}>{money(v)}</button>:money(v)}</td>)}
+                  {fila.valores.map((v,i)=>{
+                    const m=r.meses[i];
+                    return <Fragment key={m.id}>
+                      <td style={col}>{hayDato(v)&&(fila.ref||!delSistema)
+                        ?<button type="button" className="plan-importe-link" title={delSistema?"Ver los comprobantes de la proyección":"Ver las líneas del Excel que forman este importe"}
+                          onClick={()=>delSistema?setSel({mes:m.id,modo:"proyectado",ref:fila.ref!,titulo:row.etiqueta+" (proyección) — "+m.mes}):abrirExcel(row.etiqueta,row,m,i)}>{money(v)}</button>:money(v)}</td>
+                      {m.real&&<td style={{...col,background:"var(--c-surface)"}}>{delSistema&&hayDato(fila.reales?.[i])&&fila.ref
+                        ?<button type="button" className="plan-importe-link" title="Ver los comprobantes que forman el real"
+                          onClick={()=>setSel({mes:m.id,modo:"real",ref:fila.ref!,titulo:row.etiqueta+" (real) — "+m.mes})}>{money(fila.reales![i])}</button>
+                        :delSistema?money(fila.reales?.[i]):""}</td>}
+                    </Fragment>;
+                  })}
                   <td style={col}>{money(fila.valores.some(v=>v===null)?null:fila.valores.reduce<number>((a,v)=>a+(v??0),0))}</td>
+                  {hayReal&&<td style={{...col,background:"var(--c-surface)"}}>{delSistema?money(sumaReal):""}</td>}
                 </tr>;
               })}
+              {!delSistema&&(r.detalleReal?.length??0)>0&&<>
+                <tr className="cashflow-destacado"><th scope="row" colSpan={colsTotal} style={{background:"var(--c-surface-2)",textAlign:"left"}}>Real por rubro (datos del sistema, meses terminados)</th></tr>
+                {r.detalleReal!.map(f=>{
+                  const titulo=["Ingresos","Egresos"].includes(f.concepto)||/^(Cobranzas por Ventas|Egresos Operativos|Egresos Financieros)$/.test(f.concepto);
+                  const suma=f.reales&&f.reales.some(v=>v!==null)?f.reales.reduce<number>((a,v)=>a+(v??0),0):null;
+                  return <tr key={"real-"+f.fila} style={titulo?{fontWeight:700}:undefined}>
+                    <th scope="row" style={{...name,fontWeight:titulo?700:400,paddingLeft:titulo?10:24}}>{f.concepto.trim().replace(/^\.\s*/,"")}</th>
+                    {r.meses.map((m,i)=><Fragment key={m.id}>
+                      <td style={col}/>
+                      {m.real&&<td style={{...col,background:"var(--c-surface)"}}>{f.ref&&f.reales?.[i]!=null&&Math.abs(f.reales[i] as number)>=0.005
+                        ?<button type="button" className="plan-importe-link" title="Ver los comprobantes que forman el real"
+                          onClick={()=>setSel({mes:m.id,modo:"real",ref:f.ref!,titulo:f.concepto.trim().replace(/^\.\s*/,"")+" (real) — "+m.mes})}>{money(f.reales![i])}</button>:money(f.reales?.[i])}</td>}
+                    </Fragment>)}
+                    <td style={col}/>{hayReal&&<td style={{...col,background:"var(--c-surface)"}}>{money(suma)}</td>}
+                  </tr>;})}
+              </>}
             </tbody>
           </table>
         </div>
@@ -141,7 +209,13 @@ export function ProyeccionExcel({filtros,revision,children}:{filtros:Filtros;rev
         <button type="button" className="plan-exportar" onClick={()=>setSel(null)}>Cerrar detalle</button>
       </div>
       {errorDetalle&&<p role="alert" style={{color:"var(--color-negative-text)"}}>{errorDetalle}</p>}
-      {!detalle&&!errorDetalle&&<p role="status">Buscando los comprobantes…</p>}
+      {sel.modo==="excel"&&<div style={{overflowX:"auto",marginTop:8}}>
+        <p style={{fontSize:12,margin:"0 0 6px",color:"var(--c-text-2)"}}>Líneas del Excel de la proyección{sel.archivo?" ("+sel.archivo+")":""} que forman este importe.</p>
+        <table className="data-table"><thead><tr><th>Fila del Excel</th><th>Concepto</th><th style={col}>Importe</th></tr></thead>
+          <tbody>{(sel.lineas??[]).map(l=><tr key={l.fila}><td>{l.fila}</td><td>{l.concepto}</td><td style={col}>{money(l.valor)}</td></tr>)}</tbody>
+          <tfoot><tr><th colSpan={2} style={{textAlign:"right"}}>Total ({sel.lineas?.length??0} líneas)</th><th style={col}>{money((sel.lineas??[]).reduce((a,l)=>a+(l.valor??0),0))}</th></tr></tfoot></table>
+      </div>}
+      {sel.modo!=="excel"&&!detalle&&!errorDetalle&&<p role="status">Buscando los comprobantes…</p>}
       {detalle&&<div style={{overflowX:"auto",marginTop:8}}>
         <table className="data-table"><thead><tr><th>Fecha</th><th>Comprobante</th><th>Origen</th><th>Estado</th><th style={col}>Importe</th></tr></thead>
           <tbody>{detalle.items.map((i,k)=><tr key={k}>
