@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Plus, X, Check, AlertTriangle, ChevronDown, ChevronRight, Loader2, Trash2, Download } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { TablaFiltrable } from "@/components/TablaFiltrable";
 
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 
@@ -122,7 +123,7 @@ export default function AsientosPage() {
                 <Download size={14} /> Sumas y Saldos
               </a>
               <a
-                href={`/api/retenciones/excel?anio=${anio}&mes=${parseInt(mes)}`}
+                href={`/api/retenciones/excel?anio=${anio}${mes ? `&mes=${parseInt(mes)}` : ""}`}
                 download
                 style={{ display: "flex", alignItems: "center", gap: "6px", background: "var(--color-warning-light)", color: "var(--color-warning-text)", border: "none", borderRadius: "8px", padding: "9px 14px", fontSize: "13px", fontWeight: "600", cursor: "pointer", textDecoration: "none" }}
               >
@@ -142,6 +143,7 @@ export default function AsientosPage() {
           {[hoy.getFullYear()-1, hoy.getFullYear(), hoy.getFullYear()+1].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
         <select value={mes} onChange={e => setMes(e.target.value)} style={selectSt}>
+          <option value="">Todo el año</option>
           {MESES.map((m, i) => <option key={i+1} value={String(i+1).padStart(2,"0")}>{m}</option>)}
         </select>
       </div>
@@ -150,79 +152,73 @@ export default function AsientosPage() {
         {loading ? (
           <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div>
         ) : asientos.length === 0 ? (
-          <div style={{ padding: "48px", textAlign: "center", color: "var(--c-text-muted)" }}>Sin asientos en {MESES[parseInt(mes)-1]} {anio}</div>
+          <div style={{ padding: "48px", textAlign: "center", color: "var(--c-text-muted)" }}>Sin asientos en {mes ? `${MESES[parseInt(mes)-1]} ` : "todo "}{anio}</div>
         ) : (
           <>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th style={{ width: "24px" }}></th>
-                  <th>N°</th>
-                  <th>Fecha</th>
-                  <th>Descripción</th>
-                  <th>Tipo</th>
-                  <th style={{ textAlign: "right" }}>Debe</th>
-                  <th style={{ textAlign: "right" }}>Haber</th>
-                  <th></th>
+            <TablaFiltrable<any>
+              filas={asientos}
+              rowKey={a => a.id}
+              onFilaClick={a => toggle(a.id)}
+              columnas={[
+                { key: "chev", titulo: "", filtrable: false, ancho: 24, cellStyle: { color: "var(--c-text-muted)" }, render: a => (expanded.has(a.id) ? <ChevronDown size={13} /> : <ChevronRight size={13} />) },
+                { key: "id", titulo: "N°", tipo: "numero", valor: a => a.id, etiqueta: v => "#" + v, cellStyle: { fontFamily: "monospace", fontSize: "11px", color: "var(--c-text-muted)" }, render: a => "#" + a.id },
+                { key: "fecha", titulo: "Fecha", tipo: "fecha", valor: a => a.fecha, render: a => formatDate(a.fecha) },
+                { key: "descripcion", titulo: "Descripción", valor: a => a.descripcion, cellStyle: { maxWidth: "260px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, render: a => <span title={a.descripcion}>{a.descripcion}</span> },
+                { key: "tipo", titulo: "Tipo", valor: a => a.tipo, render: a => (
+                  <span style={{ background: a.tipo === "manual" ? "var(--color-warning-light)" : "var(--color-primary-light)", color: a.tipo === "manual" ? "var(--color-warning-text)" : "var(--color-primary-text)", padding: "1px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 600 }}>{a.tipo}</span>
+                ) },
+                { key: "estado", titulo: "Estado", valor: a => a.reversado_por ? "reversado" : a.reversa_de ? "reverso" : a.estado, render: a => a.reversado_por ? "reversado" : a.reversa_de ? "reverso" : a.estado },
+                { key: "debe", titulo: "Debe", tipo: "numero", align: "right", valor: a => Number(a.total_debe), cellStyle: { fontFamily: "monospace" }, render: a => formatCurrency(a.total_debe) },
+                { key: "haber", titulo: "Haber", tipo: "numero", align: "right", valor: a => Number(a.total_haber), cellStyle: { fontFamily: "monospace" }, render: a => formatCurrency(a.total_haber) },
+                { key: "acc", titulo: "", filtrable: false, render: a => (
+                  <span onClick={e => e.stopPropagation()}>
+                    {a.tipo === "manual" && !a.reversado_por && role === "admin" && (
+                      <button onClick={() => handleDelete(a.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--c-text-muted)", padding: "2px 6px" }}><Trash2 size={13} /></button>
+                    )}
+                  </span>
+                ) },
+              ]}
+              filaExtra={(a, n) => {
+                const det = detalles[a.id];
+                if (!expanded.has(a.id) || !det) return null;
+                return (
+                  <tr>
+                    <td colSpan={n} style={{ padding: "0 16px 12px 48px", background: "var(--c-surface)" }}>
+                      <table style={{ width: "100%", fontSize: "12px", borderCollapse: "collapse" }}>
+                        <thead>
+                          <tr style={{ color: "var(--c-text-muted)" }}>
+                            <th style={{ textAlign: "left", padding: "4px 8px", fontWeight: "500" }}>Código</th>
+                            <th style={{ textAlign: "left", padding: "4px 8px", fontWeight: "500" }}>Cuenta</th>
+                            <th style={{ textAlign: "left", padding: "4px 8px", fontWeight: "500" }}>Descripción</th>
+                            <th style={{ textAlign: "right", padding: "4px 8px", fontWeight: "500" }}>Debe</th>
+                            <th style={{ textAlign: "right", padding: "4px 8px", fontWeight: "500" }}>Haber</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {det.lineas?.map((l: any, i: number) => (
+                            <tr key={i} style={{ borderTop: "0.5px solid var(--c-line-soft)" }}>
+                              <td style={{ padding: "4px 8px", fontFamily: "monospace", color: "var(--c-text-muted)", fontSize: "11px" }}>{l.codigo}</td>
+                              <td style={{ padding: "4px 8px" }}>{l.cuenta_nombre}</td>
+                              <td style={{ padding: "4px 8px", color: "var(--color-text-secondary)" }}>{l.descripcion || "—"}</td>
+                              <td style={{ padding: "4px 8px", textAlign: "right", fontFamily: "monospace" }}>{l.debe > 0 ? formatCurrency(l.debe) : "—"}</td>
+                              <td style={{ padding: "4px 8px", textAlign: "right", fontFamily: "monospace" }}>{l.haber > 0 ? formatCurrency(l.haber) : "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                );
+              }}
+              pie={(f, n) => (
+                <tr style={{ fontWeight: 700, background: "var(--c-surface)" }}>
+                  <td colSpan={n - 3} style={{ textAlign: "right" }}>Total de los {f.length} asientos que se ven</td>
+                  <td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(f.reduce((x, a) => x + Number(a.total_debe || 0), 0))}</td>
+                  <td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(f.reduce((x, a) => x + Number(a.total_haber || 0), 0))}</td>
+                  <td></td>
                 </tr>
-              </thead>
-              <tbody>
-                {asientos.map((a: any) => {
-                  const exp = expanded.has(a.id);
-                  const det = detalles[a.id];
-                  return (
-                    <>
-                      <tr key={a.id} onClick={() => toggle(a.id)} style={{ cursor: "pointer" }}>
-                        <td style={{ color: "var(--c-text-muted)" }}>{exp ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</td>
-                        <td style={{ fontFamily: "monospace", fontSize: "11px", color: "var(--c-text-muted)" }}>#{a.id}</td>
-                        <td>{formatDate(a.fecha)}</td>
-                        <td style={{ maxWidth: "260px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.descripcion}</td>
-                        <td>
-                          <span style={{ background: a.tipo === "manual" ? "var(--color-warning-light)" : "var(--color-primary-light)", color: a.tipo === "manual" ? "var(--color-warning-text)" : "var(--color-primary-text)", padding: "1px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600" }}>
-                            {a.tipo}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(a.total_debe)}</td>
-                        <td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(a.total_haber)}</td>
-                        <td onClick={e => e.stopPropagation()}>
-                          {a.tipo === "manual" && !a.reversado_por && role === "admin" && (
-                            <button onClick={() => handleDelete(a.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--c-text-muted)", padding: "2px 6px" }}><Trash2 size={13} /></button>
-                          )}
-                        </td>
-                      </tr>
-                      {exp && det && (
-                        <tr key={`det-${a.id}`}>
-                          <td colSpan={8} style={{ padding: "0 16px 12px 48px", background: "var(--c-surface)" }}>
-                            <table style={{ width: "100%", fontSize: "12px", borderCollapse: "collapse" }}>
-                              <thead>
-                                <tr style={{ color: "var(--c-text-muted)" }}>
-                                  <th style={{ textAlign: "left", padding: "4px 8px", fontWeight: "500" }}>Código</th>
-                                  <th style={{ textAlign: "left", padding: "4px 8px", fontWeight: "500" }}>Cuenta</th>
-                                  <th style={{ textAlign: "left", padding: "4px 8px", fontWeight: "500" }}>Descripción</th>
-                                  <th style={{ textAlign: "right", padding: "4px 8px", fontWeight: "500" }}>Debe</th>
-                                  <th style={{ textAlign: "right", padding: "4px 8px", fontWeight: "500" }}>Haber</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {det.lineas?.map((l: any, i: number) => (
-                                  <tr key={i} style={{ borderTop: "0.5px solid var(--c-line-soft)" }}>
-                                    <td style={{ padding: "4px 8px", fontFamily: "monospace", color: "var(--c-text-muted)", fontSize: "11px" }}>{l.codigo}</td>
-                                    <td style={{ padding: "4px 8px" }}>{l.cuenta_nombre}</td>
-                                    <td style={{ padding: "4px 8px", color: "var(--color-text-secondary)" }}>{l.descripcion || "—"}</td>
-                                    <td style={{ padding: "4px 8px", textAlign: "right", fontFamily: "monospace" }}>{l.debe > 0 ? formatCurrency(l.debe) : "—"}</td>
-                                    <td style={{ padding: "4px 8px", textAlign: "right", fontFamily: "monospace" }}>{l.haber > 0 ? formatCurrency(l.haber) : "—"}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </td>
-                        </tr>
-                      )}
-                    </>
-                  );
-                })}
-              </tbody>
-            </table>
+              )}
+            />
           </>
         )}
       </div>

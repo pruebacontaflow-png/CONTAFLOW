@@ -1,5 +1,6 @@
 "use client";
 
+import { TablaFiltrable } from "@/components/TablaFiltrable";
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
@@ -93,7 +94,10 @@ export default function FacturasEmitidasPage() {
     setSaving(false);
   };
 
-  const totales = facturas.reduce((acc, f) => ({ neto: acc.neto+f.importe_neto, iva: acc.iva+f.importe_iva, total: acc.total+f.importe_total }), { neto:0, iva:0, total:0 });
+  // Los totales siguen a lo que se ve (filtros de arriba y filtros de las columnas)
+  const [enTabla, setEnTabla] = useState<any[] | null>(null);
+  const aTotalizar = enTabla ?? facturas;
+  const totales = aTotalizar.reduce((acc, f) => ({ neto: acc.neto+f.importe_neto, iva: acc.iva+f.importe_iva, total: acc.total+f.importe_total }), { neto:0, iva:0, total:0 });
 
   return (
     <AppLayout>
@@ -147,7 +151,7 @@ export default function FacturasEmitidasPage() {
             { label: 'Neto total', val: totales.neto },
             { label: 'IVA total', val: totales.iva },
             { label: 'Total general', val: totales.total, bold: true },
-            { label: 'Facturas', val: facturas.length, isCnt: true },
+            { label: 'Facturas', val: aTotalizar.length, isCnt: true },
           ].map(t => (
             <div key={t.label} style={{ background: 'var(--color-card)', borderRadius: '8px', padding: '12px 16px', border: '0.5px solid var(--color-border)', minWidth: '140px' }}>
               <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginBottom: '4px' }}>{t.label}</div>
@@ -162,52 +166,58 @@ export default function FacturasEmitidasPage() {
           {loading ? (
             <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Cargando...</div>
           ) : (
-            <table className="data-table">
-              <thead>
-                <tr><th>Número</th><th>Cliente</th><th>Fecha emisión</th><th>Vencimiento</th><th>IVA</th><th>Estado</th><th style={{ textAlign: 'right' }}>Neto</th><th style={{ textAlign: 'right' }}>Total</th><th></th></tr>
-              </thead>
-              <tbody>
-                {facturas.length === 0 ? (
-                  <tr><td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>Sin facturas</td></tr>
-                ) : facturas.map((f) => {
-                  const dias = getDiasHastaVencimiento(f.fecha_vencimiento);
-                  const col = getColorVencimiento(dias);
+            <TablaFiltrable<any>
+              filas={facturas}
+              rowKey={f => f.id}
+              vacio="Sin facturas"
+              onFiltradas={setEnTabla}
+              columnas={[
+                { key: 'numero', titulo: 'Número', valor: f => `${f.tipo_comprobante}-${f.numero}`, render: f => <span style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: '600' }}>{f.tipo_comprobante}-{f.numero}</span> },
+                { key: 'cliente', titulo: 'Cliente', valor: f => f.cliente_nombre, render: f => (
+                  <>
+                    <div style={{ fontWeight: '500' }}>{f.cliente_nombre}</div>
+                    {f.cuit_receptor && <div style={{ fontSize: '10px', color: 'var(--c-text-muted)', fontFamily: 'monospace' }}>{f.cuit_receptor}</div>}
+                    {f.concepto && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{f.concepto}</div>}
+                  </>
+                ) },
+                { key: 'emision', titulo: 'Fecha emisión', tipo: 'fecha', valor: f => f.fecha_emision, cellStyle: { fontSize: '12px' }, render: f => formatDate(f.fecha_emision) },
+                { key: 'vto', titulo: 'Vencimiento', tipo: 'fecha', valor: f => f.fecha_vencimiento, render: f => {
+                  const col = getColorVencimiento(getDiasHastaVencimiento(f.fecha_vencimiento));
                   const colMap = { green: 'var(--color-positive-text)', yellow: 'var(--color-warning-text)', red: 'var(--color-negative-text)' };
                   const bgMap = { green: 'var(--color-positive-light)', yellow: 'var(--color-warning-light)', red: 'var(--color-negative-light)' };
                   return (
-                    <tr key={f.id}>
-                      <td><span style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: '600' }}>{f.tipo_comprobante}-{f.numero}</span></td>
-                      <td>
-                        <div style={{ fontWeight: '500' }}>{f.cliente_nombre}</div>
-                        {f.cuit_receptor && <div style={{ fontSize: '10px', color: 'var(--c-text-muted)', fontFamily: 'monospace' }}>{f.cuit_receptor}</div>}
-                        {f.concepto && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{f.concepto}</div>}
-                      </td>
-                      <td style={{ fontSize: '12px' }}>{formatDate(f.fecha_emision)}</td>
-                      <td>
-                        {f.estado === 'cobro_pendiente' ? (
-                          <span style={{ background: bgMap[col], color: colMap[col], padding: '2px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600' }}>
-                            {f.fecha_vencimiento ? formatDate(f.fecha_vencimiento) : '—'}
-                          </span>
-                        ) : <span style={{ fontSize: '12px', color: 'var(--c-text-muted)' }}>{f.fecha_vencimiento ? formatDate(f.fecha_vencimiento) : '—'}</span>}
-                        {f.vencimiento_origen === 'calculado' && (
-                          <div title={`La factura no trae vencimiento: se calculó con el plazo del acuerdo o del cliente`} style={{ fontSize: '10px', color: 'var(--color-warning-text)', fontWeight: '600', marginTop: '2px' }}>calculado</div>
-                        )}
-                      </td>
-                      <td style={{ fontSize: '12px' }}>{f.tipo_iva}</td>
-                      <td>
-                        <span className={`badge ${f.estado === 'cobrada' ? 'badge-green' : f.estado === 'vencida' ? 'badge-red' : f.estado === 'a_revisar' ? 'badge-yellow' : 'badge-blue'}`}>
-                          {ESTADO_LABEL[f.estado] || f.estado}
+                    <>
+                      {f.estado === 'cobro_pendiente' ? (
+                        <span style={{ background: bgMap[col], color: colMap[col], padding: '2px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600' }}>
+                          {f.fecha_vencimiento ? formatDate(f.fecha_vencimiento) : '—'}
                         </span>
-                        {f.estado !== 'cobrada' && f.estado !== 'anulada' && f.estado !== 'a_revisar' && f.plazo_dias && Math.abs(dias) > Number(f.plazo_dias) && (
-                          <div style={{ fontSize: '10px', color: 'var(--color-negative-text)', fontWeight: '600', marginTop: '2px' }}>⚠ Avisar a legales</div>
-                        )}
-                      </td>
-                      <td style={{ textAlign: 'right', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>{formatCurrency(f.importe_neto)}</td>
-                      <td style={{ textAlign: 'right', fontWeight: '700', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>
-                        {f.tipo_comprobante?.includes('Crédito') ? '− ' : ''}{formatCurrency(f.importe_total)}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
+                      ) : <span style={{ fontSize: '12px', color: 'var(--c-text-muted)' }}>{f.fecha_vencimiento ? formatDate(f.fecha_vencimiento) : '—'}</span>}
+                      {f.vencimiento_origen === 'calculado' && (
+                        <div title={`La factura no trae vencimiento: se calculó con el plazo del acuerdo o del cliente`} style={{ fontSize: '10px', color: 'var(--color-warning-text)', fontWeight: '600', marginTop: '2px' }}>calculado</div>
+                      )}
+                    </>
+                  );
+                } },
+                { key: 'iva', titulo: 'IVA', valor: f => f.tipo_iva, cellStyle: { fontSize: '12px' } },
+                { key: 'estado', titulo: 'Estado', valor: f => ESTADO_LABEL[f.estado] || f.estado, render: f => {
+                  const dias = getDiasHastaVencimiento(f.fecha_vencimiento);
+                  return (
+                    <>
+                      <span className={`badge ${f.estado === 'cobrada' ? 'badge-green' : f.estado === 'vencida' ? 'badge-red' : f.estado === 'a_revisar' ? 'badge-yellow' : 'badge-blue'}`}>
+                        {ESTADO_LABEL[f.estado] || f.estado}
+                      </span>
+                      {f.estado !== 'cobrada' && f.estado !== 'anulada' && f.estado !== 'a_revisar' && f.plazo_dias && Math.abs(dias) > Number(f.plazo_dias) && (
+                        <div style={{ fontSize: '10px', color: 'var(--color-negative-text)', fontWeight: '600', marginTop: '2px' }}>⚠ Avisar a legales</div>
+                      )}
+                    </>
+                  );
+                } },
+                { key: 'neto', titulo: 'Neto', tipo: 'numero', align: 'right', valor: f => Number(f.importe_neto), cellStyle: { fontSize: '13px' }, render: f => <span style={{ color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>{formatCurrency(f.importe_neto)}</span> },
+                { key: 'total', titulo: 'Total', tipo: 'numero', align: 'right', valor: f => Number(f.importe_total), cellStyle: { fontWeight: '700', fontSize: '13px' }, render: f => (
+                  <span style={{ color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>{f.tipo_comprobante?.includes('Crédito') ? '− ' : ''}{formatCurrency(f.importe_total)}</span>
+                ) },
+                { key: 'acc', titulo: '', filtrable: false, render: f => (
+                  <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
                           {f.pdf_path && (
                             <a
                               href={`/api/pdf/${f.pdf_path.replace(/^facturas-pdf\//, '')}`}
@@ -232,12 +242,9 @@ export default function FacturasEmitidasPage() {
                             </>
                           )}
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                ) },
+              ]}
+            />
           )}
         </div>
       </div>

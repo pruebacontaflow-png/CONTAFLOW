@@ -1,5 +1,6 @@
 "use client";
 
+import { TablaFiltrable } from "@/components/TablaFiltrable";
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -60,28 +61,36 @@ export default function RetencionesPracticadasPage() {
             </div>
             {d.filas.length === 0 ? <p style={{ color: "var(--c-text-muted)" }}>No hay retenciones en ese período.</p> : (
               <div style={{ overflowX: "auto" }}>
-                <table className="table" style={{ width: "100%", fontSize: 12 }}>
-                  <thead><tr>
-                    <th>Fecha de pago</th><th>Proveedor</th><th>CUIT</th><th>Factura</th><th>OP</th><th>Régimen</th>
-                    <th style={{ textAlign: "right" }}>Base</th><th style={{ textAlign: "right" }}>Alícuota</th><th style={{ textAlign: "right" }}>Retención</th><th>Certificado</th><th>Documentos</th>
-                  </tr></thead>
-                  <tbody>{d.filas.map((x: any) => (
-                    <tr key={x.id}>
-                      <td>{formatDate(x.fecha_pago)}</td><td>{x.proveedor}</td><td>{x.cuit}</td><td>{x.facturas || "—"}</td><td>{x.op_numero}</td>
-                      <td>{x.codigo_regimen ? `${x.codigo_regimen} · ` : ""}{x.regimen}</td>
-                      <td style={{ textAlign: "right" }}>{formatCurrency(x.base)}</td>
-                      <td style={{ textAlign: "right" }}>{Number(x.alicuota) > 0 ? `${Number(x.alicuota).toLocaleString("es-AR", { maximumFractionDigits: 4 })} %` : "—"}</td>
-                      <td style={{ textAlign: "right", fontWeight: 600 }}>{formatCurrency(x.importe)}</td>
-                      <td>{x.certificado || "—"}</td>
-                      <td style={{ whiteSpace: "nowrap" }}>
+                <TablaFiltrable<any> filas={d.filas} rowKey={x => x.id} className="table"
+                  columnas={[
+                    { key: "fecha", titulo: "Fecha de pago", tipo: "fecha", valor: x => x.fecha_pago, render: x => formatDate(x.fecha_pago) },
+                    { key: "proveedor", titulo: "Proveedor", valor: x => x.proveedor },
+                    { key: "cuit", titulo: "CUIT", valor: x => x.cuit },
+                    { key: "facturas", titulo: "Factura", valor: x => x.facturas || "", render: x => x.facturas || "—" },
+                    { key: "op", titulo: "OP", valor: x => x.op_numero },
+                    { key: "regimen", titulo: "Régimen", valor: x => `${x.codigo_regimen ? `${x.codigo_regimen} · ` : ""}${x.regimen}` },
+                    { key: "base", titulo: "Base", tipo: "numero", align: "right", valor: x => Number(x.base), render: x => formatCurrency(x.base) },
+                    { key: "alicuota", titulo: "Alícuota", tipo: "numero", align: "right", valor: x => Number(x.alicuota), render: x => Number(x.alicuota) > 0 ? `${Number(x.alicuota).toLocaleString("es-AR", { maximumFractionDigits: 4 })} %` : "—" },
+                    { key: "importe", titulo: "Retención", tipo: "numero", align: "right", valor: x => Number(x.importe), cellStyle: { fontWeight: 600 }, render: x => formatCurrency(x.importe) },
+                    { key: "cert", titulo: "Certificado", valor: x => x.certificado || "", render: x => x.certificado || "—" },
+                    { key: "docs", titulo: "Documentos", filtrable: false, cellStyle: { whiteSpace: "nowrap" }, render: x => (
+                      <>
                         {link(x.certificado_path, "Certificado")}
                         {x.op_pdf ? link(x.op_pdf, "OP") : <a href={`/api/ordenes-pago/${x.op_id}/pdf`} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>OP</a>}
                         {link(x.comprobante_path, "Comprobante")}
                         {link(x.factura_pdf, "Factura")}
-                      </td>
+                      </>
+                    ) },
+                  ]}
+                  pie={(f, n) => (
+                    <tr style={{ fontWeight: 700, background: "var(--c-surface)" }}>
+                      <td colSpan={6} style={{ textAlign: "right" }}>Total de las {f.length} retenciones que se ven</td>
+                      <td style={{ textAlign: "right" }}>{formatCurrency(f.reduce((a, x) => a + Number(x.base || 0), 0))}</td>
+                      <td></td>
+                      <td style={{ textAlign: "right" }}>{formatCurrency(f.reduce((a, x) => a + Number(x.importe || 0), 0))}</td>
+                      <td colSpan={n - 9}></td>
                     </tr>
-                  ))}</tbody>
-                </table>
+                  )} />
               </div>
             )}
           </>

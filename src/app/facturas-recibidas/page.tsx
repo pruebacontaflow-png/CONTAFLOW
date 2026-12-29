@@ -1,6 +1,7 @@
 "use client";
 
 import { SelectCentroCosto } from "@/components/SelectCentroCosto";
+import { TablaFiltrable } from "@/components/TablaFiltrable";
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
@@ -209,7 +210,10 @@ export default function FacturasRecibidasPage() {
     fetchFacturas();
   };
 
-  const totales = facturas.reduce((acc, f) => ({
+  // Los totales siguen a lo que se ve (filtros de arriba y filtros de las columnas)
+  const [enTabla, setEnTabla] = useState<any[] | null>(null);
+  const aTotalizar = enTabla ?? facturas;
+  const totales = aTotalizar.reduce((acc, f) => ({
     neto: acc.neto + f.importe_neto,
     iva: acc.iva + f.importe_iva,
     total: acc.total + f.importe_total,
@@ -284,7 +288,7 @@ export default function FacturasRecibidasPage() {
           ))}
           <div style={{ background: 'var(--color-card)', borderRadius: '8px', padding: '12px 16px', border: '0.5px solid var(--color-border)' }}>
             <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginBottom: '4px' }}>Facturas</div>
-            <div style={{ fontSize: '16px', fontWeight: '600' }}>{facturas.length}</div>
+            <div style={{ fontSize: '16px', fontWeight: '600' }}>{aTotalizar.length}</div>
           </div>
         </div>
 
@@ -293,85 +297,69 @@ export default function FacturasRecibidasPage() {
           {loading ? (
             <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Cargando...</div>
           ) : (
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Número</th>
-                  <th>Proveedor</th>
-                  <th>Centro de costo</th>
-                  <th>Fecha emisión</th>
-                  <th>Vencimiento</th>
-                  <th style={{ textAlign: 'right' }}>Días de vencida</th>
-                  <th>IVA</th>
-                  <th>Estado</th>
-                  <th style={{ textAlign: 'right' }}>Neto</th>
-                  <th style={{ textAlign: 'right' }}>Total</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {facturas.length === 0 ? (
-                  <tr><td colSpan={11} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>
-                    Sin facturas{search ? ' para esa búsqueda' : ''}
-                  </td></tr>
-                ) : facturas.map((f) => {
-                  const dias = getDiasHastaVencimiento(f.fecha_vencimiento);
-                  const col = getColorVencimiento(dias);
+            <TablaFiltrable<any>
+              filas={facturas}
+              rowKey={f => f.id}
+              vacio={`Sin facturas${search ? ' para esa búsqueda' : ''}`}
+              onFiltradas={setEnTabla}
+              columnas={[
+                { key: 'numero', titulo: 'Número', valor: f => `${f.tipo_comprobante}-${f.numero}`, render: f => (
+                  <span style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: '600' }}>
+                    {f.tipo_comprobante}-{f.numero}
+                    {Number(f.credito_interno) > 0 && <div style={{ fontSize: '10px', color: 'var(--color-warning-text)' }}>Crédito interno {formatCurrency(f.credito_interno)}</div>}
+                  </span>
+                ) },
+                { key: 'proveedor', titulo: 'Proveedor', valor: f => f.proveedor_nombre, render: f => (
+                  <>
+                    <div style={{ fontSize: '13px', fontWeight: '500' }}>{f.proveedor_nombre}</div>
+                    {f.cuit_emisor && <div style={{ fontSize: '10px', color: 'var(--c-text-muted)', fontFamily: 'monospace' }}>{f.cuit_emisor}</div>}
+                    {f.concepto && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{f.concepto}</div>}
+                  </>
+                ) },
+                { key: 'centro', titulo: 'Centro de costo', valor: f => f.centro_costo || '', cellStyle: { fontSize: '12px' }, render: f => f.centro_costo || <span style={{ color: 'var(--c-text-muted)' }}>—</span> },
+                { key: 'emision', titulo: 'Fecha emisión', tipo: 'fecha', valor: f => f.fecha_emision, cellStyle: { fontSize: '12px' }, render: f => formatDate(f.fecha_emision) },
+                { key: 'vto', titulo: 'Vencimiento', tipo: 'fecha', valor: f => f.fecha_vencimiento, render: f => {
+                  const col = getColorVencimiento(getDiasHastaVencimiento(f.fecha_vencimiento));
                   const colMap = { green: 'var(--color-positive-text)', yellow: 'var(--color-warning-text)', red: 'var(--color-negative-text)' };
                   const bgMap = { green: 'var(--color-positive-light)', yellow: 'var(--color-warning-light)', red: 'var(--color-negative-light)' };
-                  return (
-                    <tr key={f.id}>
-                      <td>
-                        <span style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: '600' }}>
-                          {f.tipo_comprobante}-{f.numero}
-                          {Number(f.credito_interno) > 0 && <div style={{ fontSize: '10px', color: 'var(--color-warning-text)' }}>Crédito interno {formatCurrency(f.credito_interno)}</div>}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ fontSize: '13px', fontWeight: '500' }}>{f.proveedor_nombre}</div>
-                        {f.cuit_emisor && <div style={{ fontSize: '10px', color: 'var(--c-text-muted)', fontFamily: 'monospace' }}>{f.cuit_emisor}</div>}
-                        {f.concepto && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{f.concepto}</div>}
-                      </td>
-                      <td style={{ fontSize: '12px' }}>{f.centro_costo || <span style={{ color: 'var(--c-text-muted)' }}>—</span>}</td>
-                      <td style={{ fontSize: '12px' }}>{formatDate(f.fecha_emision)}</td>
-                      <td>
-                        {f.estado === 'pendiente_pago' ? (
-                          <span style={{
-                            background: bgMap[col], color: colMap[col],
-                            padding: '2px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600',
-                          }}>
-                            {formatDate(f.fecha_vencimiento)}
-                          </span>
-                        ) : <span style={{ fontSize: '12px', color: 'var(--c-text-muted)' }}>{formatDate(f.fecha_vencimiento)}</span>}
-                      </td>
-                      <td style={{ textAlign: 'right', fontSize: '12px', fontWeight: 600 }}>
-                        {(() => {
-                          if (f.estado !== 'pendiente_pago' || /^Nota de Cr/i.test(f.tipo_comprobante || '') || f.estado_pago === 'NO PAGAR') return <span style={{ color: 'var(--c-text-muted)', fontWeight: 400 }}>—</span>;
-                          const dv = diasVencida(f.fecha_vencimiento, f.fecha_emision);
-                          return dv > 0 ? <span style={{ color: 'var(--color-negative-text)' }}>{dv} días</span> : <span style={{ color: 'var(--color-positive-text)' }}>Al día</span>;
-                        })()}
-                      </td>
-                      <td style={{ fontSize: '12px' }}>{f.tipo_iva}</td>
-                      <td>
-                        <span className={`badge ${
-                          f.estado === 'pagada' ? 'badge-green' :
-                          f.estado === 'anulada' || f.estado === 'anulada_nc' || f.estado === 'nc_aplicada' ? 'badge-gray' :
-                          f.estado === 'observada' || f.estado === 'a_revisar' ? 'badge-yellow' :
-                          f.estado === 'pendiente_revision' ? 'badge-blue' :
-                          f.estado === 'requiere_revision' ? 'badge-yellow' :
-                          f.estado === 'rechazada' ? 'badge-red' : 'badge-red'
-                        }`}>
-                          {ESTADO_LABEL[f.estado] || f.estado}
-                        </span>
-                        {(f.estado === 'anulada' || f.estado === 'anulada_nc' || f.estado === 'nc_aplicada') && f.comentario_admin ? <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>{String(f.comentario_admin).split(' | ').find((c: string) => c.startsWith('Anulada por') || c.startsWith('Anula')) || ''}</div> : null}
-                        {f.cargada_por_proveedor ? <span style={{ marginLeft: '4px', fontSize: '9px', background: 'var(--color-primary-light)', color: 'var(--color-primary-text)', padding: '1px 5px', borderRadius: '8px', fontWeight: '600' }}>PROV</span> : null}
-                      </td>
-                      <td style={{ textAlign: 'right', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>{formatCurrency(f.importe_neto)}</td>
-                      <td style={{ textAlign: 'right', fontWeight: '700', fontSize: '13px', color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>
-                        {f.tipo_comprobante?.includes('Crédito') ? formatCurrency(-Math.abs(Number(f.importe_total) || 0)) : formatCurrency(f.importe_total)}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
+                  return f.estado === 'pendiente_pago' ? (
+                    <span style={{ background: bgMap[col], color: colMap[col], padding: '2px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600' }}>{formatDate(f.fecha_vencimiento)}</span>
+                  ) : <span style={{ fontSize: '12px', color: 'var(--c-text-muted)' }}>{formatDate(f.fecha_vencimiento)}</span>;
+                } },
+                { key: 'dias', titulo: 'Días de vencida', tipo: 'numero', align: 'right', cellStyle: { fontSize: '12px', fontWeight: 600 },
+                  valor: f => (f.estado !== 'pendiente_pago' || /^Nota de Cr/i.test(f.tipo_comprobante || '') || f.estado_pago === 'NO PAGAR') ? null : Math.max(0, diasVencida(f.fecha_vencimiento, f.fecha_emision)),
+                  etiqueta: v => (Number(v) > 0 ? `${v} días` : 'Al día'),
+                  render: f => {
+                    if (f.estado !== 'pendiente_pago' || /^Nota de Cr/i.test(f.tipo_comprobante || '') || f.estado_pago === 'NO PAGAR') return <span style={{ color: 'var(--c-text-muted)', fontWeight: 400 }}>—</span>;
+                    const dv = diasVencida(f.fecha_vencimiento, f.fecha_emision);
+                    return dv > 0 ? <span style={{ color: 'var(--color-negative-text)' }}>{dv} días</span> : <span style={{ color: 'var(--color-positive-text)' }}>Al día</span>;
+                  } },
+                { key: 'iva', titulo: 'IVA', valor: f => f.tipo_iva, cellStyle: { fontSize: '12px' } },
+                { key: 'estado', titulo: 'Estado', valor: f => ESTADO_LABEL[f.estado] || f.estado, render: f => (
+                  <>
+                    <span className={`badge ${
+                      f.estado === 'pagada' ? 'badge-green' :
+                      f.estado === 'anulada' || f.estado === 'anulada_nc' || f.estado === 'nc_aplicada' ? 'badge-gray' :
+                      f.estado === 'observada' || f.estado === 'a_revisar' ? 'badge-yellow' :
+                      f.estado === 'pendiente_revision' ? 'badge-blue' :
+                      f.estado === 'requiere_revision' ? 'badge-yellow' :
+                      f.estado === 'rechazada' ? 'badge-red' : 'badge-red'
+                    }`}>
+                      {ESTADO_LABEL[f.estado] || f.estado}
+                    </span>
+
+                    {(f.estado === 'anulada' || f.estado === 'anulada_nc' || f.estado === 'nc_aplicada') && f.comentario_admin ? <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>{String(f.comentario_admin).split(' | ').find((c: string) => c.startsWith('Anulada por') || c.startsWith('Anula')) || ''}</div> : null}
+                    {f.cargada_por_proveedor ? <span style={{ marginLeft: '4px', fontSize: '9px', background: 'var(--color-primary-light)', color: 'var(--color-primary-text)', padding: '1px 5px', borderRadius: '8px', fontWeight: '600' }}>PROV</span> : null}
+                  </>
+                ) },
+                { key: 'neto', titulo: 'Neto', tipo: 'numero', align: 'right', valor: f => Number(f.importe_neto), cellStyle: { fontSize: '13px' }, render: f => <span style={{ color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>{formatCurrency(f.importe_neto)}</span> },
+                { key: 'total', titulo: 'Total', tipo: 'numero', align: 'right', valor: f => Number(f.importe_total), cellStyle: { fontWeight: '700', fontSize: '13px' }, render: f => (
+                  <span style={{ color: f.tipo_comprobante?.includes('Crédito') ? 'var(--color-warning-text)' : undefined }}>
+                    {f.tipo_comprobante?.includes('Crédito') ? formatCurrency(-Math.abs(Number(f.importe_total) || 0)) : formatCurrency(f.importe_total)}
+                  </span>
+                ) },
+                { key: 'acc', titulo: '', filtrable: false, render: f => (
+                  <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
                           {f.pdf_path && (
                             <a
                               href={`/api/pdf/${f.pdf_path.replace(/^facturas-pdf\//, '')}`}
@@ -404,12 +392,9 @@ export default function FacturasRecibidasPage() {
                             </>
                           )}
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                ) },
+              ]}
+            />
           )}
         </div>
       </div>
