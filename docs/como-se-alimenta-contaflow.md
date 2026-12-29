@@ -3,7 +3,7 @@
 ## Lo que entra solo
 | Qué | Cuándo | Dónde se ve |
 |---|---|---|
-| **Facturas de proveedores** que se suben al Drive (carpeta de cada proveedor) | Todas las noches a las 00:00 | Inicio → "Qué entró solo". Las que no pasaron las validaciones quedan en **Bandeja** con el motivo. |
+| **Facturas de proveedores** que se suben al Drive (carpeta de cada proveedor) | Todas las noches a las 00:00 | Inicio → "Lo que entró solo desde el Drive". Las que no pasaron las validaciones quedan en **Bandeja** con el motivo. |
 | **Comprobantes de pago** (carpeta Comprobantes → mes) | Todas las noches a las 00:00 | Se vinculan con su OP; los que no, quedan en Bandeja → "Comprobantes de pago". |
 | **Mail de retenciones para Sole** | Días 1 y 16 | Mails a enviar (con el Excel y los PDF también en `Descargas\RETENCIONES`) |
 | **Solicitud mensual de factura** (honorarios y alquiler) | Del 25 al 31 | Mails a enviar |
@@ -23,7 +23,7 @@ Todo esto arranca **apagado**: se prende en Configuración → Google Drive y ta
 Extractos bancarios y Mis Comprobantes de ARCA: siguen siendo archivos (Importación).
 
 ## Dónde ver lo que falta revisar
-1. **Inicio → "Qué entró solo"**: resumen de la última corrida y de las "cargadas sin revisar".
+1. **Inicio → "Lo que entró solo desde el Drive"**: resumen de la última corrida y de las "cargadas sin revisar".
 2. **Bandeja**: facturas con motivo y comprobantes sin vincular.
 3. **Mails a enviar**: pendientes, con error o sin email.
 4. **Google Drive y tareas → Estado de la conexión**: verde/rojo de Drive, clave de Claude, tarea de las 00:00 y carpeta raíz, más el historial de corridas.
