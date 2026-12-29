@@ -13,7 +13,7 @@ import {
   Stamp, BrainCircuit, FileCheck2, PiggyBank, Boxes, Settings, Mail,
 } from "lucide-react";
 
-const NAV_GROUPS = [
+export const NAV_GROUPS = [
   {
     label: "Inicio",
     icon: LayoutDashboard,

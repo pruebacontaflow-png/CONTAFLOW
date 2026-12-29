@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Sidebar } from "./Sidebar";
 import { ChatBot } from "./ChatBot";
+import { Breadcrumb } from "./Breadcrumb";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
@@ -50,6 +51,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         background: 'var(--color-bg)',
         overflow: 'auto',
       }}>
+        <Breadcrumb />
         {children}
       </main>
       <ChatBot />

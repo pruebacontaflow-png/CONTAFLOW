@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, Zap, CheckCircle2, XCircle, RefreshCw, Loader2, Tag, Link2 } from "lucide-react";
+import { Zap, CheckCircle2, XCircle, RefreshCw, Loader2, Tag, Link2 } from "lucide-react";
 import { VerAsiento } from "@/components/VerAsiento";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import Link from "next/link";
@@ -130,9 +130,6 @@ export default function ExtractoDetallePage() {
     <div style={{ padding: "28px" }}>
       {/* Header */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: "16px", marginBottom: "24px" }}>
-        <Link href="/extractos" style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--color-text-secondary)", fontSize: "13px", textDecoration: "none", marginTop: "4px" }}>
-          <ArrowLeft size={14} /> Extractos
-        </Link>
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0 }}>{extracto.banco} – {extracto.tipo_cuenta}</h1>
           <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "4px" }}>
