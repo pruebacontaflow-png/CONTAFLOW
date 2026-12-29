@@ -22,6 +22,15 @@ export async function GET(req: NextRequest) {
     const args: any[] = [`%${search}%`, `%${search}%`, `%${search}%`];
 
     if (estado) { sql += ` AND fe.estado = ?`; args.push(estado); }
+    // Período por fecha de emisión: mes (YYYY-MM), año (YYYY) o desde/hasta (YYYY-MM-DD)
+    const mes = searchParams.get("mes") || "";
+    const anio = searchParams.get("anio") || "";
+    const desde = searchParams.get("desde") || "";
+    const hasta = searchParams.get("hasta") || "";
+    if (/^\d{4}-\d{2}$/.test(mes)) { sql += ` AND substr(fe.fecha_emision,1,7) = ?`; args.push(mes); }
+    else if (/^\d{4}$/.test(anio)) { sql += ` AND substr(fe.fecha_emision,1,4) = ?`; args.push(anio); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(desde)) { sql += ` AND fe.fecha_emision >= ?`; args.push(desde); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(hasta)) { sql += ` AND fe.fecha_emision <= ?`; args.push(hasta); }
     if (searchParams.get("vence") === "7d") {
       // Mismo criterio que la tarjeta "Cobros por vencer (7d)" del dashboard
       const hoy = new Date().toISOString().slice(0, 10);
@@ -61,8 +70,8 @@ export async function POST(req: NextRequest) {
     if (err) return NextResponse.json({ error: err }, { status: 422 });
 
     const result = await db.run(
-      `INSERT INTO facturas_emitidas (cliente_id, tipo_comprobante, numero, fecha_emision, fecha_vencimiento, importe_neto, tipo_iva, importe_iva, importe_total, concepto, estado)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO facturas_emitidas (cliente_id, tipo_comprobante, numero, fecha_emision, fecha_vencimiento, importe_neto, tipo_iva, importe_iva, importe_total, concepto, estado, vencimiento_origen)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,'documento')`,
       [cliente_id, tipo_comprobante || "A", numero, fecha_emision, fecha_vencimiento,
        importe_neto || 0, tipo_iva || "21%", importe_iva || 0, importe_total || 0,
        concepto || "", estado || "cobro_pendiente"]

@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import { NotaInterna } from '@/components/NotaInterna';
 import { VerAsiento } from "@/components/VerAsiento";
 import { Plus, Search, Edit2, Trash2, X, FileText, ExternalLink, ClipboardCheck } from "lucide-react";
-import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getColorVencimiento } from "@/lib/utils";
+import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getColorVencimiento, TRAMOS_VENCIDA, diasVencida } from "@/lib/utils";
 
 const TIPOS_IVA = ['21%', '10.5%', 'exento', 'no_gravado'];
 const TIPOS_COMP = ['A', 'B', 'C', 'E', 'M', 'Nota de Crédito A', 'Nota de Crédito B', 'Nota de Crédito C'];
@@ -41,6 +41,7 @@ export default function FacturasRecibidasPage() {
   const [proveedores, setProveedores] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [estadoFilter, setEstadoFilter] = useState('');
+  const [tramoFilter, setTramoFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<number|null>(null);
@@ -77,13 +78,14 @@ export default function FacturasRecibidasPage() {
     const q = new URLSearchParams(window.location.search);
     if (q.get('estado')) setEstadoFilter(q.get('estado') || '');
     if (q.get('vencida') === '1') setSoloVencidas(true);
+    if (q.get('tramo')) setTramoFilter(q.get('tramo') || '');
     setUrlLista(true);
   }, []);
 
   const fetchFacturas = async () => {
     if (!urlLista) return;
     setLoading(true);
-    const res = await fetch(`/api/facturas-recibidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}${soloVencidas ? '&vencida=1' : ''}`);
+    const res = await fetch(`/api/facturas-recibidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}${soloVencidas ? '&vencida=1' : ''}${tramoFilter ? `&tramo=${tramoFilter}` : ''}`);
     setFacturas(await res.json());
     setLoading(false);
   };
@@ -93,7 +95,7 @@ export default function FacturasRecibidasPage() {
     setProveedores(await res.json());
   };
 
-  useEffect(() => { fetchFacturas(); }, [search, estadoFilter, soloVencidas, urlLista]);
+  useEffect(() => { fetchFacturas(); }, [search, estadoFilter, soloVencidas, tramoFilter, urlLista]);
   useEffect(() => { fetchProveedores(); }, []);
 
   const recalcular = (neto: string, tipoIva: string) => {
@@ -247,6 +249,11 @@ export default function FacturasRecibidasPage() {
             <option value="">Todos los estados</option>
             {ESTADOS.map(e => <option key={e} value={e}>{ESTADO_LABEL[e]}</option>)}
           </select>
+          <select aria-label="Días de vencida" value={tramoFilter} onChange={(e) => setTramoFilter(e.target.value)}
+            style={{ width: '170px', fontSize: '13px', padding: '8px 12px' }}>
+            <option value="">Días de vencida: todos</option>
+            {TRAMOS_VENCIDA.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
+          </select>
           {soloVencidas && (
             <button onClick={() => setSoloVencidas(false)} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', border: '0.5px solid var(--c-negative-border)', background: 'var(--color-negative-light)', color: 'var(--color-negative-text)', cursor: 'pointer' }}>
               Solo vencidas ✕
@@ -289,6 +296,7 @@ export default function FacturasRecibidasPage() {
                   <th>Proveedor</th>
                   <th>Fecha emisión</th>
                   <th>Vencimiento</th>
+                  <th style={{ textAlign: 'right' }}>Días de vencida</th>
                   <th>IVA</th>
                   <th>Estado</th>
                   <th style={{ textAlign: 'right' }}>Neto</th>
@@ -298,7 +306,7 @@ export default function FacturasRecibidasPage() {
               </thead>
               <tbody>
                 {facturas.length === 0 ? (
-                  <tr><td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>
+                  <tr><td colSpan={10} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>
                     Sin facturas{search ? ' para esa búsqueda' : ''}
                   </td></tr>
                 ) : facturas.map((f) => {
@@ -329,6 +337,13 @@ export default function FacturasRecibidasPage() {
                             {formatDate(f.fecha_vencimiento)}
                           </span>
                         ) : <span style={{ fontSize: '12px', color: 'var(--c-text-muted)' }}>{formatDate(f.fecha_vencimiento)}</span>}
+                      </td>
+                      <td style={{ textAlign: 'right', fontSize: '12px', fontWeight: 600 }}>
+                        {(() => {
+                          if (f.estado !== 'pendiente_pago' || /^Nota de Cr/i.test(f.tipo_comprobante || '') || f.estado_pago === 'NO PAGAR') return <span style={{ color: 'var(--c-text-muted)', fontWeight: 400 }}>—</span>;
+                          const dv = diasVencida(f.fecha_vencimiento, f.fecha_emision);
+                          return dv > 0 ? <span style={{ color: 'var(--color-negative-text)' }}>{dv} días</span> : <span style={{ color: 'var(--color-positive-text)' }}>Al día</span>;
+                        })()}
                       </td>
                       <td style={{ fontSize: '12px' }}>{f.tipo_iva}</td>
                       <td>

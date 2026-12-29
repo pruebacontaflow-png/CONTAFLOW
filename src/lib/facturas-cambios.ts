@@ -59,6 +59,10 @@ export async function editarFactura(tipo: TipoFactura, id: number, body: any, us
     [nuevo[cfg.tercero], nuevo.tipo_comprobante, nuevo.numero, nuevo.fecha_emision, nuevo.fecha_vencimiento, nuevo.importe_neto,
      nuevo.tipo_iva, nuevo.importe_iva, nuevo.importe_total, nuevo.concepto, nuevo.estado, id]
   );
+  // Un vencimiento cargado a mano en una emitida es dato del documento (deja de figurar como "calculado")
+  if (tipo === "emitida" && String(nuevo.fecha_vencimiento) !== String(actual.fecha_vencimiento)) {
+    await db.run(`UPDATE facturas_emitidas SET vencimiento_origen='documento' WHERE id=?`, [id]);
+  }
   // Mantener el período contable en el mes de emisión si cambió la fecha
   if (String(nuevo.fecha_emision) !== String(actual.fecha_emision)) {
     await db.run(`UPDATE ${cfg.tabla} SET periodo_contable=? WHERE id=?`, [String(nuevo.fecha_emision).slice(0, 7), id]);

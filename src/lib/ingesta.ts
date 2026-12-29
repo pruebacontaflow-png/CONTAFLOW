@@ -9,6 +9,7 @@ import { cotizacionVigente } from "./cotizacion";
 import fs from "fs";
 import path from "path";
 import db from "@/lib/db";
+import { vencimientoCalculado, type OrigenVencimiento } from "@/lib/vencimiento-emitidas";
 
 export interface IvaDetalleItem {
   alicuota: string; // "21%", "10.5%", "2.5%", etc.
@@ -80,7 +81,7 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
       punto_venta = "",
       numero,
       fecha_emision,
-      fecha_vencimiento = fecha_emision,
+      fecha_vencimiento: fechaVtoParam = "",
       moneda = "ARS",
       tipo_cambio = 1,
       neto_gravado = 0,
@@ -104,6 +105,11 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
       override_proveedor_id,
       cargada_por_proveedor = false,
     } = params;
+
+    // Compras: si el comprobante no trae vencimiento queda la fecha de emisión (como siempre).
+    // Ventas: si no lo trae, se calcula con el plazo del acuerdo o del cliente y se marca "calculado".
+    let fecha_vencimiento = fechaVtoParam || fecha_emision;
+    let vencimientoOrigen: OrigenVencimiento = fechaVtoParam ? "documento" : "";
 
     const cuitEmisorNorm = cuit_emisor.replace(/-/g, "");
     const cuitReceptorNorm = cuit_receptor.replace(/-/g, "");
@@ -245,6 +251,10 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
       }
       return { estado: estadoFinal as IngestaResult["estado"], id: String(newId), motivo: motivoRevision || undefined };
     } else {
+      if (!fechaVtoParam && entidadId) {
+        const calc = await vencimientoCalculado(Number(entidadId), fecha_emision);
+        if (calc) { fecha_vencimiento = calc; vencimientoOrigen = "calculado"; }
+      }
       const r = await db.run(
         `INSERT INTO facturas_emitidas
            (cliente_id, tipo_comprobante, punto_venta, numero, fecha_emision, fecha_vencimiento,
@@ -254,8 +264,8 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
             percepcion_iva, percepcion_iibb, percepcion_otras,
             moneda, tipo_cambio, cuit_receptor, cae, vencimiento_cae,
             hash_pdf, confianza_extraccion, origen, motivo_revision,
-            drive_file_id, drive_url, drive_carpeta)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            drive_file_id, drive_url, drive_carpeta, vencimiento_origen)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [
           entidadId ?? 0, tipo_comprobante, punto_venta, numero, fecha_emision, fecha_vencimiento,
           neto_gravado, tipoIvaCompat, ivaTotal, total, concepto,
@@ -264,7 +274,7 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
           percepcion_iva, percepcion_iibb, percepcion_otras,
           moneda, tc, cuitReceptorNorm, cae, vencimiento_cae,
           hashPdf, confianza_extraccion, origen, motivoRevision,
-          drive_file_id, drive_url, drive_carpeta,
+          drive_file_id, drive_url, drive_carpeta, vencimientoOrigen,
         ]
       );
       const newIdV = Number(r.lastInsertRowid);

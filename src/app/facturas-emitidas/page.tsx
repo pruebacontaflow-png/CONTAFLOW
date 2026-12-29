@@ -9,6 +9,7 @@ import { formatCurrency, formatDate, calcularIVA, getDiasHastaVencimiento, getCo
 
 const TIPOS_IVA = ['21%', '10.5%', 'exento', 'no_gravado'];
 const TIPOS_COMP = ['A', 'B', 'C', 'E', 'M'];
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const ESTADOS = ['cobro_pendiente', 'cobrada', 'a_revisar'];
 const ESTADO_LABEL: Record<string, string> = { cobro_pendiente: 'Cobro pendiente', cobrada: 'Cobrada', vencida: 'Vencida', anulada: 'Anulada (NC)', a_revisar: 'A revisar' };
 const emptyForm = { cliente_id:'', tipo_comprobante:'A', numero:'', fecha_emision:'', fecha_vencimiento:'', importe_neto:'', tipo_iva:'21%', importe_iva:'', importe_total:'', concepto:'', estado:'cobro_pendiente' };
@@ -27,6 +28,11 @@ export default function FacturasEmitidasPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // Período por fecha de emisión: año + mes, o desde/hasta (los dos modos no se mezclan)
+  const [anio, setAnio] = useState('');
+  const [mes, setMes] = useState('');
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
   const [vence7d, setVence7d] = useState(false);
   const [urlLista, setUrlLista] = useState(false);
 
@@ -35,18 +41,26 @@ export default function FacturasEmitidasPage() {
     if (q.get('estado')) setEstadoFilter(q.get('estado') || '');
     if (q.get('vence') === '7d') setVence7d(true);
     if (q.get('buscar')) setSearch(q.get('buscar') || '');
+    const qm = q.get('mes') || '';
+    if (/^\d{4}-\d{2}$/.test(qm)) { setAnio(qm.slice(0, 4)); setMes(qm.slice(5)); }
+    else if (/^\d{4}$/.test(q.get('anio') || '')) setAnio(q.get('anio') || '');
+    if (q.get('desde')) setDesde(q.get('desde') || '');
+    if (q.get('hasta')) setHasta(q.get('hasta') || '');
     setUrlLista(true);
   }, []);
 
   const fetchFacturas = async () => {
     if (!urlLista) return;
     setLoading(true);
-    const res = await fetch(`/api/facturas-emitidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}${vence7d ? '&vence=7d' : ''}`);
+    const per = desde || hasta
+      ? `${desde ? `&desde=${desde}` : ''}${hasta ? `&hasta=${hasta}` : ''}`
+      : anio && mes ? `&mes=${anio}-${mes}` : anio ? `&anio=${anio}` : '';
+    const res = await fetch(`/api/facturas-emitidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}${vence7d ? '&vence=7d' : ''}${per}`);
     setFacturas(await res.json());
     setLoading(false);
   };
 
-  useEffect(() => { fetchFacturas(); }, [search, estadoFilter, vence7d, urlLista]);
+  useEffect(() => { fetchFacturas(); }, [search, estadoFilter, vence7d, urlLista, anio, mes, desde, hasta]);
   useEffect(() => { fetch('/api/clientes').then(r => r.json()).then(setClientes); }, []);
 
   const recalcular = (neto: string, tipoIva: string) => {
@@ -93,7 +107,7 @@ export default function FacturasEmitidasPage() {
       </div>
 
       <div style={{ padding: '24px 28px', flex: 1 }}>
-        <div style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ position: 'relative', flex: 1, maxWidth: '320px' }}>
             <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--c-text-muted)' }} />
             <input type="text" placeholder="Buscar factura..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: '36px', fontSize: '13px' }} />
@@ -102,6 +116,25 @@ export default function FacturasEmitidasPage() {
             <option value="">Todos los estados</option>
             {ESTADOS.map(e => <option key={e} value={e}>{ESTADO_LABEL[e]}</option>)}
           </select>
+          <select aria-label="Año" value={anio} onChange={(e) => { setAnio(e.target.value); setDesde(''); setHasta(''); if (!e.target.value) setMes(''); }} style={{ width: '110px', fontSize: '13px' }} disabled={!!(desde || hasta)}>
+            <option value="">Todos los años</option>
+            {['2024', '2025', '2026', '2027'].map(a => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <select aria-label="Mes" value={mes} onChange={(e) => { setMes(e.target.value); setDesde(''); setHasta(''); }} style={{ width: '130px', fontSize: '13px' }} disabled={!anio || !!(desde || hasta)}>
+            <option value="">Todos los meses</option>
+            {MESES.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}
+          </select>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+            Desde <input type="date" value={desde} onChange={(e) => { setDesde(e.target.value); setAnio(''); setMes(''); }} style={{ width: '140px', fontSize: '13px' }} />
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+            Hasta <input type="date" value={hasta} onChange={(e) => { setHasta(e.target.value); setAnio(''); setMes(''); }} style={{ width: '140px', fontSize: '13px' }} />
+          </label>
+          {(anio || desde || hasta) && (
+            <button onClick={() => { setAnio(''); setMes(''); setDesde(''); setHasta(''); }} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', border: '0.5px solid var(--color-border-strong)', background: 'var(--color-card)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
+              Quitar período ✕
+            </button>
+          )}
           {vence7d && (
             <button onClick={() => setVence7d(false)} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', border: '0.5px solid var(--c-negative-border)', background: 'var(--color-negative-light)', color: 'var(--color-negative-text)', cursor: 'pointer' }}>
               Vencen en 7 días ✕
@@ -153,9 +186,12 @@ export default function FacturasEmitidasPage() {
                       <td>
                         {f.estado === 'cobro_pendiente' ? (
                           <span style={{ background: bgMap[col], color: colMap[col], padding: '2px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600' }}>
-                            {formatDate(f.fecha_vencimiento)}
+                            {f.fecha_vencimiento ? formatDate(f.fecha_vencimiento) : '—'}
                           </span>
-                        ) : <span style={{ fontSize: '12px', color: 'var(--c-text-muted)' }}>{formatDate(f.fecha_vencimiento)}</span>}
+                        ) : <span style={{ fontSize: '12px', color: 'var(--c-text-muted)' }}>{f.fecha_vencimiento ? formatDate(f.fecha_vencimiento) : '—'}</span>}
+                        {f.vencimiento_origen === 'calculado' && (
+                          <div title={`La factura no trae vencimiento: se calculó con el plazo del acuerdo o del cliente`} style={{ fontSize: '10px', color: 'var(--color-warning-text)', fontWeight: '600', marginTop: '2px' }}>calculado</div>
+                        )}
                       </td>
                       <td style={{ fontSize: '12px' }}>{f.tipo_iva}</td>
                       <td>

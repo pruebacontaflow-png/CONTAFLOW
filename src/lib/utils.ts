@@ -59,3 +59,32 @@ export function getColorVencimiento(dias: number): 'green' | 'yellow' | 'red' {
   if (dias <= 30) return 'yellow';
   return 'green';
 }
+
+
+/** Tramos de días de vencida (los mismos del aging del dashboard y de las cuentas corrientes). */
+export const TRAMOS_VENCIDA = [
+  { key: 'al_dia', label: 'Al día' },
+  { key: '1_30', label: '1-30 días' },
+  { key: '31_60', label: '31-60 días' },
+  { key: '61_90', label: '61-90 días' },
+  { key: 'mas_90', label: 'Más de 90 días' },
+] as const;
+
+export type TramoVencida = typeof TRAMOS_VENCIDA[number]['key'];
+
+/** Tramo según los días de vencida (<= 0: al día). */
+export function tramoVencida(dias: number): TramoVencida {
+  if (!(dias > 0)) return 'al_dia';
+  if (dias <= 30) return '1_30';
+  if (dias <= 60) return '31_60';
+  if (dias <= 90) return '61_90';
+  return 'mas_90';
+}
+
+/** Días de vencida de un comprobante pendiente (negativo o 0 si todavía no venció). Sin vencimiento usa la emisión. */
+export function diasVencida(fechaVenc: string, fechaEmision: string): number {
+  const base = (fechaVenc || fechaEmision || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(base)) return 0;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  return Math.round((hoy.getTime() - new Date(base + 'T00:00:00').getTime()) / 86400000);
+}

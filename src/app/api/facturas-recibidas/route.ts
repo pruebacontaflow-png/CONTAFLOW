@@ -28,6 +28,16 @@ export async function GET(req: NextRequest) {
                AND COALESCE(NULLIF(fr.fecha_vencimiento,''), fr.fecha_emision) < ?`;
       args.push(new Date().toISOString().slice(0, 10));
     }
+    // Días de vencida (mismos tramos del aging del dashboard): solo facturas pendientes de pago
+    const tramo = searchParams.get("tramo") || "";
+    const RANGOS: Record<string, string> = {
+      al_dia: "<= 0", "1_30": "BETWEEN 1 AND 30", "31_60": "BETWEEN 31 AND 60", "61_90": "BETWEEN 61 AND 90", mas_90: "> 90",
+    };
+    if (RANGOS[tramo]) {
+      sql += ` AND fr.estado = 'pendiente_pago' AND fr.tipo_comprobante NOT LIKE 'Nota de Cr%' AND COALESCE(fr.estado_pago,'') NOT IN ('NO PAGAR')
+               AND CAST(julianday(?) - julianday(COALESCE(NULLIF(fr.fecha_vencimiento,''), fr.fecha_emision)) AS INTEGER) ${RANGOS[tramo]}`;
+      args.push(new Date().toISOString().slice(0, 10));
+    }
     sql += ` ORDER BY fr.fecha_emision DESC`;
 
     return NextResponse.json(await db.all(sql, args));

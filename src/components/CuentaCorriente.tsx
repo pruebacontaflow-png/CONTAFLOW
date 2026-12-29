@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, Users, X, Plus, Eye, EyeOff, List } from "lucide-react";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, TRAMOS_VENCIDA, tramoVencida } from "@/lib/utils";
 import { AppLayout } from "@/components/AppLayout";
 import { VerAsiento } from "@/components/VerAsiento";
 import { Gestiones } from "@/components/Gestiones";
@@ -38,6 +38,7 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
   const [abierto, setAbierto] = useState<number | null>(null);
   const [buscar, setBuscar] = useState("");
   const [ver, setVer] = useState<"todos" | "pendientes" | "pagados">("todos");
+  const [tramoF, setTramoF] = useState("");   // filtro por días de vencida (solo comprobantes abiertos)
   const [doc, setDoc] = useState<{ id: number; numero: string } | null>(null);
   const [loteModal, setLoteModal] = useState<{ factura: any; lote: any } | null>(null);
   const [fechaPago, setFechaPago] = useState("");
@@ -77,10 +78,12 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
 
   const nro = (f: any) => `${f.tipo_comprobante} ${f.punto_venta ? String(f.punto_venta).padStart(4, "0") + "-" : ""}${f.numero}`;
   const norm = (s: any) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const enTramo = (f: any) => !tramoF || (f.abierta && tramoVencida(f.saldo < 0 ? 0 : f.dias) === tramoF);
   const coincide = (e: any) => !buscar || norm(`${e.nombre} ${e.cuit}`).includes(norm(buscar)) || e.facturas.some((f: any) => norm(f.numero).includes(norm(buscar)));
 
   const filas = datos
     .filter(e => (pestana === "aging" ? e.facturas.some((f: any) => f.abierta) : ver === "todos" || e.facturas.some((f: any) => f.abierta === (ver === "pendientes"))))
+    .filter(e => !tramoF || e.facturas.some(enTramo))
     .filter(coincide)
     .sort((a, b) => (pestana === "aging" ? b.saldo - a.saldo : 0));
   const total = datos.reduce((s, e) => s + e.saldo, 0);
@@ -116,7 +119,7 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
     <table className="data-table" style={{ margin: 0, fontSize: "12px" }}>
       <thead>
         <tr>
-          <th>Comprobante</th><th>Emisión</th><th>Vencimiento</th>
+          <th>Comprobante</th><th>Emisión</th><th>Vencimiento</th><th style={{ textAlign: "right" }}>Días de vencida</th>
           <th style={{ textAlign: "right" }}>Importe</th><th style={{ textAlign: "right" }}>{t.cancelado}</th><th style={{ textAlign: "right" }}>Saldo</th>
           <th>Estado</th><th />
         </tr>
@@ -129,6 +132,9 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
               <td style={{ fontFamily: "monospace", borderLeft: `3px solid ${c.texto}` }}>{nro(f)}</td>
               <td>{formatDate(f.fecha_emision)}</td>
               <td>{f.fecha_vencimiento ? formatDate(f.fecha_vencimiento) : "—"}</td>
+              <td style={{ textAlign: "right", fontWeight: 600, color: f.abierta && f.saldo >= 0 && f.dias > 0 ? "var(--color-negative-text)" : "var(--color-text-secondary)" }}>
+                {!f.abierta || f.saldo < 0 ? "—" : f.dias > 0 ? `${f.dias} días` : "Al día"}
+              </td>
               <td style={{ textAlign: "right" }}>{importe(f.total, f.moneda)}</td>
               <td style={{ textAlign: "right", color: "var(--color-text-secondary)" }}>{f.pagado ? importe(f.pagado, f.moneda) : "—"}</td>
               <td style={{ textAlign: "right", fontWeight: 700, color: c.texto }}>{importe(f.saldo, f.moneda)}</td>
@@ -185,6 +191,10 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
 
         <div style={{ display: "flex", gap: "10px", marginBottom: "12px", flexWrap: "wrap" }}>
           <input value={buscar} onChange={e => setBuscar(e.target.value)} placeholder={`Buscar ${t.entidad.toLowerCase()}, CUIT o número de comprobante...`} style={{ width: "380px", maxWidth: "100%" }} />
+          <select aria-label="Días de vencida" value={tramoF} onChange={e => setTramoF(e.target.value)} style={{ maxWidth: "200px" }}>
+            <option value="">Días de vencida: todos</option>
+            {TRAMOS_VENCIDA.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
+          </select>
           {pestana === "lista" && (
             <select value={ver} onChange={e => setVer(e.target.value as any)} style={{ maxWidth: "220px" }}>
               <option value="todos">Todos los comprobantes</option>
@@ -218,6 +228,7 @@ export function CuentaCorriente({ tipo }: { tipo: "proveedor" | "cliente" }) {
                   const color = e.facturas.some((f: any) => f.abierta) ? ROJO.texto : VERDE.texto;
                   const visibles = e.facturas
                     .filter((f: any) => (pestana === "aging" ? f.abierta : ver === "todos" || f.abierta === (ver === "pendientes")))
+                    .filter(enTramo)
                     .sort((a: any, b: any) => Number(b.abierta) - Number(a.abierta) || String(b.fecha_emision).localeCompare(String(a.fecha_emision)));
                   return (
                     <Fragment key={e.id}>
