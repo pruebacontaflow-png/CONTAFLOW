@@ -41,7 +41,7 @@ Cómo tiene que quedar:
    - Si algo no cierra (confianza baja, proveedor nuevo, sin cuenta contable, importes que no suman, receptor distinto, duplicado), va a la **Bandeja de revisión** con el motivo.
    - Nada se carga a medias.
 6. **Al cargarse:** el archivo del Drive se **renombra con el prefijo "CXP-"**, como hace hoy el proceso de Ro. Así el proveedor sabe que su factura quedó cargada. Para eso hace falta permiso de escritura en el Drive; si no lo tiene, que lo explique.
-   - **Ojo con n8n:** hoy hay un flujo de n8n en la PC de Ro que también procesa y renombra. Que no se pisen: o ContaFlow toma la tarea y n8n deja de renombrar, o n8n envía a `/api/ingesta/comprobantes` y ContaFlow carga. **Documentá las dos opciones en `docs/conexion-google-drive.md` y no apagues nada de n8n.** Lo decide Ro.
+   - **Decisión de Ro: ContaFlow hace todo.** El procesamiento y el renombrado los hace ContaFlow, no n8n (ver Bloque 1.6). n8n solo envía mails.
 7. **Resumen diario:** después de cada corrida, un aviso en el dashboard: cuántas se cargaron, cuántas quedaron en la bandeja y por qué. Más un registro en una tabla de corridas, con fecha, archivos procesados y errores.
 8. **Nota de crédito:** si una NC del proveedor menciona la factura que anula, se imputa sola. Si no, queda en la bandeja.
 
@@ -50,6 +50,49 @@ Ro sube los comprobantes de pago (y las OP y certificados de retención) a la ca
 - Con la misma corrida de las 00:00, leé esos comprobantes (importe, fecha, CBU o proveedor, número de factura en el nombre si existe).
 - Proponé el vínculo con la OP o el lote ejecutado correspondiente, y adjuntalo.
 - **Nunca marques pagada una factura solo por el comprobante**: si no hay una OP o un lote que coincida, va a la bandeja.
+
+### 1.6 ContaFlow reemplaza a n8n (decisión de Ro, 29/12/2026)
+**Toda tarea que hoy está automatizada con n8n la tiene que hacer ContaFlow, salvo el envío de mails.**
+- ContaFlow decide, calcula, carga, renombra, arma archivos y prepara el texto de cada mail.
+- n8n solo envía, o deja el borrador en Gmail de rocio@itclickmedia.com.
+
+**Primero, el inventario:**
+- Relevá **en modo solo lectura** los flujos que tiene n8n en la PC de Ro: n8n corre en `localhost:5678`, con sus datos en `C:\Users\rocio\.n8n`, y hay una exportación en `Downloads\workflow_cxp\CxP_Marcar_Facturas_Pagadas.json`.
+- **No modifiques, desactives ni borres nada de n8n.** Ro lo apaga cuando ContaFlow esté probado.
+- Armá `docs/n8n-a-contaflow.md` con una fila por flujo: qué hace, qué parte pasa a ContaFlow, qué queda en n8n (solo el mail), estado (⬜ / 🔧 / ✅) y cómo probarlo.
+
+**Lo que ya sabemos que hay en n8n y cómo tiene que quedar:**
+
+| Tarea de n8n hoy | Qué hace ContaFlow | Qué queda en n8n |
+|---|---|---|
+| **Comprobantes de pago** (Ro los sube sin renombrar a Drive → Comprobantes → carpeta del mes) | Los lee en la corrida diaria y los matchea contra el lote u OP. Los renombra **"Comprobante de Pago - Proveedor - FC Nro X"** en la misma carpeta, y crea una subcarpeta por proveedor **solo cuando hay retención** (con la OP y el certificado). Adjunta el comprobante a la OP y la factura queda pagada **solo si hay coincidencia con una OP o un lote**. Los que no coinciden no se renombran y van a la bandeja. Prepara el **aviso de pago**. | Enviar el aviso de pago (o dejarlo en borrador) |
+| **Lote de pagos** desde lo vencido y no pagado | El lote de ContaFlow con las reglas de Ro: ordenado por empresa y, dentro de cada una, por mes de más viejo a más nuevo; una línea por proveedor **y por proyecto** con el total que sale por banco; las facturas a **Libero Contenidos** con el comentario "SE PAGA DESDE EL BCO LBO"; **nunca** lo facturado a **CROSSLATAM LLC**; desde el lote posterior a diciembre 2026, sin **Casamiquela Sheila** ni **Ali Néstor Andrés**. Exportación opcional a la solapa del Google Sheet donde hoy se revisan los lotes (coma decimal, punto de miles), para la transición. | Nada |
+| **Solicitud de Factura mensual** (del 25 al 27 de cada mes, honorarios) | Arma la lista de a quién pedir factura del mes según los acuerdos y honorarios vigentes (sin Shei desde diciembre 2026) y el texto de cada mail. | Enviar o dejar en borrador (hoy en modo borrador) |
+| **Reclamo de facturas y de datos bancarios** a proveedores | Detecta los pagos o acuerdos del mes sin factura y los proveedores sin CBU, y prepara el reclamo. | Enviar el mail |
+| **Retenciones para Sole** (las dos fechas quincenales) | Genera el Excel quincenal de retenciones y deja en `C:\Users\rocio\Downloads\RETENCIONES` los PDF (comprobantes de pago, facturas y comprobantes de retención) listos para adjuntar. Prepara el mail. | Dejar el borrador del mail con los adjuntos |
+| **Colaborador presentado por Sofi (Time Out)** | Si es un proveedor nuevo, lo da de alta en el maestro y **crea su carpeta en el Drive** de la empresa para que suba sus facturas. Prepara la respuesta. | Dejar la respuesta en borrador |
+| **Carga de documentos al Drive** | La corrida diaria del bloque 1.1 lee las facturas de las carpetas de proveedores, las carga y las renombra "CXP-". | Nada |
+| **Budget Time Out (editorial y comercial) y comisiones** | El real de cada rubro del budget y de las comisiones sale de ContaFlow (Presupuesto en formato budget de Time Out, punto 17, y comisiones con la regla del 4% de lo cobrado). Si el Google Sheet del budget tiene que seguir actualizado, ContaFlow escribe las columnas "Real" respetando su formato. | Nada |
+| **Gastos Snack Play / Urban Play para Mari** | Es de Zeppelin, no de IT Click. Queda en n8n hasta que Zeppelin exista como empresa en ContaFlow (Bloque 10). Anotalo. | Todo, por ahora |
+| Cualquier otro flujo que aparezca en el inventario | Aplicá la misma regla: ContaFlow hace la tarea y n8n solo el mail. | Solo el mail |
+
+**Cómo se conectan los mails:**
+1. ContaFlow tiene una **bandeja de "Mails a enviar"** (tabla y pantalla) con:
+   - tipo (aviso de pago, solicitud de factura, reclamo, retenciones a Sole, respuesta a colaborador);
+   - destinatario (sale del email del maestro de proveedores);
+   - asunto y cuerpo;
+   - adjuntos (rutas);
+   - modo (borrador o envío);
+   - estado (pendiente / borrador creado / enviado / error).
+2. Los textos replican **exactamente** el formato de los mails que Ro ya mandó: mismas negritas, subrayados y resaltados, y la firma "Rocio Spina / Asistente de Administración" (nunca la firma de Time Out). Por ejemplo, el aviso de pago:
+   - Asunto: "Aviso de Pago"
+   - Cuerpo: "Hola, buenos días." (o "buenas tardes") / "Informamos que en el día de la fecha hemos realizado el pago de la(s) FC Nro X (y Y)." / "Adjuntamos comprobante bancario." (agregar "y retención" si corresponde) / "Cualquier duda o inquietud, a disposición" / "Saludos,"
+   - Sin importes, ni números de OP ni de retención.
+3. **n8n solo lee esa bandeja** por la API de ContaFlow (`GET /api/mails/pendientes` y `POST /api/mails/{id}/estado`, con API key en `.env.local`), crea el borrador o envía desde rocio@itclickmedia.com y marca el estado.
+   - Dejá documentado en `docs/n8n-a-contaflow.md` cómo configurar ese único flujo de n8n.
+   - **No lo crees ni lo actives vos:** lo arma Ro con Claude.
+   - Los flujos que hoy están en modo borrador (solicitud de factura y respuesta a colaborador) siguen en borrador hasta que Ro decida.
+4. **Mientras dure la transición,** cada tarea nueva de ContaFlow arranca con un **interruptor apagado** en Configuración. Ro lo prende cuando apague el flujo equivalente de n8n, así nunca corren los dos a la vez (renombrados dobles, mails duplicados).
 
 ### 1.3 Carga manual
 Todo se puede cargar a mano desde su pantalla, sin depender del Drive:
@@ -134,12 +177,13 @@ Arriba de "Inicio", un **selector de empresa** para trabajar con más de una emp
 ---
 
 ## Orden sugerido
-1. Bloque 1 (alimentación). Es lo que necesitamos para enero.
+1. Bloque 1 (alimentación y reemplazo de n8n, incluido el 1.6). Es lo que necesitamos para enero.
 2. Bloques 2, 3, 4 y 9.
 3. Bloques 5 a 8.
 4. Bloque 10 (multiempresa), al final, con plan y backup.
 
 ## Al terminar
+- `docs/n8n-a-contaflow.md` con cada flujo y su estado.
 - `docs/como-se-alimenta-contaflow.md`: una guía corta para Ro y Mari, sin jerga técnica:
   - qué entra solo y a qué hora;
   - qué se carga a mano;
