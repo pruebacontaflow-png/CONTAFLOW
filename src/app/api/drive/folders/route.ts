@@ -36,17 +36,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
 
-  const { carpeta_id, carpeta_nombre } = await req.json();
+  const { carpeta_id, carpeta_nombre, tipo } = await req.json();
   if (!carpeta_id) return NextResponse.json({ error: "carpeta_id requerida" }, { status: 400 });
-
-  await db.run(
-    `INSERT OR REPLACE INTO parametros (clave, valor, descripcion) VALUES ('drive_carpeta_id', ?, 'ID de carpeta de Google Drive para facturas')`,
-    [carpeta_id]
-  );
-  await db.run(
-    `INSERT OR REPLACE INTO parametros (clave, valor, descripcion) VALUES ('drive_carpeta_nombre', ?, 'Nombre de carpeta de Google Drive')`,
-    [carpeta_nombre || carpeta_id]
-  );
-
+  // tipo: "proveedores" (raíz de las carpetas de facturas) o "comprobantes" (raíz de Comprobantes → mes)
+  const t = tipo === "comprobantes" ? "comprobantes" : "proveedores";
+  await db.run(`UPDATE parametros SET valor=? WHERE clave=?`, [carpeta_id, `drive_raiz_${t}_id`]);
+  await db.run(`UPDATE parametros SET valor=? WHERE clave=?`, [carpeta_nombre || carpeta_id, `drive_raiz_${t}_nombre`]);
   return NextResponse.json({ ok: true });
 }

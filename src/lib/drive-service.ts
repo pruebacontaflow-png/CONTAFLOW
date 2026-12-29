@@ -1,14 +1,20 @@
 /**
- * Google Drive service — OAuth2 + listado/descarga de PDFs.
- * Credenciales: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET en .env.local
- * Token persiste en datos/drive-token.json (no va a git).
+ * Acceso al Drive. Hay dos "backends" con la misma interfaz:
+ *  - Google Drive (cuenta info@itclickmedia.com), el de producción.
+ *  - Carpeta local de prueba (parámetro drive_modo_prueba_ruta), para probar el flujo completo sin tocar el Drive real.
+ * Credenciales: GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET en .env.local. El token queda en datos/drive-token.json (no va a git).
+ * Para renombrar y crear carpetas hace falta permiso de escritura (scope "drive"); con "drive.readonly" solo se puede leer.
  */
 import { google } from "googleapis";
 import fs from "fs";
 import path from "path";
+import db from "@/lib/db";
 
 const TOKEN_PATH = path.join(process.cwd(), "datos", "drive-token.json");
-const SCOPES = ["https://www.googleapis.com/auth/drive.readonly"];
+export const SCOPE_ESCRITURA = "https://www.googleapis.com/auth/drive";
+export const SCOPE_LECTURA = "https://www.googleapis.com/auth/drive.readonly";
+const SCOPES = [SCOPE_ESCRITURA];
+export const MIME_CARPETA = "application/vnd.google-apps.folder";
 
 export function getOAuthClient() {
   return new google.auth.OAuth2(
@@ -19,8 +25,7 @@ export function getOAuthClient() {
 }
 
 export function getAuthUrl(): string {
-  const oauth2 = getOAuthClient();
-  return oauth2.generateAuthUrl({
+  return getOAuthClient().generateAuthUrl({
     access_type: "offline",
     scope: SCOPES,
     prompt: "consent",
@@ -28,15 +33,10 @@ export function getAuthUrl(): string {
   });
 }
 
-export function tokenExists(): boolean {
-  return fs.existsSync(TOKEN_PATH);
-}
+export function tokenExists(): boolean { return fs.existsSync(TOKEN_PATH); }
 
 export function loadToken(): any | null {
-  try {
-    if (!tokenExists()) return null;
-    return JSON.parse(fs.readFileSync(TOKEN_PATH, "utf-8"));
-  } catch { return null; }
+  try { return tokenExists() ? JSON.parse(fs.readFileSync(TOKEN_PATH, "utf-8")) : null; } catch { return null; }
 }
 
 export function saveToken(token: any): void {
@@ -45,8 +45,13 @@ export function saveToken(token: any): void {
   fs.writeFileSync(TOKEN_PATH, JSON.stringify(token, null, 2));
 }
 
-export function deleteToken(): void {
-  if (fs.existsSync(TOKEN_PATH)) fs.unlinkSync(TOKEN_PATH);
+export function deleteToken(): void { if (tokenExists()) fs.unlinkSync(TOKEN_PATH); }
+
+/** ¿El token guardado permite escribir (renombrar, crear carpetas)? */
+export function tokenPermiteEscribir(): boolean {
+  const t = loadToken();
+  const sc = String(t?.scope || "");
+  return sc.split(/\s+/).includes(SCOPE_ESCRITURA);
 }
 
 export async function getAuthenticatedClient() {
@@ -54,64 +59,147 @@ export async function getAuthenticatedClient() {
   if (!token) throw new Error("No hay token de Google Drive. Conectá la cuenta primero.");
   const oauth2 = getOAuthClient();
   oauth2.setCredentials(token);
-  // Auto-refresh si el token está por vencer
-  oauth2.on("tokens", (newTokens) => {
-    const merged = { ...token, ...newTokens };
-    saveToken(merged);
-  });
+  oauth2.on("tokens", (nuevo) => saveToken({ ...loadToken(), ...nuevo }));
   return oauth2;
 }
 
-export interface DriveFile {
+// ───────────────────────────── Interfaz común ─────────────────────────────
+
+export interface DriveItem {
   id: string;
   name: string;
   mimeType: string;
-  size?: number;
   modifiedTime?: string;
+  createdTime?: string;
+  parentId?: string;
   webViewLink?: string;
+  size?: number;
 }
 
-export async function listPdfFiles(folderId: string, sinceMs?: number): Promise<DriveFile[]> {
-  const auth = await getAuthenticatedClient();
-  const drive = google.drive({ version: "v3", auth });
-
-  let query = `'${folderId}' in parents and mimeType='application/pdf' and trashed=false`;
-  if (sinceMs) {
-    const sinceDate = new Date(sinceMs).toISOString();
-    query += ` and modifiedTime > '${sinceDate}'`;
-  }
-
-  const res = await drive.files.list({
-    q: query,
-    fields: "files(id,name,mimeType,size,modifiedTime,webViewLink)",
-    pageSize: 100,
-    orderBy: "modifiedTime desc",
-  });
-
-  return (res.data.files || []) as DriveFile[];
+export interface DriveBackend {
+  tipo: "google" | "local";
+  listarCarpetas(parentId: string): Promise<DriveItem[]>;
+  listarArchivos(carpetaId: string): Promise<DriveItem[]>;
+  descargar(id: string): Promise<Buffer>;
+  /** Devuelve el id del archivo después de renombrarlo (en Drive no cambia; en la carpeta de prueba el id es la ruta y sí cambia) */
+  renombrar(id: string, nuevoNombre: string): Promise<string>;
+  crearCarpeta(parentId: string, nombre: string): Promise<DriveItem>;
+  mover(id: string, origenId: string, destinoId: string): Promise<void>;
+  info(id: string): Promise<DriveItem>;
 }
 
-export async function downloadFile(fileId: string): Promise<Buffer> {
-  const auth = await getAuthenticatedClient();
-  const drive = google.drive({ version: "v3", auth });
+// ───────────────────────────── Google Drive ─────────────────────────────
 
-  const res = await drive.files.get(
-    { fileId, alt: "media" },
-    { responseType: "arraybuffer" }
-  );
-  return Buffer.from(res.data as ArrayBuffer);
+const CAMPOS = "id,name,mimeType,modifiedTime,createdTime,parents,webViewLink,size";
+const aItem = (f: any): DriveItem => ({
+  id: String(f.id), name: String(f.name), mimeType: String(f.mimeType || ""),
+  modifiedTime: f.modifiedTime, createdTime: f.createdTime, parentId: (f.parents || [])[0],
+  webViewLink: f.webViewLink, size: f.size ? Number(f.size) : undefined,
+});
+
+function googleBackend(): DriveBackend {
+  const clienteDrive = async () => google.drive({ version: "v3", auth: await getAuthenticatedClient() });
+  const listar = async (q: string): Promise<DriveItem[]> => {
+    const drive = await clienteDrive();
+    const out: DriveItem[] = [];
+    let pageToken: string | undefined;
+    do {
+      const r: any = await drive.files.list({
+        q, fields: `nextPageToken, files(${CAMPOS})`, pageSize: 200, pageToken,
+        orderBy: "name", supportsAllDrives: true, includeItemsFromAllDrives: true,
+      });
+      for (const f of r.data.files || []) out.push(aItem(f));
+      pageToken = r.data.nextPageToken || undefined;
+    } while (pageToken);
+    return out;
+  };
+  const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  return {
+    tipo: "google",
+    listarCarpetas: (p) => listar(`'${esc(p)}' in parents and mimeType='${MIME_CARPETA}' and trashed=false`),
+    listarArchivos: (p) => listar(`'${esc(p)}' in parents and mimeType!='${MIME_CARPETA}' and trashed=false`),
+    async descargar(id) {
+      const drive = await clienteDrive();
+      const r = await drive.files.get({ fileId: id, alt: "media", supportsAllDrives: true }, { responseType: "arraybuffer" });
+      return Buffer.from(r.data as ArrayBuffer);
+    },
+    async renombrar(id, nombre) {
+      const drive = await clienteDrive();
+      await drive.files.update({ fileId: id, requestBody: { name: nombre }, supportsAllDrives: true, fields: "id" });
+      return id;
+    },
+    async crearCarpeta(parentId, nombre) {
+      const drive = await clienteDrive();
+      const r = await drive.files.create({ requestBody: { name: nombre, mimeType: MIME_CARPETA, parents: [parentId] }, supportsAllDrives: true, fields: CAMPOS });
+      return aItem(r.data);
+    },
+    async mover(id, origenId, destinoId) {
+      const drive = await clienteDrive();
+      await drive.files.update({ fileId: id, addParents: destinoId, removeParents: origenId, supportsAllDrives: true, fields: "id" });
+    },
+    async info(id) {
+      const drive = await clienteDrive();
+      const r = await drive.files.get({ fileId: id, fields: CAMPOS, supportsAllDrives: true });
+      return aItem(r.data);
+    },
+  };
+}
+
+// ───────────────────────────── Carpeta local (pruebas) ─────────────────────────────
+
+function localBackend(): DriveBackend {
+  const mimeDe = (n: string) => {
+    const e = path.extname(n).toLowerCase();
+    return e === ".pdf" ? "application/pdf" : e === ".png" ? "image/png" : (e === ".jpg" || e === ".jpeg") ? "image/jpeg" : "application/octet-stream";
+  };
+  const item = (p: string): DriveItem => {
+    const st = fs.statSync(p);
+    return { id: p, name: path.basename(p), mimeType: st.isDirectory() ? MIME_CARPETA : mimeDe(p), modifiedTime: st.mtime.toISOString(), createdTime: st.birthtime.toISOString(), parentId: path.dirname(p), size: st.size };
+  };
+  const hijos = (dir: string) => fs.readdirSync(dir).map(n => path.join(dir, n));
+  return {
+    tipo: "local",
+    async listarCarpetas(p) { return hijos(p).filter(x => fs.statSync(x).isDirectory()).map(item); },
+    async listarArchivos(p) { return hijos(p).filter(x => fs.statSync(x).isFile() && !x.endsWith(".extraccion.json")).map(item); },
+    async descargar(id) { return fs.readFileSync(id); },
+    async renombrar(id, nombre) {
+      const nuevo = path.join(path.dirname(id), nombre);
+      fs.renameSync(id, nuevo);
+      if (fs.existsSync(id + ".extraccion.json")) fs.renameSync(id + ".extraccion.json", nuevo + ".extraccion.json");
+      return nuevo;
+    },
+    async crearCarpeta(p, nombre) { const d = path.join(p, nombre); fs.mkdirSync(d, { recursive: true }); return item(d); },
+    async mover(id, _o, destino) { const nuevo = path.join(destino, path.basename(id)); fs.renameSync(id, nuevo); },
+    async info(id) { return item(id); },
+  };
+}
+
+/** Backend a usar: la carpeta local de prueba si está configurada, si no el Drive real. */
+export async function getBackend(): Promise<DriveBackend> {
+  const r = await db.get(`SELECT valor FROM parametros WHERE clave='drive_modo_prueba_ruta'`);
+  if (r?.valor && String(r.valor).trim()) return localBackend();
+  if (!tokenExists()) throw new Error("Google Drive no está conectado. Conectá la cuenta de info@itclickmedia.com en Configuración → Google Drive.");
+  return googleBackend();
 }
 
 export async function listFolders(parentId?: string): Promise<{ id: string; name: string }[]> {
-  const auth = await getAuthenticatedClient();
-  const drive = google.drive({ version: "v3", auth });
+  const b = await getBackend();
+  return (await b.listarCarpetas(parentId || (b.tipo === "local" ? String((await db.get(`SELECT valor FROM parametros WHERE clave='drive_modo_prueba_ruta'`))?.valor) : "root"))).map(f => ({ id: f.id, name: f.name }));
+}
 
-  const parent = parentId || "root";
-  const res = await drive.files.list({
-    q: `'${parent}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-    fields: "files(id,name)",
-    pageSize: 50,
-    orderBy: "name",
-  });
-  return (res.data.files || []).map(f => ({ id: String(f.id), name: String(f.name) }));
+/** Prueba real de conexión (una llamada liviana). Devuelve el mail de la cuenta conectada. */
+export async function probarConexionDrive(): Promise<{ ok: boolean; cuenta?: string; error?: string }> {
+  try {
+    const drive = google.drive({ version: "v3", auth: await getAuthenticatedClient() });
+    const r = await drive.about.get({ fields: "user(emailAddress)" });
+    return { ok: true, cuenta: r.data.user?.emailAddress || "" };
+  } catch (e: any) {
+    return { ok: false, error: String(e?.message || e).slice(0, 200) };
+  }
+}
+
+/** Id de carpeta a partir de un link de Drive (https://drive.google.com/drive/folders/<id>?...) o del id suelto */
+export function idDeCarpeta(textoOLink: string): string {
+  const m = String(textoOLink || "").match(/folders\/([\w-]+)/);
+  return m ? m[1] : String(textoOLink || "").trim();
 }

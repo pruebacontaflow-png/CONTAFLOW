@@ -18,3 +18,4 @@ test-arca.txt
 *.pem
 *.key
 *.crt
+.next-prueba/

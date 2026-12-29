@@ -7,7 +7,8 @@ let initPromise: Promise<void> | null = null;
 
 function getClient(): Client {
   if (!client) {
-    const dbPath = path.resolve(process.cwd(), "contaflow.db");
+    // CONTAFLOW_DB permite probar contra una copia de la base sin tocar la real
+    const dbPath = process.env.CONTAFLOW_DB ? path.resolve(process.env.CONTAFLOW_DB) : path.resolve(process.cwd(), "contaflow.db");
     const urlPath = dbPath.replace(/\\/g, "/");
     const url = urlPath.startsWith("/") ? `file:${urlPath}` : `file:/${urlPath}`;
     client = createClient({ url });
@@ -1138,6 +1139,67 @@ async function initializeSchema() {
     creado_por TEXT DEFAULT '',
     created_at TEXT DEFAULT (datetime('now','localtime'))
   )`);
+
+  // ── Etapa 11: ContaFlow se alimenta solo y reemplaza las tareas de n8n ─────────────────────────
+  // Cada tarea automática tiene un interruptor que arranca APAGADO: Ro lo prende cuando apaga el flujo equivalente de n8n.
+  await c.execute(`CREATE TABLE IF NOT EXISTS automatizaciones (
+    clave TEXT PRIMARY KEY, nombre TEXT NOT NULL, descripcion TEXT DEFAULT '', n8n_flujo TEXT DEFAULT '',
+    activa INTEGER NOT NULL DEFAULT 0, modo TEXT NOT NULL DEFAULT 'borrador',
+    actualizada_por TEXT DEFAULT '', actualizada_en TEXT DEFAULT '')`);
+  const AUTO: [string, string, string, string, string][] = [
+    ["drive_facturas", "Facturas de proveedores desde el Drive (00:00)", "Lee las carpetas de proveedores, carga las facturas y las renombra con el prefijo de cargada.", "Facturas Proveedores Drive → CxP Claude", "borrador"],
+    ["drive_comprobantes", "Comprobantes de pago desde el Drive (00:00)", "Lee Comprobantes → mes, los vincula con la OP o el lote, los renombra y prepara el aviso de pago.", "Comprobantes de Pago → CxP + Aviso", "borrador"],
+    ["mail_retenciones_sole", "Retenciones quincenales para Sole (días 1 y 16)", "Arma el Excel y los PDF de la quincena y prepara el mail.", "Retenciones para Sole (1 y 16)", "borrador"],
+    ["mail_solicitud_factura", "Solicitud de factura mensual (del 25 al 27)", "Arma la lista de a quién pedirle la factura del mes y el texto de cada mail.", "Solicitud de Facturación - Honorarios", "borrador"],
+    ["mail_reclamos", "Reclamo de facturas y de datos bancarios (días 3 y 8)", "Detecta honorarios sin factura y proveedores sin CBU y prepara el reclamo.", "Reclamo de facturas de honorarios", "borrador"],
+    ["colaborador_sofi", "Colaborador presentado por Sofi (Time Out)", "Da de alta al proveedor nuevo, crea su carpeta en el Drive y prepara la respuesta.", "Facturación colaboradores (mails de Sofi)", "borrador"],
+  ];
+  for (const [clave, nombre, desc, flujo, modo] of AUTO) {
+    await c.execute({ sql: `INSERT OR IGNORE INTO automatizaciones (clave,nombre,descripcion,n8n_flujo,activa,modo) VALUES (?,?,?,?,0,?)`, args: [clave, nombre, desc, flujo, modo] });
+  }
+  await c.execute(`CREATE TABLE IF NOT EXISTS corridas_automaticas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, clave TEXT NOT NULL, inicio TEXT DEFAULT (datetime('now','localtime')), fin TEXT DEFAULT '',
+    disparo TEXT NOT NULL DEFAULT 'manual', iniciado_por TEXT DEFAULT '', estado TEXT NOT NULL DEFAULT 'en_curso',
+    archivos INTEGER DEFAULT 0, cargadas INTEGER DEFAULT 0, a_bandeja INTEGER DEFAULT 0, duplicados INTEGER DEFAULT 0,
+    ignorados INTEGER DEFAULT 0, errores INTEGER DEFAULT 0, resumen TEXT DEFAULT '', detalle TEXT DEFAULT '[]', avisado INTEGER DEFAULT 0)`);
+  await c.execute(`CREATE TABLE IF NOT EXISTS mails_a_enviar (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, creado_en TEXT DEFAULT (datetime('now','localtime')), tipo TEXT NOT NULL,
+    clave_unica TEXT DEFAULT '', destinatario TEXT DEFAULT '', cc TEXT DEFAULT '', asunto TEXT NOT NULL, cuerpo_html TEXT NOT NULL,
+    adjuntos TEXT DEFAULT '[]', modo TEXT NOT NULL DEFAULT 'borrador', estado TEXT NOT NULL DEFAULT 'pendiente', detalle TEXT DEFAULT '',
+    referencia_tipo TEXT DEFAULT '', referencia_id INTEGER, proveedor_id INTEGER, actualizado_en TEXT DEFAULT '', creado_por TEXT DEFAULT '')`);
+  await c.execute(`CREATE UNIQUE INDEX IF NOT EXISTS ux_mails_clave_unica ON mails_a_enviar(clave_unica) WHERE clave_unica <> ''`);
+  await c.execute(`CREATE TABLE IF NOT EXISTS comprobantes_pago_drive (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, drive_file_id TEXT UNIQUE, nombre_original TEXT DEFAULT '', nombre_nuevo TEXT DEFAULT '',
+    carpeta_mes TEXT DEFAULT '', tipo TEXT DEFAULT 'comprobante', estado TEXT NOT NULL DEFAULT 'sin_vincular',
+    op_id INTEGER, lote_id INTEGER, proveedor_id INTEGER, monto REAL, fecha TEXT DEFAULT '', cbu TEXT DEFAULT '',
+    facturas TEXT DEFAULT '', motivo TEXT DEFAULT '', archivo_local TEXT DEFAULT '', corrida_id INTEGER, lectura_json TEXT DEFAULT '', carpeta_ruta TEXT DEFAULT '',
+    procesado_en TEXT DEFAULT (datetime('now','localtime')), resuelto_por TEXT DEFAULT '')`);
+  // Facturas cargadas solas desde el Drive: quedan "sin revisar" hasta que alguien las mire
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN carga_auto INTEGER DEFAULT 0`);
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN revision_auto TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN corrida_id INTEGER`);
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN archivo_drive_original TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN lectura_json TEXT DEFAULT ''`);
+  await tryAlter(`ALTER TABLE facturas_recibidas ADD COLUMN vencimiento_calculado INTEGER DEFAULT 0`);
+  // Archivos del Drive ya vistos por la corrida diaria (para no volver a leerlos ni gastar la API de Claude)
+  await c.execute(`CREATE TABLE IF NOT EXISTS drive_archivos_vistos (
+    drive_file_id TEXT PRIMARY KEY, nombre TEXT DEFAULT '', carpeta TEXT DEFAULT '', resultado TEXT NOT NULL DEFAULT '',
+    factura_id INTEGER, intentos INTEGER DEFAULT 1, ultimo_error TEXT DEFAULT '', corrida_id INTEGER,
+    actualizado_en TEXT DEFAULT (datetime('now','localtime')))`);
+  const PARAMS: [string, string, string][] = [
+    ["drive_raiz_proveedores_id", "", "Carpeta raíz del Drive donde cada proveedor sube sus facturas en su propia subcarpeta"],
+    ["drive_raiz_proveedores_nombre", "", "Nombre de la carpeta raíz de proveedores (solo para mostrar)"],
+    ["drive_raiz_comprobantes_id", "", "Carpeta raíz del Drive con los comprobantes de pago (contiene una carpeta por mes)"],
+    ["drive_raiz_comprobantes_nombre", "", "Nombre de la carpeta raíz de comprobantes (solo para mostrar)"],
+    ["drive_prefijo_cargado", "CXP - ", "Prefijo con el que se renombra una factura ya cargada. Se saltean los archivos que empiezan con CXP- o CXP -"],
+    ["claude_modelo_extraccion", "claude-sonnet-5-5", "Modelo de la API de Claude que lee las facturas (se puede cambiar acá sin tocar el código)"],
+    ["claude_confianza_minima", "0.85", "Debajo de esta confianza la factura va a la Bandeja de revisión"],
+    ["drive_modo_prueba_ruta", "", "Solo para probar: si tiene una ruta de carpeta local, el sync usa esa carpeta en vez del Drive"],
+    ["automatico_ultima_corrida", "", "Última corrida automática (la actualiza el sistema)"],
+    ["automatico_hora", "00:00", "Hora (Argentina) a la que corre la sincronización diaria"],
+    ["comprobantes_nombres_fijos", JSON.stringify({ "AMOEDO ALFREDO ALEJANDRO": "Amoedo Alfredo", "ZADOROZNE NICOLAS ANDRES": "Zadorozne Nicolas", "PACHECO ROMERA BIANCA": "Pacheco Bianca", "PELLEGRINO ANDREA (Guido Corsini)": "Corsini Guido", "PADULA MARIA PILAR": "Padula Maria Pilar", "ERA CONSULTORES LEGALES": "ERA Consultores Legales", "SCI SOLUTIONS SRL": "SCI Solutions", "POCLAVA JAVIER DOMINGO": "Poclava Javier", "DE JUANO GUILLERMO TOMAS": "De Juano Guillermo", "ALI NESTOR ANDRES": "Ali Nestor", "AZAR MATARRESE GERARDO": "Azar Gerardo", "ROLON SOLEDAD": "Rolon Soledad" }), "Nombres que se usan en el archivo del comprobante de pago (razón social → nombre). Los toma del flujo de n8n de Ro"],
+  ];
+  for (const [k, v, d] of PARAMS) await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES (?,?,?)`, args: [k, v, d] });
 }
 
 export default db;
