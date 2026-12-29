@@ -10,7 +10,7 @@ import {
   LogOut, ChevronRight, ChevronDown, RefreshCw, Inbox, CreditCard, BookOpen, Percent,
   BookMarked, ListOrdered, Clock, Receipt, FileSpreadsheet, Filter, ShieldCheck, HardDrive,
   Banknote, Landmark, DollarSign, Package, BarChart2, UserCheck, FileSignature,
-  Stamp, BrainCircuit, FileCheck2, PiggyBank, Boxes, Settings, Mail,
+  Stamp, BrainCircuit, FileCheck2, PiggyBank, Boxes, Settings, Mail, Layers,
 } from "lucide-react";
 
 export const NAV_GROUPS = [
@@ -43,6 +43,7 @@ export const NAV_GROUPS = [
     icon: ArrowDownCircle,
     items: [
       { href: "/proveedores", label: "Maestro proveedores", icon: Users },
+      { href: "/centros-costo", label: "Centros de costo", icon: Layers },
       { href: "/facturas-recibidas", label: "Facturas Recibidas", icon: ArrowDownCircle },
       { href: "/ordenes-pago", label: "Órdenes de pago", icon: CreditCard },
       { href: "/cuentas-corrientes", label: "Cuentas Corrientes", icon: BookOpen },

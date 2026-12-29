@@ -27,5 +27,11 @@ export async function guardarDatosProveedor(id: number, b: any) {
     set.push("exclusion_ganancias_cert=?", "exclusion_ganancias_pct=?", "exclusion_ganancias_desde=?", "exclusion_ganancias_hasta=?");
     args.push(cert, cert ? Number(b.exclusion_ganancias_pct) || 0 : 0, cert ? b.exclusion_ganancias_desde : "", cert ? b.exclusion_ganancias_hasta : "");
   }
+  if (b.centro_costo_defecto !== undefined) {
+    // Solo se admite un centro del maestro (activo); con cualquier otro valor queda sin centro por defecto
+    const c: any = String(b.centro_costo_defecto || "").trim()
+      ? await db.get(`SELECT nombre FROM centros_costo WHERE nombre=? COLLATE NOCASE AND activo=1`, [String(b.centro_costo_defecto).trim()]) : null;
+    set.push("centro_costo_defecto=?"); args.push(c?.nombre ?? "");
+  }
   if (set.length) await db.run(`UPDATE proveedores SET ${set.join(", ")} WHERE id=?`, [...args, id]);
 }

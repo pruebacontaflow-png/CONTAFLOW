@@ -44,6 +44,8 @@ export async function editarFactura(tipo: TipoFactura, id: number, body: any, us
   for (const c of [cfg.tercero, "tipo_comprobante", "numero", "fecha_emision", "fecha_vencimiento", "importe_neto", "tipo_iva", "importe_iva", "importe_total", "concepto", "estado"]) {
     nuevo[c] = body[c] === undefined ? actual[c] : body[c];
   }
+  // Centro de costo: dato interno (no toca importes ni asientos). Solo se cambia si viene en el pedido.
+  const centroNuevo = body.centro_costo === undefined || cfg.tabla !== "facturas_recibidas" ? undefined : String(body.centro_costo ?? "").trim();
   const cambiaImportes = [cfg.tercero, ...CAMPOS].some(c => String(nuevo[c]) !== String(actual[c]));
   const seAnula = (cfg.anulados as readonly string[]).includes(nuevo.estado) && !(cfg.anulados as readonly string[]).includes(actual.estado);
 
@@ -59,6 +61,11 @@ export async function editarFactura(tipo: TipoFactura, id: number, body: any, us
     [nuevo[cfg.tercero], nuevo.tipo_comprobante, nuevo.numero, nuevo.fecha_emision, nuevo.fecha_vencimiento, nuevo.importe_neto,
      nuevo.tipo_iva, nuevo.importe_iva, nuevo.importe_total, nuevo.concepto, nuevo.estado, id]
   );
+  if (centroNuevo !== undefined && centroNuevo !== String(actual.centro_costo ?? "").trim()) {
+    const c: any = centroNuevo ? await db.get(`SELECT nombre FROM centros_costo WHERE nombre=? COLLATE NOCASE`, [centroNuevo]) : null;
+    if (centroNuevo && !c) return { ok: false, error: "Ese centro de costo no existe en el maestro", status: 400 };
+    await db.run(`UPDATE facturas_recibidas SET centro_costo=? WHERE id=?`, [c?.nombre ?? "", id]);
+  }
   // Un vencimiento cargado a mano en una emitida es dato del documento (deja de figurar como "calculado")
   if (tipo === "emitida" && String(nuevo.fecha_vencimiento) !== String(actual.fecha_vencimiento)) {
     await db.run(`UPDATE facturas_emitidas SET vencimiento_origen='documento' WHERE id=?`, [id]);

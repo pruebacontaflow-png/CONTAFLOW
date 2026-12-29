@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectCentroCosto } from "@/components/SelectCentroCosto";
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
@@ -35,7 +36,7 @@ const emptyForm = {
   razon_social: '', cuit: '', categoria: '',
   email: '', telefono: '', condicion_iva: 'Responsable Inscripto',
   cuenta_contable_id: '' as string | number,
-  condicion_ganancias: '', exento_ganancias: false, exento_iibb: false,
+  condicion_ganancias: '', exento_ganancias: false, exento_iibb: false, centro_costo_defecto: '',
   exclusion_ganancias_cert: '', exclusion_ganancias_pct: '' as string | number,
   exclusion_ganancias_desde: '', exclusion_ganancias_hasta: '',
   banco: '', cbu: '', alias_cbu: '', direccion: '', nro_iibb: '', jurisdiccion_iibb: '',
@@ -99,7 +100,7 @@ export default function ProveedoresPage() {
       razon_social: p.razon_social, cuit: p.cuit, categoria: p.categoria,
       email: p.email, telefono: p.telefono, condicion_iva: p.condicion_iva,
       cuenta_contable_id: p.cuenta_contable_id || '',
-      condicion_ganancias: p.condicion_ganancias || '', exento_ganancias: !!p.exento_ganancias, exento_iibb: !!p.exento_iibb,
+      condicion_ganancias: p.condicion_ganancias || '', exento_ganancias: !!p.exento_ganancias, exento_iibb: !!p.exento_iibb, centro_costo_defecto: p.centro_costo_defecto || '',
       exclusion_ganancias_cert: p.exclusion_ganancias_cert || '', exclusion_ganancias_pct: p.exclusion_ganancias_pct || '',
       exclusion_ganancias_desde: p.exclusion_ganancias_desde || '', exclusion_ganancias_hasta: p.exclusion_ganancias_hasta || '',
     });
@@ -317,6 +318,9 @@ export default function ProveedoresPage() {
                 {arca.texto} {arca.url && <a href={arca.url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary-text)', fontWeight: 600 }}>Abrir constancia de ARCA</a>}
               </div>
             )}
+            <FormField label="Centro de costo por defecto (se completa solo en sus facturas)" colSpan>
+              <SelectCentroCosto modo="dato" value={form.centro_costo_defecto} onChange={(v) => setForm(f => ({ ...f, centro_costo_defecto: v }))} />
+            </FormField>
             <FormField label="Banco"><input value={form.banco} onChange={(e) => setForm(f => ({ ...f, banco: e.target.value }))} /></FormField>
             <FormField label="Alias"><input value={form.alias_cbu} onChange={(e) => setForm(f => ({ ...f, alias_cbu: e.target.value }))} /></FormField>
             <FormField label="CBU (22 dígitos)" colSpan><input value={form.cbu} inputMode="numeric" onChange={(e) => setForm(f => ({ ...f, cbu: e.target.value.replace(/\s/g, '') }))} /></FormField>
@@ -418,6 +422,9 @@ export default function ProveedoresPage() {
                   <InfoItem label="Servicio" value={selectedProveedor.servicio} />
                 )}
                 <InfoItem label="Deuda pendiente" value={formatCurrency(selectedProveedor.deuda_total)} />
+                {selectedProveedor.centro_costo_defecto && (
+                  <InfoItem label="Centro de costo" value={selectedProveedor.centro_costo_defecto} />
+                )}
                 {selectedProveedor.condicion_ganancias && (
                   <InfoItem label="Cond. Ganancias" value={selectedProveedor.condicion_ganancias} />
                 )}

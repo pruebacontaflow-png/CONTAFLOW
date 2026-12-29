@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { formatCurrency } from "@/lib/utils";
+import { SelectCentroCosto, SIN_CENTRO } from "@/components/SelectCentroCosto";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const suma = (a: number[]) => a.reduce((s, n) => s + n, 0);
@@ -13,11 +14,12 @@ const td: React.CSSProperties = { textAlign: "right", whiteSpace: "nowrap", font
 export default function PyLPage() {
   const [anio, setAnio] = useState(new Date().getFullYear());
   const [datos, setDatos] = useState<any>(null);
+  const [centro, setCentro] = useState("");
 
   useEffect(() => {
     setDatos(null);
-    fetch(`/api/resultados?anio=${anio}`).then(r => (r.ok ? r.json() : null)).then(setDatos);
-  }, [anio]);
+    fetch(`/api/resultados?anio=${anio}&por_centro=1${centro ? `&centro_costo=${encodeURIComponent(centro)}` : ""}`).then(r => (r.ok ? r.json() : null)).then(setDatos);
+  }, [anio, centro]);
 
   const de = (tipo: string) => (datos?.cuentas ?? []).filter((c: any) => c.tipo === tipo && c.real.some((n: number) => n));
   const totales = (lista: any[]) => MESES.map((_, i) => suma(lista.map(c => c.real[i])));
@@ -44,9 +46,12 @@ export default function PyLPage() {
     <AppLayout>
       <div style={{ background: "var(--color-card)", borderBottom: "0.5px solid var(--color-border)", padding: "0 28px", height: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: "16px", fontWeight: 600 }}>P&amp;L — Estado de resultados</div>
-        <select value={anio} onChange={e => setAnio(Number(e.target.value))} style={{ width: "120px" }}>
-          {Array.from(new Set([anio, ...(datos?.anios ?? [])])).sort().reverse().map((a: any) => <option key={a} value={a}>{a}</option>)}
-        </select>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <SelectCentroCosto value={centro} onChange={setCentro} style={{ width: "230px" }} />
+          <select value={anio} onChange={e => setAnio(Number(e.target.value))} style={{ width: "120px" }}>
+            {Array.from(new Set([anio, ...(datos?.anios ?? [])])).sort().reverse().map((a: any) => <option key={a} value={a}>{a}</option>)}
+          </select>
+        </div>
       </div>
 
       <div style={{ padding: "24px 28px", overflow: "auto" }}>
@@ -62,6 +67,7 @@ export default function PyLPage() {
             </div>
             <div style={{ fontSize: "12px", color: "var(--color-warning-text)", marginBottom: "12px" }}>
               Sale de los asientos por fecha. {datos.borradores > 0 && `Incluye ${datos.borradores} asientos en borrador (sin confirmar por contabilidad).`} Importes en pesos, sin centavos.
+              {centro && <> <strong>Centro de costo: {centro === SIN_CENTRO ? "sin centro" : centro}</strong> — se ven solo los egresos de las facturas de proveedores con ese centro; los ingresos no tienen centro de costo.</>}
             </div>
             <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflowX: "auto" }}>
               <table className="data-table" style={{ fontSize: "12px" }}>
@@ -75,6 +81,28 @@ export default function PyLPage() {
                 </tbody>
               </table>
             </div>
+            {!centro && (datos.porCentro?.length ?? 0) > 0 && (
+              <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", marginTop: "16px", overflowX: "auto" }}>
+                <div style={{ padding: "12px 16px", fontWeight: 600, fontSize: "13px" }}>Egresos {anio} por centro de costo</div>
+                <table className="data-table" style={{ fontSize: "12px" }}>
+                  <thead><tr><th>Centro de costo</th><th style={th}>Egresos</th><th style={th}>% del total</th><th></th></tr></thead>
+                  <tbody>
+                    {datos.porCentro.map((c: any) => {
+                      const tot = suma(datos.porCentro.map((x: any) => x.importe));
+                      const etiqueta = c.centro === "__sin_factura__" ? "Egresos que no vienen de una factura de proveedor (rendiciones, sueldos, impuestos, etc.)" : c.centro || "Sin centro de costo";
+                      return (
+                        <tr key={c.centro || "(sin)"}>
+                          <td>{etiqueta}</td>
+                          <td style={td}>{formatCurrency(c.importe)}</td>
+                          <td style={td}>{tot ? `${Math.round((c.importe / tot) * 1000) / 10}%` : "—"}</td>
+                          <td>{c.centro !== "__sin_factura__" && <button className="btn-secondary" style={{ fontSize: "11px", padding: "2px 8px" }} onClick={() => setCentro(c.centro || SIN_CENTRO)}>Ver cuentas</button>}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         )}
       </div>

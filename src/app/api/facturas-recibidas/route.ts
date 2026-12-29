@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { checkPeriodoCerrado } from "@/lib/periodos";
 import { asientoCompra } from "@/lib/asientos-auto";
+import { centroPorDefecto, filtroCentro } from "@/lib/centros-costo";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -23,6 +24,9 @@ export async function GET(req: NextRequest) {
 
     if (estado)       { sql += ` AND fr.estado = ?`;        args.push(estado); }
     if (proveedor_id) { sql += ` AND fr.proveedor_id = ?`;  args.push(proveedor_id); }
+    // Centro de costo (sin distinguir mayúsculas); "__sin__" = facturas sin centro
+    const fc = filtroCentro("fr", searchParams.get("centro_costo") || "");
+    sql += fc.sql; args.push(...fc.args);
     if (searchParams.get("vencida") === "1") {
       sql += ` AND fr.tipo_comprobante NOT LIKE 'Nota de Cr%' AND COALESCE(fr.estado_pago,'') NOT IN ('NO PAGAR')
                AND COALESCE(NULLIF(fr.fecha_vencimiento,''), fr.fecha_emision) < ?`;
@@ -59,6 +63,15 @@ export async function POST(req: NextRequest) {
       neto_gravado, neto_no_gravado, exento, percepcion_iva, percepcion_iibb,
       nc_imputa_id,
     } = body;
+    // Centro de costo: el que se eligió o, si no, el que tiene por defecto el proveedor
+    let centroElegido = String(body.centro_costo ?? "").trim();
+    if (centroElegido) {
+      const c: any = await db.get(`SELECT nombre FROM centros_costo WHERE nombre=? COLLATE NOCASE`, [centroElegido]);
+      if (!c) return NextResponse.json({ error: "Ese centro de costo no existe en el maestro" }, { status: 400 });
+      centroElegido = c.nombre;
+    } else if (body.centro_costo === undefined) {
+      centroElegido = await centroPorDefecto(Number(proveedor_id));
+    }
 
     if (!proveedor_id || !numero || !fecha_emision || !fecha_vencimiento) {
       return NextResponse.json({ error: "Campos requeridos faltantes" }, { status: 400 });
@@ -92,14 +105,14 @@ export async function POST(req: NextRequest) {
       `INSERT INTO facturas_recibidas
          (proveedor_id, tipo_comprobante, numero, fecha_emision, fecha_vencimiento,
           importe_neto, tipo_iva, importe_iva, importe_total, concepto, estado,
-          neto_gravado, neto_no_gravado, exento, percepcion_iva, percepcion_iibb, nc_imputa_id)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          neto_gravado, neto_no_gravado, exento, percepcion_iva, percepcion_iibb, nc_imputa_id, centro_costo)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [
         proveedor_id, tipo_comprobante || "A", numero, fecha_emision, fecha_vencimiento,
         importe_neto || 0, tipo_iva || "21%", importe_iva || 0, importe_total || 0,
         concepto || "", estadoFinal,
         neto_gravado || 0, neto_no_gravado || 0, exento || 0, percepcion_iva || 0, percepcion_iibb || 0,
-        nc_imputa_id || null,
+        nc_imputa_id || null, centroElegido,
       ]
     );
     const facturaId = Number(result.lastInsertRowid);

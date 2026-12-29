@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectCentroCosto } from "@/components/SelectCentroCosto";
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
@@ -30,7 +31,7 @@ const emptyForm = {
   fecha_emision: '', fecha_vencimiento: '',
   importe_neto: '', tipo_iva: '21%',
   importe_iva: '', importe_total: '',
-  concepto: '', estado: 'pendiente_pago', nc_imputa_id: '',
+  concepto: '', estado: 'pendiente_pago', nc_imputa_id: '', centro_costo: '',
 };
 
 export default function FacturasRecibidasPage() {
@@ -42,6 +43,7 @@ export default function FacturasRecibidasPage() {
   const [search, setSearch] = useState('');
   const [estadoFilter, setEstadoFilter] = useState('');
   const [tramoFilter, setTramoFilter] = useState('');
+  const [centroFilter, setCentroFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<number|null>(null);
@@ -85,7 +87,7 @@ export default function FacturasRecibidasPage() {
   const fetchFacturas = async () => {
     if (!urlLista) return;
     setLoading(true);
-    const res = await fetch(`/api/facturas-recibidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}${soloVencidas ? '&vencida=1' : ''}${tramoFilter ? `&tramo=${tramoFilter}` : ''}`);
+    const res = await fetch(`/api/facturas-recibidas?search=${encodeURIComponent(search)}&estado=${estadoFilter}${soloVencidas ? '&vencida=1' : ''}${tramoFilter ? `&tramo=${tramoFilter}` : ''}${centroFilter ? `&centro_costo=${encodeURIComponent(centroFilter)}` : ''}`);
     setFacturas(await res.json());
     setLoading(false);
   };
@@ -95,7 +97,7 @@ export default function FacturasRecibidasPage() {
     setProveedores(await res.json());
   };
 
-  useEffect(() => { fetchFacturas(); }, [search, estadoFilter, soloVencidas, tramoFilter, urlLista]);
+  useEffect(() => { fetchFacturas(); }, [search, estadoFilter, soloVencidas, tramoFilter, centroFilter, urlLista]);
   useEffect(() => { fetchProveedores(); }, []);
 
   const recalcular = (neto: string, tipoIva: string) => {
@@ -150,6 +152,7 @@ export default function FacturasRecibidasPage() {
       concepto: f.concepto,
       estado: f.estado,
       nc_imputa_id: '',
+      centro_costo: f.centro_costo || '',
     });
     setEditId(f.id);
     setError('');
@@ -254,6 +257,7 @@ export default function FacturasRecibidasPage() {
             <option value="">Días de vencida: todos</option>
             {TRAMOS_VENCIDA.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
           </select>
+          <SelectCentroCosto value={centroFilter} onChange={setCentroFilter} style={{ width: '200px', fontSize: '13px', padding: '8px 12px' }} />
           {soloVencidas && (
             <button onClick={() => setSoloVencidas(false)} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', border: '0.5px solid var(--c-negative-border)', background: 'var(--color-negative-light)', color: 'var(--color-negative-text)', cursor: 'pointer' }}>
               Solo vencidas ✕
@@ -294,6 +298,7 @@ export default function FacturasRecibidasPage() {
                 <tr>
                   <th>Número</th>
                   <th>Proveedor</th>
+                  <th>Centro de costo</th>
                   <th>Fecha emisión</th>
                   <th>Vencimiento</th>
                   <th style={{ textAlign: 'right' }}>Días de vencida</th>
@@ -306,7 +311,7 @@ export default function FacturasRecibidasPage() {
               </thead>
               <tbody>
                 {facturas.length === 0 ? (
-                  <tr><td colSpan={10} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>
+                  <tr><td colSpan={11} style={{ textAlign: 'center', padding: '32px', color: 'var(--c-text-muted)' }}>
                     Sin facturas{search ? ' para esa búsqueda' : ''}
                   </td></tr>
                 ) : facturas.map((f) => {
@@ -327,6 +332,7 @@ export default function FacturasRecibidasPage() {
                         {f.cuit_emisor && <div style={{ fontSize: '10px', color: 'var(--c-text-muted)', fontFamily: 'monospace' }}>{f.cuit_emisor}</div>}
                         {f.concepto && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{f.concepto}</div>}
                       </td>
+                      <td style={{ fontSize: '12px' }}>{f.centro_costo || <span style={{ color: 'var(--c-text-muted)' }}>—</span>}</td>
                       <td style={{ fontSize: '12px' }}>{formatDate(f.fecha_emision)}</td>
                       <td>
                         {f.estado === 'pendiente_pago' ? (
@@ -423,7 +429,11 @@ export default function FacturasRecibidasPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div style={{ gridColumn: 'span 2' }}>
                 <label style={labelStyle}>Proveedor *</label>
-                <select value={form.proveedor_id} onChange={(e) => setForm(f => ({ ...f, proveedor_id: e.target.value }))}>
+                <select value={form.proveedor_id} onChange={(e) => setForm(f => {
+                  // Al elegir proveedor (alta) se propone su centro de costo por defecto; se puede cambiar
+                  const prov = proveedores.find((p: any) => String(p.id) === e.target.value);
+                  return { ...f, proveedor_id: e.target.value, centro_costo: !editId && prov?.centro_costo_defecto ? prov.centro_costo_defecto : f.centro_costo };
+                })}>
                   <option value="">— Seleccioná un proveedor —</option>
                   {proveedores.map(p => <option key={p.id} value={p.id}>{p.razon_social} ({p.cuit})</option>)}
                 </select>
@@ -474,6 +484,10 @@ export default function FacturasRecibidasPage() {
                   <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>Si imputa una factura, la factura queda "Anulada (NC)" y ninguna de las dos se paga. Si no, la NC resta del total del proveedor al armar un lote.</div>
                 </div>
               )}
+              <div style={{ gridColumn: 'span 2' }}>
+                <label style={labelStyle}>Centro de costo</label>
+                <SelectCentroCosto modo="dato" value={form.centro_costo} onChange={(v) => setForm(f => ({ ...f, centro_costo: v }))} />
+              </div>
               <div style={{ gridColumn: 'span 2' }}>
                 <label style={labelStyle}>Concepto</label>
                 <input value={form.concepto} onChange={(e) => setForm(f => ({ ...f, concepto: e.target.value }))} placeholder="Descripción del servicio o bien..." />

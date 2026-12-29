@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
-import { grabarPresupuesto, realPorCuentaMes } from "@/lib/resultados";
+import { grabarPresupuesto, realPorCuentaMes, egresosPorCentro } from "@/lib/resultados";
 import { usuarioDe } from "@/lib/ordenes-pago";
 
 export async function GET(req: NextRequest) {
@@ -14,9 +14,11 @@ export async function GET(req: NextRequest) {
   if (!session || !["admin", "contador"].includes((session.user as any).role)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
-  const anio = Number(new URL(req.url).searchParams.get("anio")) || new Date().getFullYear();
+  const q = new URL(req.url).searchParams;
+  const anio = Number(q.get("anio")) || new Date().getFullYear();
+  const centro = q.get("centro_costo") || "";
 
-  const real = await realPorCuentaMes(anio);
+  const real = await realPorCuentaMes(anio, centro);
   const presu: any[] = await db.all(
     `SELECT p.id, p.codigo, p.nombre, p.tipo, x.mes, x.importe
      FROM presupuesto_cuentas x JOIN plan_cuentas p ON p.id=x.cuenta_id WHERE x.anio=?`, [anio]);
@@ -28,7 +30,8 @@ export async function GET(req: NextRequest) {
     return c;
   };
   for (const r of real) fila(r).real[Number(r.mes) - 1] = Math.round(Number(r.importe) * 100) / 100;
-  for (const r of presu) fila(r).presupuesto[Number(r.mes) - 1] = Number(r.importe);
+  // El presupuesto se carga por cuenta (no por centro de costo): con un centro elegido se muestra solo el real
+  if (!centro) for (const r of presu) fila(r).presupuesto[Number(r.mes) - 1] = Number(r.importe);
 
   const borradores: any = await db.get(`SELECT COUNT(*) AS n FROM asientos WHERE substr(fecha,1,4)=? AND estado='borrador'`, [String(anio)]);
   const anios: any[] = await db.all(`SELECT DISTINCT substr(fecha,1,4) AS a FROM asientos ORDER BY a DESC`);
@@ -36,6 +39,8 @@ export async function GET(req: NextRequest) {
     anio,
     anios: anios.map(x => Number(x.a)),
     borradores: Number(borradores.n),
+    centro_costo: centro,
+    porCentro: q.get("por_centro") === "1" ? await egresosPorCentro(anio) : undefined,
     cuentas: Array.from(cuentas.values()).sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))),
   });
 }

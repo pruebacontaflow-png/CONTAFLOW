@@ -4,6 +4,7 @@
  * NDI: suma una obligación (Debe cuenta elegida / Haber proveedores).
  * NCI: descuenta saldo de una factura (Debe proveedores / Haber cuenta elegida).
  */
+import { completarCentroCosto } from "@/lib/centros-costo";
 import db from "@/lib/db";
 import { asientoNotaInterna } from "@/lib/asientos-auto";
 import { puedeReversar, reversarAsientosDe } from "@/lib/asientos-reverso";
@@ -85,6 +86,7 @@ export async function crearNota(datos: any, usuario: string): Promise<Resultado>
     [proveedorId, credito ? TIPO_NCI : TIPO_NDI, numero, datos.fecha_emision, datos.fecha_vencimiento || datos.fecha_emision,
      signo, signo, motivo, motivo, credito ? facturaId : null, Number(cuenta.id)]);
   const id = Number(r.lastInsertRowid);
+  await completarCentroCosto(id);
   await audit(usuario, "crear", "nota_interna", id, null, { numero, importe: signo, motivo, factura_id: facturaId });
   return { ok: true, id };
 }

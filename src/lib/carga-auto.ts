@@ -3,6 +3,7 @@
  * Regla de Ro: o queda cargada completa (con asiento de compra, PDF adjunto, cuenta corriente y candidata al lote)
  * o va a la Bandeja de revisión con el motivo. Nada se carga a medias.
  */
+import { completarCentroCosto } from "@/lib/centros-costo";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -189,6 +190,7 @@ export async function cargarFacturaAuto(l: LecturaFactura, a: ArchivoOrigen): Pr
     ]
   );
   const id = Number(ins.lastInsertRowid);
+  await completarCentroCosto(id); // centro de costo por defecto del proveedor
 
   // Detalle de IVA por alícuota (para el Libro IVA)
   const alic: [string, number][] = [["21%", l.iva_21], ["10.5%", l.iva_10_5], ["27%", l.iva_27], ["otras", l.iva_otros]];

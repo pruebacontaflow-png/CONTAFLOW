@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { AppLayout } from "@/components/AppLayout";
 import { formatCurrency } from "@/lib/utils";
 import { VistaLinea } from "./VistaLinea";
+import { SelectCentroCosto } from "@/components/SelectCentroCosto";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const suma = (a: number[]) => a.reduce((s, n) => s + n, 0);
@@ -20,9 +21,10 @@ export default function PresupuestoPage() {
   const [agregadas, setAgregadas] = useState<number[]>([]);
   const [error, setError] = useState("");
   const [vista, setVista] = useState<"cuentas" | "linea">("cuentas");
+  const [centro, setCentro] = useState("");
 
-  const cargar = () => fetch(`/api/resultados?anio=${anio}`).then(r => (r.ok ? r.json() : null)).then(setDatos);
-  useEffect(() => { setDatos(null); setAgregadas([]); cargar(); }, [anio]);
+  const cargar = () => fetch(`/api/resultados?anio=${anio}${centro ? `&centro_costo=${encodeURIComponent(centro)}` : ""}`).then(r => (r.ok ? r.json() : null)).then(setDatos);
+  useEffect(() => { setDatos(null); setAgregadas([]); cargar(); }, [anio, centro]);
   useEffect(() => {
     fetch("/api/plan-cuentas").then(r => (r.ok ? r.json() : [])).then(d => setPlan(Array.isArray(d) ? d.filter((c: any) => ["ingreso", "egreso"].includes(c.tipo)) : []));
   }, []);
@@ -68,7 +70,7 @@ export default function PresupuestoPage() {
             <tr key={c.id}>
               <td style={{ paddingLeft: "22px" }}><span style={{ fontFamily: "monospace", color: "var(--c-text-muted)", marginRight: "8px" }}>{c.codigo}</span>{c.nombre}</td>
               <td style={td}>
-                {mes && admin ? (
+                {mes && admin && !centro ? (
                   <input key={`${anio}-${mes}-${c.id}-${presu}`} type="number" min={0} step="0.01" defaultValue={presu || ""} placeholder="0"
                     onBlur={e => guardar(c.id, e.target.value, presu)} style={{ width: "150px", textAlign: "right" }} />
                 ) : formatCurrency(presu)}
@@ -94,6 +96,7 @@ export default function PresupuestoPage() {
             <option value="cuentas">Por cuenta contable</option>
             <option value="linea">Time Out (budget)</option>
           </select>
+          {vista === "cuentas" && <SelectCentroCosto value={centro} onChange={setCentro} style={{ width: "220px" }} />}
           <select value={mes} onChange={e => setMes(Number(e.target.value))} style={{ width: "160px" }}>
             <option value={0}>Año completo</option>
             {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
@@ -108,10 +111,10 @@ export default function PresupuestoPage() {
         {vista === "linea" ? <VistaLinea anio={anio} mes={mes} /> : !datos ? <div style={{ color: "var(--color-text-secondary)" }}>Cargando...</div> : (
           <>
             <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "12px" }}>
-              {mes ? "El presupuesto se guarda al salir de cada casilla." : "Para cargar o corregir el presupuesto elegí un mes."} El real sale de los asientos.
+              {centro ? "Con un centro de costo elegido se ve solo el real de sus egresos (facturas de proveedores con ese centro): el presupuesto se carga por cuenta, no por centro. Los ingresos no tienen centro de costo." : <>{mes ? "El presupuesto se guarda al salir de cada casilla." : "Para cargar o corregir el presupuesto elegí un mes."} El real sale de los asientos.</>}
             </div>
             {error && <div style={{ color: "var(--color-negative-text)", fontSize: "13px", marginBottom: "10px" }}>{error}</div>}
-            {admin && mes > 0 && (
+            {admin && mes > 0 && !centro && (
               <select value="" onChange={e => e.target.value && setAgregadas(a => [...a, Number(e.target.value)])} style={{ maxWidth: "460px", marginBottom: "12px" }}>
                 <option value="">+ Agregar otra cuenta al presupuesto…</option>
                 {plan.filter(p => !yaEstan.includes(Number(p.id))).map(p => <option key={p.id} value={p.id}>{p.codigo} · {p.nombre} ({p.tipo})</option>)}

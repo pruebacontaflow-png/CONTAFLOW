@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { completarCentroCosto } from "@/lib/centros-costo";
 import db from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
             `INSERT INTO facturas_recibidas (proveedor_id, tipo_comprobante, numero, fecha_emision, fecha_vencimiento, importe_neto, tipo_iva, importe_iva, importe_total, concepto, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [proveedor.id, f.tipo_comprobante||'A', f.numero, f.fecha_emision, f.fecha_vencimiento, neto, f.tipo_iva||'21%', iva, neto+iva, f.concepto||'', f.estado||'pendiente_pago']
           );
+          await completarCentroCosto(Number(alta.lastInsertRowid)); // centro de costo por defecto del proveedor
           // Todo comprobante genera su asiento (si está en revisión, al aprobarlo)
           if (!["pendiente_revision", "requiere_revision", "anulada", "rechazada"].includes(f.estado || "")) {
             await asientoCompra(Number(alta.lastInsertRowid)).catch(e => console.warn("asientoCompra:", e));

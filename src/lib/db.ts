@@ -1215,6 +1215,24 @@ async function initializeSchema() {
     await c.execute(`UPDATE proveedores SET excluir_lote_desde='2027-01-01' WHERE razon_social IN ('CASAMIQUELA SHEILA EDITH','ALI NESTOR ANDRES') AND COALESCE(excluir_lote_desde,'')=''`);
     await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('seed_reglas_proveedores_v1','1','Marca interna: ya se cargaron las exclusiones iniciales de lotes')`, args: [] });
   }
+
+  // Etapa 11 bloque 5: maestro de centros de costo. Se carga UNA vez con los que ya existen en las facturas recibidas (sin inventar ninguno).
+  await c.execute(`CREATE TABLE IF NOT EXISTS centros_costo (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    activo INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )`);
+  await addColumnIfMissing("proveedores", "centro_costo_defecto TEXT DEFAULT ''");
+  const sembradoCC = await c.execute(`SELECT valor FROM parametros WHERE clave='seed_centros_costo_v1'`);
+  if (!sembradoCC.rows.length) {
+    // Variantes que solo cambian en mayúsculas/minúsculas son el mismo centro: se toma la forma más usada.
+    const usados = await c.execute(`SELECT TRIM(centro_costo) AS nombre, COUNT(*) AS n FROM facturas_recibidas WHERE TRIM(COALESCE(centro_costo,''))<>'' GROUP BY TRIM(centro_costo) ORDER BY n DESC, nombre`);
+    for (const r of usados.rows) {
+      await c.execute({ sql: `INSERT OR IGNORE INTO centros_costo (nombre) VALUES (?)`, args: [String(r.nombre)] });
+    }
+    await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('seed_centros_costo_v1','1','Marca interna: ya se cargó el maestro de centros de costo con los de las facturas')`, args: [] });
+  }
 }
 
 export default db;

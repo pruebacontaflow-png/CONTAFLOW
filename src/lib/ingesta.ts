@@ -4,6 +4,7 @@
  *            portal de proveedores (/api/portal/facturas),
  *            carga manual futura.
  */
+import { completarCentroCosto } from "@/lib/centros-costo";
 import crypto from "crypto";
 import { cotizacionVigente } from "./cotizacion";
 import fs from "fs";
@@ -242,6 +243,7 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
         ]
       );
       const newId = Number(r.lastInsertRowid);
+      await completarCentroCosto(newId); // centro de costo por defecto del proveedor
       // Guardar detalle IVA por alícuota
       for (const det of iva_detalle) {
         await db.run(
