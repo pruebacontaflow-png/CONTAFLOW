@@ -1,7 +1,7 @@
 "use client";
 
 import { AvisoAutomatico } from "@/components/AvisoAutomatico";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import {
   TrendingUp, Building2, ArrowUpCircle, ArrowDownCircle,
@@ -9,10 +9,6 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate, getDiasHastaVencimiento, getColorVencimiento } from "@/lib/utils";
 import Link from "next/link";
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Cell, ReferenceLine,
-} from "recharts";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const CURRENT_MONTH = new Date().getMonth() + 1;
@@ -37,19 +33,22 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [mesPickerOpen, setMesPickerOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [diasVenc, setDiasVenc] = useState(60);   // horizonte de próximos vencimientos
+  const yaCargado = useRef(false);
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
+    if (!yaCargado.current) setLoading(true);   // al cambiar el horizonte no se vuelve a tapar todo el tablero
     try {
       const mesStr = meses.join(',');
-      const res = await fetch(`/api/dashboard?year=${year}&meses=${mesStr}`);
+      const res = await fetch(`/api/dashboard?year=${year}&meses=${mesStr}&dias=${diasVenc}`);
       const json = await res.json();
       setData(json);
+      yaCargado.current = true;
     } catch (e) {
       console.error(e);
     }
     setLoading(false);
-  }, [year, meses]);
+  }, [year, meses, diasVenc]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -247,12 +246,6 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* ── Gráficos de flujo ── */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
-              <FlujoBancoChart data={data.flujoMensualBanco || []} year={year} excluidas={data.cuentasExcluidasBanco || []} />
-              <FlujoContableChart data={data.flujoMensualContable || []} year={year} />
-            </div>
-
             {/* ── Aging CxP / CxC ── */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
               <AgingCard titulo="Antigüedad CxP (Pagar)" aging={data.agingCxP} tipoCxP />
@@ -260,7 +253,7 @@ export default function DashboardPage() {
             </div>
 
             {/* ── Próximos vencimientos agrupados ── */}
-            <VencimientosGrupados grupos={data.vencimientosGrupados || []} openGroups={openGroups} onToggle={toggleGroup} />
+            <VencimientosGrupados grupos={data.vencimientosGrupados || []} openGroups={openGroups} onToggle={toggleGroup} dias={diasVenc} onDias={setDiasVenc} />
           </>
         )}
       </div>
@@ -285,69 +278,6 @@ function MetricCard({ label, value, sub, icon, color, bg, href }: {
   const baseStyle: React.CSSProperties = { background: 'var(--color-card)', borderRadius: '12px', padding: '16px', border: '0.5px solid var(--color-border)', display: 'block', textDecoration: 'none' };
   if (href) return <Link href={href} style={baseStyle}>{inner}</Link>;
   return <div style={baseStyle}>{inner}</div>;
-}
-
-// ── Flujo de caja bancario ───────────────────────────────────────────────────
-function FlujoBancoChart({ data, year, excluidas }: { data: any[]; year: number; excluidas: string[] }) {
-  const excStr = excluidas.length > 0 ? `Excluye: ${excluidas.join(', ')}` : 'Sin exclusiones configuradas';
-  return (
-    <div style={{ background: 'var(--color-card)', borderRadius: '12px', padding: '20px', border: '0.5px solid var(--color-border)' }}>
-      <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--c-text-2)', marginBottom: '4px' }}>
-        Flujo de caja neto operativo — {year}
-      </div>
-      <div style={{ fontSize: '11px', color: 'var(--c-text-muted)', marginBottom: '14px' }}>
-        Créditos bancarios − débitos · {excStr}
-      </div>
-      <ResponsiveContainer width="100%" height={200}>
-        <BarChart data={data} barSize={14}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--c-line)" />
-          <XAxis dataKey="mes" tick={{ fontSize: 11, fill: 'var(--c-text-muted)' }} />
-          <YAxis tick={{ fontSize: 10, fill: 'var(--c-text-muted)' }} tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} />
-          <Tooltip
-            formatter={(v: number, name: string) => [formatCurrency(v), name]}
-            contentStyle={{ fontSize: '12px', borderRadius: '8px', border: '0.5px solid var(--c-line)' }}
-          />
-          <ReferenceLine y={0} stroke="var(--c-line)" />
-          <Bar dataKey="neto" name="Neto" radius={[3,3,0,0]}>
-            {data.map((entry, i) => (
-              <Cell key={i} fill={entry.neto >= 0 ? 'var(--chart-positive)' : 'var(--chart-negative)'} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-// ── Flujo neto contable ──────────────────────────────────────────────────────
-function FlujoContableChart({ data, year }: { data: any[]; year: number }) {
-  return (
-    <div style={{ background: 'var(--color-card)', borderRadius: '12px', padding: '20px', border: '0.5px solid var(--color-border)' }}>
-      <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--c-text-2)', marginBottom: '4px' }}>
-        Flujo neto operativo contable — {year}
-      </div>
-      <div style={{ fontSize: '11px', color: 'var(--c-text-muted)', marginBottom: '14px' }}>
-        Ventas netas devengadas − compras netas devengadas · por fecha de emisión · NCs restan
-      </div>
-      <ResponsiveContainer width="100%" height={200}>
-        <BarChart data={data} barSize={14}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--c-line)" />
-          <XAxis dataKey="mes" tick={{ fontSize: 11, fill: 'var(--c-text-muted)' }} />
-          <YAxis tick={{ fontSize: 10, fill: 'var(--c-text-muted)' }} tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} />
-          <Tooltip
-            formatter={(v: number, name: string) => [formatCurrency(v), name]}
-            contentStyle={{ fontSize: '12px', borderRadius: '8px', border: '0.5px solid var(--c-line)' }}
-          />
-          <ReferenceLine y={0} stroke="var(--c-line)" />
-          <Bar dataKey="neto" name="Neto" radius={[3,3,0,0]}>
-            {data.map((entry, i) => (
-              <Cell key={i} fill={entry.neto >= 0 ? 'var(--chart-primary)' : 'var(--chart-negative)'} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
 }
 
 // ── Aging ────────────────────────────────────────────────────────────────────
@@ -399,16 +329,25 @@ function AgingCard({ titulo, aging, tipoCxP }: { titulo: string; aging: any; tip
   );
 }
 
+
 // ── Vencimientos agrupados ────────────────────────────────────────────────────
-function VencimientosGrupados({ grupos, openGroups, onToggle }: {
+function VencimientosGrupados({ grupos, openGroups, onToggle, dias: horizonte, onDias }: {
   grupos: any[];
   openGroups: Record<string, boolean>;
   onToggle: (id: string) => void;
+  dias: number;
+  onDias: (d: number) => void;
 }) {
   return (
     <div style={{ background: 'var(--color-card)', borderRadius: '12px', padding: '20px', border: '0.5px solid var(--color-border)' }}>
-      <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--c-text-2)', marginBottom: '16px' }}>
-        Próximos vencimientos (60 días)
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--c-text-2)' }}>
+          Próximos vencimientos ({horizonte} días)
+        </div>
+        <select aria-label="Horizonte de vencimientos" value={horizonte} onChange={(e) => onDias(Number(e.target.value))}
+          style={{ width: '150px', fontSize: '12px', padding: '5px 10px' }}>
+          {[7, 15, 30, 60, 90].map(d => <option key={d} value={d}>Próximos {d} días</option>)}
+        </select>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {grupos.map((g) => {

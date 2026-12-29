@@ -96,53 +96,10 @@ export async function GET(req: NextRequest) {
       [hoy, hoy, hoy, hoy, hoy, hoy, hoy, hoy]
     );
 
-    // ── 7. Flujo mensual banco (12 meses del año, excluye cuentas no operativas) ──
-    const excluidas = await db.all(`SELECT cuenta_tango FROM cuentas_excluidas_dashboard WHERE activa=1`);
-    const cuentasExcluidas = excluidas.map((r: any) => r.cuenta_tango as string);
-    const excClause = cuentasExcluidas.length > 0
-      ? `AND (cuenta_tango IS NULL OR cuenta_tango NOT IN (${cuentasExcluidas.map(() => '?').join(',')}))`
-      : '';
-
-    const MESES_12 = ['01','02','03','04','05','06','07','08','09','10','11','12'];
-    const LABELS_MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-
-    const flujoMensualBanco = await Promise.all(MESES_12.map(async (mes, i) => {
-      const args: (string | number)[] = [String(year), mes, ...cuentasExcluidas];
-      const r = await db.get(
-        `SELECT
-          COALESCE(SUM(credito), 0) as cred,
-          COALESCE(SUM(debito), 0) as deb
-         FROM extractos_lineas
-         WHERE strftime('%Y', fecha) = ? AND strftime('%m', fecha) = ? ${excClause}`,
-        args
-      );
-      const cred = Number(r?.cred || 0);
-      const deb = Number(r?.deb || 0);
-      return { mes: LABELS_MES[i], creditos: cred, debitos: deb, neto: cred - deb };
-    }));
-
-    // ── 8. Flujo mensual contable (12 meses, neto ventas - neto compras) ────
-    const flujoMensualContable = await Promise.all(MESES_12.map(async (mes, i) => {
-      const feR = await db.get(
-        `SELECT COALESCE(SUM(neto_gravado + neto_no_gravado + exento), 0) as neto
-         FROM facturas_emitidas
-         WHERE strftime('%Y', fecha_emision) = ? AND strftime('%m', fecha_emision) = ?`,
-        [String(year), mes]
-      );
-      const frR = await db.get(
-        `SELECT COALESCE(SUM(neto_gravado + neto_no_gravado + exento), 0) as neto
-         FROM facturas_recibidas
-         WHERE tipo_comprobante NOT LIKE 'Nota de Cr%'
-           AND strftime('%Y', fecha_emision) = ? AND strftime('%m', fecha_emision) = ?`,
-        [String(year), mes]
-      );
-      const ventas = Number(feR?.neto || 0);
-      const compras = Number(frR?.neto || 0);
-      return { mes: LABELS_MES[i], ventas, compras, neto: ventas - compras };
-    }));
-
     // ── 9. Vencimientos agrupados por categoría ──────────────────────────────
-    const VENTANA_DIAS = 60; // muestra vencimientos de los próximos 60 días
+    // Horizonte elegido en el dashboard: 7, 15, 30, 60 o 90 días (por defecto 60)
+    const pedido = parseInt(searchParams.get('dias') || '60');
+    const VENTANA_DIAS = [7, 15, 30, 60, 90].includes(pedido) ? pedido : 60;
     const enNDias = new Date(new Date(hoy + 'T00:00:00').getTime() + VENTANA_DIAS * 86400000).toISOString().split('T')[0];
 
     // Proveedores: facturas recibidas pendientes
@@ -160,7 +117,7 @@ export async function GET(req: NextRequest) {
          AND COALESCE(NULLIF(fr.fecha_vencimiento,''), fr.fecha_emision) >= ?
          AND COALESCE(NULLIF(fr.fecha_vencimiento,''), fr.fecha_emision) <= ?
        ORDER BY COALESCE(NULLIF(fr.fecha_vencimiento,''), fr.fecha_emision) ASC
-       LIMIT 50`,
+       LIMIT 500`,
       [hoy, enNDias]
     );
 
@@ -169,7 +126,7 @@ export async function GET(req: NextRequest) {
       `SELECT fecha_vencimiento as fecha, descripcion, importe
        FROM vencimientos_fiscales
        WHERE estado = 'pendiente' AND fecha_vencimiento >= ? AND fecha_vencimiento <= ?
-       ORDER BY fecha_vencimiento ASC LIMIT 30`,
+       ORDER BY fecha_vencimiento ASC LIMIT 500`,
       [hoy, enNDias]
     );
 
@@ -179,7 +136,7 @@ export async function GET(req: NextRequest) {
        FROM servicios_recurrentes
        WHERE estado = 'activo' AND tipo LIKE '%seguro%'
          AND fecha_proximo_vto >= ? AND fecha_proximo_vto <= ?
-       ORDER BY fecha_proximo_vto ASC LIMIT 20`,
+       ORDER BY fecha_proximo_vto ASC LIMIT 500`,
       [hoy, enNDias]
     );
 
@@ -189,7 +146,7 @@ export async function GET(req: NextRequest) {
        FROM servicios_recurrentes
        WHERE estado = 'activo' AND tipo NOT LIKE '%seguro%'
          AND fecha_proximo_vto >= ? AND fecha_proximo_vto <= ?
-       ORDER BY fecha_proximo_vto ASC LIMIT 20`,
+       ORDER BY fecha_proximo_vto ASC LIMIT 500`,
       [hoy, enNDias]
     );
 
@@ -222,10 +179,8 @@ export async function GET(req: NextRequest) {
       inversiones,
       agingCxP,
       agingCxC,
-      flujoMensualBanco,
-      flujoMensualContable,
       vencimientosGrupados,
-      cuentasExcluidasBanco: cuentasExcluidas,
+      diasVencimientos: VENTANA_DIAS,
       fechaCorte: hoy,
     });
   } catch (error) {
