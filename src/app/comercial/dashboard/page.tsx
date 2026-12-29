@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { VerAcuerdo } from "@/components/VerAcuerdo";
+import { ClientesComercial } from "@/components/ClientesComercial";
+import { formatDate } from "@/lib/utils";
 import { formatCurrency } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
@@ -85,6 +87,7 @@ function SemiGauge({ pct }: { pct: number }) {
 export default function ComercialDashboardPage() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [vendAbierto, setVendAbierto] = useState<string | null>(null);
   const [anio, setAnio] = useState(String(new Date().getFullYear()));
 
   useEffect(() => {
@@ -207,15 +210,37 @@ export default function ComercialDashboardPage() {
                 {topVendedores.map((v: any, i: number) => {
                   const pct = maxVend > 0 ? (v.total_comisiones / maxVend) * 100 : 0;
                   const color = VENDEDORES_COLORS[i % VENDEDORES_COLORS.length];
+                  const abierto = vendAbierto === v.nombre;
                   return (
                     <div key={i}>
-                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "3px" }}>
-                        <span style={{ fontSize: "12px", color: TEXT }}>{v.nombre}</span>
-                        <span style={{ fontSize: "11px", color: MUTED }}>{formatCurrency(v.total_comisiones)}</span>
+                      <div onClick={() => setVendAbierto(abierto ? null : v.nombre)} style={{ cursor: "pointer" }} title="Ver lo cobrado mes a mes">
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "3px" }}>
+                          <span style={{ fontSize: "12px", color: TEXT }}>{abierto ? "▾" : "▸"} {v.nombre}</span>
+                          <span style={{ fontSize: "11px", color: MUTED }}>{formatCurrency(v.total_comisiones)}</span>
+                        </div>
+                        <div style={{ background: NAV3, borderRadius: "4px", height: "6px" }}>
+                          <div style={{ width: `${pct}%`, height: "6px", borderRadius: "4px", background: color, transition: "width 0.6s" }} />
+                        </div>
                       </div>
-                      <div style={{ background: NAV3, borderRadius: "4px", height: "6px" }}>
-                        <div style={{ width: `${pct}%`, height: "6px", borderRadius: "4px", background: color, transition: "width 0.6s" }} />
-                      </div>
+                      {abierto && (
+                        <div style={{ margin: "8px 0 4px", padding: "10px", background: NAV, borderRadius: "8px", border: `0.5px solid ${NAV3}` }}>
+                          <div style={{ fontSize: "11px", color: MUTED, marginBottom: "6px" }}>Cobrado mes a mes (por fecha de pago) · total cobrado {formatCurrency(v.cobrado || 0)} de {formatCurrency(v.total_comisiones)}</div>
+                          {(v.cobrado_por_mes ?? []).length === 0 ? <div style={{ fontSize: "12px", color: MUTED, marginBottom: "6px" }}>Todavía no cobró ninguna comisión de {anio}.</div> : (
+                            <table style={{ width: "100%", fontSize: "11px", color: TEXT, borderCollapse: "collapse", marginBottom: "8px" }}>
+                              <tbody>{v.cobrado_por_mes.map((m: any) => (
+                                <tr key={m.mes} style={{ borderTop: `0.5px solid ${NAV3}` }}><td style={{ padding: "3px 4px" }}>{MONTH_LABELS[m.mes.slice(5, 7)] ?? m.mes} {m.mes.slice(0, 4)}</td><td style={{ textAlign: "right", fontFamily: "monospace", color: GREEN_T }}>{formatCurrency(m.importe)}</td></tr>
+                              ))}</tbody>
+                            </table>
+                          )}
+                          <div style={{ fontSize: "11px", color: MUTED, marginBottom: "4px" }}>Comisiones del año</div>
+                          <table style={{ width: "100%", fontSize: "11px", color: TEXT, borderCollapse: "collapse" }}>
+                            <thead><tr style={{ color: MUTED }}><th style={{ textAlign: "left", padding: "3px 4px" }}>Período</th><th style={{ textAlign: "right" }}>Importe</th><th style={{ textAlign: "left", paddingLeft: "8px" }}>Estado</th><th style={{ textAlign: "left" }}>Pago</th></tr></thead>
+                            <tbody>{(v.comisiones ?? []).map((c: any) => (
+                              <tr key={c.id} style={{ borderTop: `0.5px solid ${NAV3}` }}><td style={{ padding: "3px 4px", fontFamily: "monospace" }}>{c.periodo}</td><td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(c.importe)}</td><td style={{ paddingLeft: "8px" }}>{c.estado}</td><td>{c.fecha_pago ? formatDate(c.fecha_pago) : "—"}</td></tr>
+                            ))}</tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -246,35 +271,8 @@ export default function ComercialDashboardPage() {
           </div>
         </div>
 
-        {/* Bottom: Comisiones + TOP acuerdos */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", padding: "0 28px 28px" }}>
-
-          {/* Comisiones vendedores tabla */}
-          <div style={{ background: NAV2, borderRadius: "14px", padding: "18px", border: `0.5px solid ${NAV3}` }}>
-            <div style={{ fontSize: "11px", letterSpacing: "1.5px", color: MUTED, textTransform: "uppercase", marginBottom: "12px" }}>Comisiones vendedores</div>
-            {topVendedores.length === 0 ? (
-              <div style={{ fontSize: "12px", color: MUTED }}>Sin datos</div>
-            ) : (
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
-                <thead>
-                  <tr style={{ borderBottom: `0.5px solid ${NAV3}` }}>
-                    <th style={{ textAlign: "left", padding: "6px 8px", color: MUTED, fontWeight: "600", fontSize: "10px" }}>Vendedor</th>
-                    <th style={{ textAlign: "right", padding: "6px 8px", color: MUTED, fontWeight: "600", fontSize: "10px" }}>Comisiones</th>
-                    <th style={{ textAlign: "right", padding: "6px 8px", color: MUTED, fontWeight: "600", fontSize: "10px" }}>Acuerdos</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {topVendedores.map((v: any, i: number) => (
-                    <tr key={i} style={{ borderBottom: `0.5px solid ${NAV3}` }}>
-                      <td style={{ padding: "7px 8px", color: TEXT }}>{v.nombre}</td>
-                      <td style={{ padding: "7px 8px", textAlign: "right", color: GREEN_T, fontFamily: "monospace" }}>{formatCurrency(v.total_comisiones)}</td>
-                      <td style={{ padding: "7px 8px", textAlign: "right", color: MUTED }}>{v.cant_comisiones}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+        {/* Bottom: TOP acuerdos y clientes comerciales */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "12px", padding: "0 28px 12px" }}>
 
           {/* TOP acuerdos */}
           <div style={{ background: NAV2, borderRadius: "14px", padding: "18px", border: `0.5px solid ${NAV3}` }}>
@@ -306,6 +304,10 @@ export default function ComercialDashboardPage() {
               </table>
             )}
           </div>
+        </div>
+        <div style={{ margin: "0 28px 28px", background: NAV2, borderRadius: "14px", padding: "18px", border: `0.5px solid ${NAV3}` }}>
+          <div style={{ fontSize: "11px", letterSpacing: "1.5px", color: MUTED, textTransform: "uppercase", marginBottom: "10px" }}>Proyectado vs real por cliente · <a href="/comercial/clientes" style={{ color: AMBER_T }}>ver pantalla completa</a></div>
+          <ClientesComercial compacto anios={data?.anios} />
         </div>
       </div>
     </AppLayout>

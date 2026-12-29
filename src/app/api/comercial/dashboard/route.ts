@@ -63,6 +63,22 @@ export async function GET(req: NextRequest) {
       SELECT empleado AS nombre, SUM(importe) AS total_comisiones, COUNT(id) AS cant_comisiones
       FROM comisiones WHERE substr(periodo,1,4) = ? AND importe > 0
       GROUP BY empleado ORDER BY total_comisiones DESC LIMIT 10`, [anio]);
+    // Desplegable de cada comercial: sus comisiones del año y lo efectivamente cobrado mes a mes (por fecha de pago)
+    const comisionesAnio = await db.all(
+      `SELECT id, empleado, periodo, importe, estado, fecha_pago FROM comisiones WHERE substr(periodo,1,4) = ? AND importe > 0 ORDER BY periodo, id`, [anio]);
+    for (const v of topVendedores as any[]) {
+      const mias = comisionesAnio.filter((c: any) => c.empleado === v.nombre);
+      const porMes = new Map<string, number>();
+      for (const c of mias) {
+        if (c.estado === "pagada" && c.fecha_pago) {
+          const m = String(c.fecha_pago).slice(0, 7);
+          porMes.set(m, Math.round(((porMes.get(m) || 0) + Number(c.importe)) * 100) / 100);
+        }
+      }
+      v.comisiones = mias;
+      v.cobrado_por_mes = Array.from(porMes.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([mes, importe]) => ({ mes, importe }));
+      v.cobrado = Math.round(mias.filter((c: any) => c.estado === "pagada").reduce((a: number, c: any) => a + Number(c.importe), 0) * 100) / 100;
+    }
 
     const fact = await db.get(`SELECT COALESCE(SUM(${IMP}),0) AS total FROM facturas_emitidas WHERE substr(fecha_emision,1,4) = ? AND COALESCE(moneda,'ARS') NOT IN ('USD','DOL')`, [anio]);
     const cost = await db.get(`SELECT COALESCE(SUM(${IMP}),0) AS total FROM facturas_recibidas WHERE substr(fecha_emision,1,4) = ? AND COALESCE(moneda,'ARS') NOT IN ('USD','DOL')`, [anio]);

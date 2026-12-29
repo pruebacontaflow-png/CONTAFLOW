@@ -46,11 +46,9 @@ export function VerAcuerdo({ id, texto = "Ver acuerdo" }: { id: number; texto?: 
                 <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "12px", color: "var(--c-text-2)", margin: 0 }}>{a.detalle || a.notas}</pre>
               </>
             )}
-            {a.archivo_word ? (
-              <a href={`/api/archivo?path=${encodeURIComponent("datos/2025/comercial/" + a.archivo_word)}`} style={{ display: "inline-flex", gap: "5px", alignItems: "center", marginTop: "14px", fontSize: "13px", color: "var(--color-primary-text)" }}>
-                <Download size={13} /> Descargar acuerdo firmado (Word)
-              </a>
-            ) : <div style={{ marginTop: "14px", fontSize: "12px", color: "var(--c-text-muted)" }}>Sin documento adjunto</div>}
+            <a href={`/api/acuerdos-comerciales/${a.id}/pdf?descargar=1`} style={{ display: "inline-flex", gap: "5px", alignItems: "center", marginTop: "14px", fontSize: "13px", color: "var(--color-primary-text)" }}>
+              <Download size={13} /> Descargar acuerdo (PDF)
+            </a>
           </div>
         </div>
       )}

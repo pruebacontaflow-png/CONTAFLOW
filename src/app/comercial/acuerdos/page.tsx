@@ -120,7 +120,7 @@ export default function AcuerdosPage() {
                         <div>
                           <div style={{ fontSize: "12px", fontWeight: 700, marginBottom: "6px" }}>Datos de la campaña (según acuerdo firmado)</div>
                           <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "12px", color: "var(--c-text-2)", margin: 0 }}>{a.detalle || a.notas || "—"}</pre>
-                          {a.archivo_word ? <div style={{ marginTop: "8px", fontSize: "12px" }}><a href={`/api/archivo?path=${encodeURIComponent("datos/2025/comercial/" + a.archivo_word)}`} style={{ color: "var(--color-primary-text)" }}>Descargar acuerdo (Word)</a></div> : null}
+                          <div style={{ marginTop: "8px", fontSize: "12px" }}><a href={`/api/acuerdos-comerciales/${a.id}/pdf?descargar=1`} style={{ color: "var(--color-primary-text)" }}>Descargar acuerdo (PDF)</a></div>
                         </div>
                         <div>
                           <div style={{ fontSize: "12px", fontWeight: 700, marginBottom: "6px" }}>Desglose mensual (planilla de comisiones)</div>

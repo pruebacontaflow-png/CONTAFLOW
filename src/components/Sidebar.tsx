@@ -86,6 +86,7 @@ export const NAV_GROUPS = [
     icon: BarChart2,
     items: [
       { href: "/comercial/dashboard", label: "Dashboard Comercial", icon: BarChart2 },
+      { href: "/comercial/clientes", label: "Clientes comerciales", icon: Users },
       { href: "/comercial/acuerdos", label: "Acuerdos", icon: FileText },
       { href: "/comercial/comisiones", label: "Comisiones", icon: Percent },
       { href: "/comercial/comerciales", label: "Comerciales", icon: UserCheck },

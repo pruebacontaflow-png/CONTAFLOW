@@ -5,6 +5,18 @@ import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "next-auth/react";
 import { Plus, Edit2, Trash2, X, Search } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { TablaFiltrable } from "@/components/TablaFiltrable";
+
+const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+/** Meses que cubre el período de una comisión: "2025-01/03" → enero a marzo de 2025; "2026-02" o "2025/11" → un mes. */
+function mesesDelPeriodo(periodo: string): { anio: number; desde: number; hasta: number } | null {
+  const m = /^(\d{4})[-/](\d{1,2})(?:[-/](\d{1,2}))?/.exec(String(periodo || "").trim());
+  if (!m) return null;
+  const desde = Number(m[2]);
+  const hasta = m[3] && Number(m[3]) >= desde && Number(m[3]) <= 12 ? Number(m[3]) : desde;
+  return { anio: Number(m[1]), desde, hasta };
+}
 
 const ESTADOS: Record<string, { label: string; cls: string }> = {
   pendiente: { label: "Pendiente", cls: "badge-yellow" },
@@ -25,6 +37,8 @@ export default function ComisionesPage() {
   const [porCobrado, setPorCobrado] = useState<{ reglas: any[]; calculos: any[] }>({ reglas: [], calculos: [] });
   const [loading, setLoading] = useState(true);
   const [estadoFilter, setEstadoFilter] = useState("");
+  const [anioFiltro, setAnioFiltro] = useState("");
+  const [mesFiltro, setMesFiltro] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
@@ -68,7 +82,28 @@ export default function ComisionesPage() {
     fetch_();
   };
 
-  const totalPendiente = comisiones.filter(c => c.estado === "pendiente").reduce((a, c) => a + c.importe, 0);
+  // Período: año y mes (la comisión de varios meses, como "2025-01/03", entra si cubre el mes elegido)
+  const aniosDisp = Array.from(new Set(comisiones.map(c => mesesDelPeriodo(c.periodo)?.anio).filter(Boolean) as number[])).sort((a, b) => b - a);
+  const delPeriodo = comisiones.filter(c => {
+    if (!anioFiltro && !mesFiltro) return true;
+    const r = mesesDelPeriodo(c.periodo);
+    if (!r) return false;
+    if (anioFiltro && r.anio !== Number(anioFiltro)) return false;
+    if (mesFiltro && !(Number(mesFiltro) >= r.desde && Number(mesFiltro) <= r.hasta)) return false;
+    return true;
+  });
+  // Cobrado mes a mes (fecha de pago) de lo que se ve
+  const cobradoPorMes = new Map<string, Map<string, number>>();
+  for (const c of delPeriodo) if (c.estado === "pagada" && c.fecha_pago) {
+    const mes = String(c.fecha_pago).slice(0, 7);
+    if (!cobradoPorMes.has(mes)) cobradoPorMes.set(mes, new Map());
+    const m = cobradoPorMes.get(mes)!; m.set(c.empleado, (m.get(c.empleado) || 0) + Number(c.importe || 0));
+  }
+  const empleados = Array.from(new Set(delPeriodo.map(c => c.empleado)));
+  const [enTabla, setEnTabla] = useState<any[] | null>(null);
+  const visibles = enTabla ?? delPeriodo;
+
+  const totalPendiente = visibles.filter(c => c.estado === "pendiente").reduce((a, c) => a + c.importe, 0);
 
   return (
     <AppLayout>
@@ -78,6 +113,14 @@ export default function ComisionesPage() {
           <select value={estadoFilter} onChange={e => setEstadoFilter(e.target.value)} style={{ padding: "5px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid var(--c-line)" }}>
             <option value="">Todos los estados</option>
             {Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+          <select aria-label="Año" value={anioFiltro} onChange={e => setAnioFiltro(e.target.value)} style={{ padding: "5px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid var(--c-line)", width: "auto" }}>
+            <option value="">Todos los años</option>
+            {aniosDisp.map(a => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <select aria-label="Mes" value={mesFiltro} onChange={e => setMesFiltro(e.target.value)} style={{ padding: "5px 10px", fontSize: "13px", borderRadius: "7px", border: "0.5px solid var(--c-line)", width: "auto" }}>
+            <option value="">Todos los meses</option>
+            {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
           </select>
           {isAdmin && <button className="btn-primary" onClick={() => { setForm({ ...emptyForm }); setEditId(null); setError(""); setShowForm(true); }} style={{ display: "flex", alignItems: "center", gap: "6px" }}><Plus size={14} /> Nueva comisión</button>}
         </div>
@@ -98,10 +141,10 @@ export default function ComisionesPage() {
             ))}
           </div>
         ))}
-        {comisiones.length > 0 && (
+        {visibles.length > 0 && (
           <div style={{ display: "flex", gap: "12px", marginBottom: "20px", flexWrap: "wrap" }}>
-            {Array.from(new Set(comisiones.map(c => c.empleado))).map(emp => {
-              const rows = comisiones.filter(c => c.empleado === emp);
+            {Array.from(new Set(visibles.map(c => c.empleado))).map(emp => {
+              const rows = visibles.filter(c => c.empleado === emp);
               const total = rows.reduce((a, c) => a + (c.importe || 0), 0);
               const pagado = rows.filter(c => c.estado === "pagada").reduce((a, c) => a + (c.importe || 0), 0);
               return (
@@ -121,34 +164,52 @@ export default function ComisionesPage() {
           </div>
         )}
 
+        {cobradoPorMes.size > 0 && (
+          <details style={{ background: "var(--color-card)", borderRadius: "10px", border: "0.5px solid var(--color-border)", padding: "10px 16px", marginBottom: "16px" }}>
+            <summary style={{ cursor: "pointer", fontSize: "13px", fontWeight: 600 }}>Cobrado mes a mes por comercial (por fecha de pago, de las comisiones que se ven)</summary>
+            <table className="data-table" style={{ marginTop: "10px", fontSize: "12px" }}>
+              <thead><tr><th>Mes</th>{empleados.map(e => <th key={e} style={{ textAlign: "right" }}>{e}</th>)}<th style={{ textAlign: "right" }}>Total</th></tr></thead>
+              <tbody>
+                {Array.from(cobradoPorMes.keys()).sort().map(mes => {
+                  const fila = cobradoPorMes.get(mes)!;
+                  return (<tr key={mes}><td>{MESES[Number(mes.slice(5, 7)) - 1]} {mes.slice(0, 4)}</td>{empleados.map(e => <td key={e} style={{ textAlign: "right" }}>{fila.get(e) ? formatCurrency(fila.get(e)!) : "—"}</td>)}<td style={{ textAlign: "right", fontWeight: 700 }}>{formatCurrency(Array.from(fila.values()).reduce((a, b) => a + b, 0))}</td></tr>);
+                })}
+              </tbody>
+            </table>
+          </details>
+        )}
+
         <div style={{ background: "var(--color-card)", borderRadius: "12px", border: "0.5px solid var(--color-border)", overflow: "hidden" }}>
           {loading ? <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div> : (
-            <table className="data-table">
-              <thead><tr><th>Comercial</th><th>Período</th><th style={{ textAlign: "right" }}>Base (ingresos − gastos)</th><th style={{ textAlign: "right" }}>% comisión</th><th style={{ textAlign: "right" }}>% cumplimiento</th><th style={{ textAlign: "right" }}>Importe</th><th>Estado</th><th>Pago</th><th>Factura / observaciones</th>{isAdmin && <th></th>}</tr></thead>
-              <tbody>
-                {comisiones.length === 0 ? (
-                  <tr><td colSpan={10} style={{ textAlign: "center", padding: "32px", color: "var(--c-text-muted)" }}>Sin comisiones</td></tr>
-                ) : comisiones.map(c => (
-                  <tr key={c.id}>
-                    <td style={{ fontWeight: "500" }}>{c.empleado}</td>
-                    <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{c.periodo}</td>
-                    <td style={{ textAlign: "right" }}>{c.base_calculo > 0 ? formatCurrency(c.base_calculo) : "—"}</td>
-                    <td style={{ textAlign: "right" }}>{c.porcentaje > 0 ? `${c.porcentaje}%` : "—"}{c.pct_comision != null && c.pct_comision !== 100 ? <div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>factor {c.pct_comision}%</div> : null}</td>
-                    <td style={{ textAlign: "right" }}>{c.pct_cumplimiento != null ? `${Number(c.pct_cumplimiento).toLocaleString("es-AR", { maximumFractionDigits: 1 })}%` : "—"}</td>
-                    <td style={{ textAlign: "right", fontWeight: "700" }}>{formatCurrency(c.importe)}</td>
-                    <td><span className={`badge ${ESTADOS[c.estado]?.cls || "badge-gray"}`}>{ESTADOS[c.estado]?.label || c.estado}</span></td>
-                    <td style={{ fontSize: "12px" }}>{c.fecha_pago ? formatDate(c.fecha_pago) : "—"}</td>
-                    <td style={{ fontSize: "12px", color: c.coincide_factura === 0 || c.estado === "sin factura" ? "var(--color-negative-text)" : "var(--color-text-secondary)", maxWidth: "340px" }}>{c.notas || "—"}</td>
-                    {isAdmin && <td>
-                      <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
+            <TablaFiltrable<any>
+              filas={delPeriodo} rowKey={c => c.id} vacio="Sin comisiones" onFiltradas={setEnTabla}
+              columnas={[
+                { key: "empleado", titulo: "Comercial", valor: c => c.empleado, cellStyle: { fontWeight: "500" } },
+                { key: "periodo", titulo: "Período", valor: c => c.periodo, cellStyle: { fontFamily: "monospace", fontSize: "12px" } },
+                { key: "base", titulo: "Base (ingresos − gastos)", tipo: "numero", align: "right", valor: c => Number(c.base_calculo || 0), render: c => c.base_calculo > 0 ? formatCurrency(c.base_calculo) : "—" },
+                { key: "pct", titulo: "% comisión", tipo: "numero", align: "right", valor: c => Number(c.porcentaje || 0), render: c => (
+                  <>{c.porcentaje > 0 ? `${c.porcentaje}%` : "—"}{c.pct_comision != null && c.pct_comision !== 100 ? <div style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>factor {c.pct_comision}%</div> : null}</>
+                ) },
+                { key: "cumpl", titulo: "% cumplimiento", tipo: "numero", align: "right", valor: c => c.pct_cumplimiento, render: c => c.pct_cumplimiento != null ? `${Number(c.pct_cumplimiento).toLocaleString("es-AR", { maximumFractionDigits: 1 })}%` : "—" },
+                { key: "importe", titulo: "Importe", tipo: "numero", align: "right", valor: c => Number(c.importe || 0), cellStyle: { fontWeight: "700" }, render: c => formatCurrency(c.importe) },
+                { key: "estado", titulo: "Estado", valor: c => ESTADOS[c.estado]?.label || c.estado, render: c => <span className={`badge ${ESTADOS[c.estado]?.cls || "badge-gray"}`}>{ESTADOS[c.estado]?.label || c.estado}</span> },
+                { key: "pago", titulo: "Fecha de pago", tipo: "fecha", valor: c => c.fecha_pago || "", cellStyle: { fontSize: "12px" }, render: c => c.fecha_pago ? formatDate(c.fecha_pago) : "—" },
+                { key: "notas", titulo: "Notas", valor: c => c.notas || "", render: c => <span style={{ fontSize: "12px", color: c.coincide_factura === 0 || c.estado === "sin factura" ? "var(--color-negative-text)" : "var(--color-text-secondary)", display: "block", maxWidth: "340px" }}>{c.notas || "—"}</span> },
+                ...(isAdmin ? [{ key: "acc", titulo: "", filtrable: false, render: (c: any) => (
+                  <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
                         <button onClick={() => openEdit(c)} style={iconBtn}><Edit2 size={13} /></button>
                         <button onClick={() => handleDelete(c.id)} style={{ ...iconBtn, color: "var(--color-negative-text)" }}><Trash2 size={13} /></button>
                       </div>
-                    </td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                ) }] : []),
+              ]}
+              pie={(f, n) => (
+                <tr style={{ fontWeight: 700, background: "var(--c-surface)" }}>
+                  <td colSpan={5} style={{ textAlign: "right" }}>Total de las {f.length} comisiones que se ven</td>
+                  <td style={{ textAlign: "right" }}>{formatCurrency(f.reduce((a, c) => a + Number(c.importe || 0), 0))}</td>
+                  <td colSpan={n - 6}></td>
+                </tr>
+              )}
+            />
           )}
         </div>
       </div>
