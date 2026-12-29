@@ -3,7 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { esNC, validarNetosPorProveedor } from "@/lib/lotes-pagos-util";
-import { ejecutarLote, ErrorLote } from "@/lib/lotes-ejecucion";
+import { ejecutarLote, ErrorLote, previsualizarLote } from "@/lib/lotes-ejecucion";
+import { estadoComprobantesLote } from "@/lib/comprobantes-pago";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -28,7 +29,11 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
        WHERE lpi.lote_id = ?`,
       [params.id]
     );
-    return NextResponse.json({ ...lote, items });
+    // Lote aprobado: retención calculada antes del pago y monto neto a pagar por proveedor (lo que sale por banco)
+    const previa = ["pendiente", "aprobado"].includes((lote as any).estado) ? await previsualizarLote(Number(params.id)) : null;
+    // Lote ejecutado: cuántos comprobantes de pago tiene y cuántos faltan
+    const comprobantes = (lote as any).estado === "ejecutado" ? await estadoComprobantesLote(Number(params.id)) : null;
+    return NextResponse.json({ ...lote, items, previa, comprobantes });
   } catch {
     return NextResponse.json({ error: "Error interno" }, { status: 500 });
   }

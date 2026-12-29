@@ -6,6 +6,106 @@ import { actualizarEstadoFacturas, generarCertificados } from "@/lib/ordenes-pag
 
 export class ErrorLote extends Error {}
 
+type RetGuardar = { config_id: number; tipo: string; descripcion: string; codigo_regimen: string; base_calculo: number; alicuota: number; importe: number };
+
+/** Retención de un proveedor para un pago (régimen 094, acumulado mensual, exenciones). La usa la ejecución del lote y la vista previa del lote aprobado. */
+async function calcularRetencionesGrupo(
+  grupo: { proveedorId: number | null }, totalNetoFacturas: number, fechaPago: string, retConfig: any[], numero: string, avisos: string[]
+): Promise<{ totalRet: number; retsAGuardar: RetGuardar[] }> {
+  let totalRet = 0;
+  const retsAGuardar: { config_id: number; tipo: string; descripcion: string; codigo_regimen: string; base_calculo: number; alicuota: number; importe: number }[] = [];
+
+  for (const cfg of retConfig) {
+    if (cfg.tipo !== "ganancias_sicore") continue;
+    const base = totalNetoFacturas;
+    if (base <= 0) continue;
+
+    let acumuladoMes = 0;
+    if (cfg.acumula_mensual && grupo.proveedorId) {
+      const mes = fechaPago.slice(0, 7);
+      const acRow: any = await db.get(
+        `SELECT COALESCE(SUM(ra.base_calculo), 0) AS acum
+         FROM retenciones_aplicadas ra
+         JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
+         WHERE ${SQL_MISMO_REGIMEN} AND op.proveedor_id = ?
+           AND substr(op.fecha, 1, 7) = ?
+           AND op.estado IN ('emitida','pagada')`,
+        [cfg.id, cfg.codigo_regimen, grupo.proveedorId, mes]
+      );
+      acumuladoMes = Number(acRow?.acum) || 0;
+    }
+
+    const mni = Number(cfg.minimo_no_imponible) || 0;
+    const alic = Number(cfg.alicuota) || 0;
+    let importe = 0;
+    if (cfg.acumula_mensual) {
+      if (acumuladoMes + base > mni) {
+        importe = Math.max(0, (acumuladoMes + base - mni) * alic);
+        // Restar lo ya retenido este mes
+        const yaRetenidoRow: any = await db.get(
+          `SELECT COALESCE(SUM(ra.importe), 0) AS ya
+           FROM retenciones_aplicadas ra
+           JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
+           WHERE ${SQL_MISMO_REGIMEN} AND op.proveedor_id = ?
+             AND substr(op.fecha, 1, 7) = ?
+             AND op.estado IN ('emitida','pagada')`,
+          [cfg.id, cfg.codigo_regimen, grupo.proveedorId, fechaPago.slice(0, 7)]
+        );
+        importe = Math.max(0, importe - (Number(yaRetenidoRow?.ya) || 0));
+      }
+    } else {
+      if (base > mni) importe = (base - mni) * alic;
+    }
+    // Exención / certificado de exclusión vigente del proveedor
+    if (importe > 0 && grupo.proveedorId) {
+      const provEx: any = await db.get(`SELECT exento_ganancias, exento_iibb, exclusion_ganancias_cert, exclusion_ganancias_pct, exclusion_ganancias_desde, exclusion_ganancias_hasta FROM proveedores WHERE id = ?`, [grupo.proveedorId]);
+      const { factor, motivo } = factorRetencion(provEx, cfg.tipo, fechaPago);
+      if (factor < 1) { importe = importe * factor; avisos.push(`${numero}: ${motivo}${factor > 0 ? " — retención reducida" : " — no se retiene"}`); }
+    }
+    importe = Math.round(importe * 100) / 100;
+    if (importe > 0) {
+      totalRet += importe;
+      retsAGuardar.push({ config_id: cfg.id, tipo: cfg.tipo, descripcion: cfg.descripcion, codigo_regimen: cfg.codigo_regimen, base_calculo: base, alicuota: alic, importe });
+    }
+  }
+
+  return { totalRet, retsAGuardar };
+}
+
+/**
+ * Vista previa de un lote (antes de ejecutarlo): por proveedor, el bruto, la retención calculada y el monto neto a pagar,
+ * que es lo que sale por banco. Usa exactamente el mismo cálculo que la ejecución.
+ */
+export async function previsualizarLote(loteId: number): Promise<{ proveedor_id: number | null; nombre: string; bruto: number; retencion: number; neto: number; avisos: string[] }[]> {
+  const lote: any = await db.get(`SELECT * FROM lotes_pago WHERE id = ?`, [loteId]);
+  if (!lote) throw new ErrorLote("El lote no existe");
+  const items: any[] = await db.all(
+    `SELECT lpi.*, fr.proveedor_id AS fr_proveedor_id, fr.importe_neto AS fr_importe_neto, fr.importe_total AS fr_importe_total, fr.tipo_comprobante AS fr_tipo
+     FROM lotes_pago_items lpi LEFT JOIN facturas_recibidas fr ON fr.id = lpi.factura_id WHERE lpi.lote_id = ?`, [loteId]);
+  const fechaPago = lote.fecha_pago || lote.fecha || new Date().toISOString().split("T")[0];
+  const retConfig: any[] = await db.all(`SELECT * FROM retenciones_config WHERE activo=1`, []);
+  const grupos = new Map<string, { items: any[]; proveedorId: number | null; nombre: string }>();
+  for (const item of items) {
+    const provId = item.proveedor_id || item.fr_proveedor_id;
+    const key = provId ? String(provId) : (item.cuit || item.proveedor || "sin_proveedor");
+    if (!grupos.has(key)) grupos.set(key, { items: [], proveedorId: provId ? Number(provId) : null, nombre: item.proveedor || "" });
+    grupos.get(key)!.items.push(item);
+  }
+  const out = [];
+  for (const g of Array.from(grupos.values())) {
+    const bruto = g.items.reduce((s: number, i: any) => s + (Number(i.importe) || 0), 0);
+    const base = g.items.filter((i: any) => !i.sin_retencion).reduce((s: number, i: any) => {
+      const total = Number(i.fr_importe_total), neto = Number(i.fr_importe_neto), pago = Number(i.importe) || 0;
+      return s + (neto && total ? neto * pago / total : pago);
+    }, 0);
+    const avisos: string[] = [];
+    const { totalRet } = await calcularRetencionesGrupo(g, base, fechaPago, retConfig, "", avisos);
+    out.push({ proveedor_id: g.proveedorId, nombre: g.nombre, bruto, retencion: totalRet, neto: bruto - totalRet, avisos });
+  }
+  return out;
+}
+
+
 /**
  * Ejecuta un lote aprobado: genera sola una OP por proveedor (con sus facturas, retenciones,
  * certificado y asiento de pago), marca las facturas pagadas y deja todo pendiente de conciliar.
@@ -64,62 +164,7 @@ export async function ejecutarLote(loteId: number): Promise<{ avisos: string[]; 
     const numero = `${prefix}${String(next).padStart(4, "0")}`;
 
     // Calcular retenciones (régimen 094, acumulado mensual)
-    let totalRet = 0;
-    const retsAGuardar: { config_id: number; tipo: string; descripcion: string; codigo_regimen: string; base_calculo: number; alicuota: number; importe: number }[] = [];
-
-    for (const cfg of retConfig) {
-      if (cfg.tipo !== "ganancias_sicore") continue;
-      const base = totalNetoFacturas;
-      if (base <= 0) continue;
-
-      let acumuladoMes = 0;
-      if (cfg.acumula_mensual && grupo.proveedorId) {
-        const mes = fechaPago.slice(0, 7);
-        const acRow: any = await db.get(
-          `SELECT COALESCE(SUM(ra.base_calculo), 0) AS acum
-           FROM retenciones_aplicadas ra
-           JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
-           WHERE ${SQL_MISMO_REGIMEN} AND op.proveedor_id = ?
-             AND substr(op.fecha, 1, 7) = ?
-             AND op.estado IN ('emitida','pagada')`,
-          [cfg.id, cfg.codigo_regimen, grupo.proveedorId, mes]
-        );
-        acumuladoMes = Number(acRow?.acum) || 0;
-      }
-
-      const mni = Number(cfg.minimo_no_imponible) || 0;
-      const alic = Number(cfg.alicuota) || 0;
-      let importe = 0;
-      if (cfg.acumula_mensual) {
-        if (acumuladoMes + base > mni) {
-          importe = Math.max(0, (acumuladoMes + base - mni) * alic);
-          // Restar lo ya retenido este mes
-          const yaRetenidoRow: any = await db.get(
-            `SELECT COALESCE(SUM(ra.importe), 0) AS ya
-             FROM retenciones_aplicadas ra
-             JOIN ordenes_pago op ON op.id = ra.orden_pago_id AND COALESCE(ra.anulada,0)=0
-             WHERE ${SQL_MISMO_REGIMEN} AND op.proveedor_id = ?
-               AND substr(op.fecha, 1, 7) = ?
-               AND op.estado IN ('emitida','pagada')`,
-            [cfg.id, cfg.codigo_regimen, grupo.proveedorId, fechaPago.slice(0, 7)]
-          );
-          importe = Math.max(0, importe - (Number(yaRetenidoRow?.ya) || 0));
-        }
-      } else {
-        if (base > mni) importe = (base - mni) * alic;
-      }
-      // Exención / certificado de exclusión vigente del proveedor
-      if (importe > 0 && grupo.proveedorId) {
-        const provEx: any = await db.get(`SELECT exento_ganancias, exento_iibb, exclusion_ganancias_cert, exclusion_ganancias_pct, exclusion_ganancias_desde, exclusion_ganancias_hasta FROM proveedores WHERE id = ?`, [grupo.proveedorId]);
-        const { factor, motivo } = factorRetencion(provEx, cfg.tipo, fechaPago);
-        if (factor < 1) { importe = importe * factor; avisos.push(`${numero}: ${motivo}${factor > 0 ? " — retención reducida" : " — no se retiene"}`); }
-      }
-      importe = Math.round(importe * 100) / 100;
-      if (importe > 0) {
-        totalRet += importe;
-        retsAGuardar.push({ config_id: cfg.id, tipo: cfg.tipo, descripcion: cfg.descripcion, codigo_regimen: cfg.codigo_regimen, base_calculo: base, alicuota: alic, importe });
-      }
-    }
+    const { totalRet, retsAGuardar } = await calcularRetencionesGrupo(grupo, totalNetoFacturas, fechaPago, retConfig, numero, avisos);
 
     const neto = totalBruto - totalRet;
 
@@ -193,6 +238,6 @@ export async function ejecutarLote(loteId: number): Promise<{ avisos: string[]; 
     if (!asiento.id) avisos.push(`${numero}: no se generó el asiento de pago (${asiento.motivo})`);
   }
 
-  await db.run(`UPDATE lotes_pago SET estado='ejecutado' WHERE id=?`, [loteId]);
+  await db.run(`UPDATE lotes_pago SET estado='ejecutado', ejecutado_en=datetime('now','localtime'), comprobantes_completos_en=NULL WHERE id=?`, [loteId]);
   return { avisos, ops: opsCreadas };
 }

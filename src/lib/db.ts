@@ -1201,6 +1201,10 @@ async function initializeSchema() {
 
   await c.execute(`DELETE FROM parametros WHERE clave IN ('retenciones_sole_carpeta','mail_sole_destinatario','mail_sole_cc','mail_instructivo_ruta','automatico_mails_fecha')`);
 
+  // Comprobantes de pago atados al lote: se buscan desde que el lote se ejecuta hasta encontrar todos
+  await addColumnIfMissing("lotes_pago", "ejecutado_en TEXT");
+  await addColumnIfMissing("lotes_pago", "comprobantes_completos_en TEXT");
+
   // Quién queda afuera de los lotes de pago desde una fecha (regla de Ro)
   await addColumnIfMissing("proveedores", "excluir_lote_desde TEXT DEFAULT ''");  // desde esta fecha no entra en los lotes de pago
   const sembrado = await c.execute(`SELECT valor FROM parametros WHERE clave='seed_reglas_proveedores_v1'`);

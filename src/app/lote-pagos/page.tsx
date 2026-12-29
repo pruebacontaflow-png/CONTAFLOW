@@ -51,6 +51,8 @@ export default function LotePagosPage() {
   const [selItems, setSelItems] = useState<Set<number>>(new Set());
   const [ncSel, setNcSel] = useState<Set<number>>(new Set());
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
+  const [buscandoComp, setBuscandoComp] = useState(false);
+  const [msgComp, setMsgComp] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -100,6 +102,18 @@ export default function LotePagosPage() {
     else if (d.avisos?.length) alert("Lote ejecutado. Avisos:\n" + d.avisos.join("\n"));
     fetchLotes();
     openDetail(id);
+  };
+
+  const buscarComprobantes = async (id: number) => {
+    setBuscandoComp(true); setMsgComp("");
+    try {
+      const r = await fetch(`/api/lotes-pagos/${id}/comprobantes`, { method: "POST" });
+      const d = await r.json();
+      setMsgComp(d.error || d.resumen || "");
+      await openDetail(id);
+      fetchLotes && fetchLotes();
+    } catch { setMsgComp("No se pudo buscar en el Drive."); }
+    setBuscandoComp(false);
   };
 
   const cambiarEstado = (id: number, estado: string) => putLote(id, { estado });
@@ -306,7 +320,7 @@ export default function LotePagosPage() {
                           {prioritario && <span style={{ display: "flex", alignItems: "center", gap: "3px", background: "var(--tint-red)", color: "var(--color-negative-text)", fontSize: "10px", fontWeight: "700", padding: "2px 7px", borderRadius: "12px" }}><AlertTriangle size={9} /> Prioritario</span>}
                         </div>
                         <div style={{ fontSize: "12px", color: "var(--c-text-muted)", marginTop: "2px" }}>
-                          Creado {formatDate(l.fecha)} · {Number(l.cant_proveedores) || cant} pago{(Number(l.cant_proveedores) || cant) !== 1 ? "s" : ""}
+                          Creado {formatDate(l.fecha)} · {Number(l.cant_proveedores) || cant} pago{(Number(l.cant_proveedores) || cant) !== 1 ? "s" : ""}{l.estado === "ejecutado" && Number(l.ops_total) > 0 && (l.comprobantes_completos_en ? " · comprobantes completos" : ` · comprobantes ${Number(l.ops_con_comprobante)} de ${Number(l.ops_total)}`)}
                         </div>
                       </td>
                       <td style={{ padding: "14px 12px", fontSize: "13px", color: "var(--c-text-2)" }}>
@@ -384,11 +398,27 @@ export default function LotePagosPage() {
                                 </div>
                               )}
 
+                              {selected.estado === "ejecutado" && selected.comprobantes && selected.comprobantes.total > 0 && (
+                                <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "10px", fontSize: "13px" }} onClick={e => e.stopPropagation()}>
+                                  <span style={{ fontWeight: 600 }}>Comprobantes de pago: {selected.comprobantes.con} de {selected.comprobantes.total}</span>
+                                  {selected.comprobantes.completos
+                                    ? <span style={{ background: "var(--color-positive-light)", color: "var(--color-positive-text)", fontWeight: 600, fontSize: "11px", padding: "2px 8px", borderRadius: "10px" }}>Comprobantes completos</span>
+                                    : <span style={{ color: "var(--c-text-muted)" }}>faltan {selected.comprobantes.faltan} (se buscan solos a las 00:00)</span>}
+                                  {(puedeAprobar || puedeArmar) && !selected.comprobantes.completos && (
+                                    <button style={btnSec} disabled={buscandoComp} onClick={() => buscarComprobantes(selected.id)}>{buscandoComp ? "Buscando…" : "Buscar comprobantes ahora"}</button>
+                                  )}
+                                  {msgComp && <span style={{ color: "var(--c-text-muted)", fontSize: "12px" }}>{msgComp}</span>}
+                                </div>
+                              )}
+
                               {/* Items agrupados: una línea por proveedor, con el detalle desplegable */}
                               {(!selected?.items || selected.items.length === 0) ? (
                                 <div style={{ color: "var(--c-text-muted)", fontSize: "13px" }}>Este lote no tiene ítems.</div>
                               ) : (() => {
                                 const ejecutado = selected.estado === "ejecutado";
+                                const previaMap = new Map<string, any>((selected.previa || []).map((p: any) => [String(p.proveedor_id ?? p.nombre), p]));
+                                const compMap = new Map<number, any>((selected.comprobantes?.ops || []).map((o: any) => [o.op_id, o]));
+                                const conNeto = ejecutado || !!selected.previa;
                                 const grupos = new Map<string, any>();
                                 for (const it of selected.items) {
                                   const key = String(it.prov_id ?? it.proveedor_nombre ?? it.proveedor ?? "—");
@@ -400,6 +430,7 @@ export default function LotePagosPage() {
                                   grupos.set(key, g);
                                 }
                                 const lista = Array.from(grupos.values());
+                                if (selected.previa) for (const g of lista) { const p = previaMap.get(g.key); if (p) { g.op_neto = p.neto; g.op_ret = p.retencion; } }
                                 const colAcc = puedeAprobar && selected?.estado === "pendiente";
                                 return (
                                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
@@ -409,7 +440,7 @@ export default function LotePagosPage() {
                                       <th style={thStyle}>Proveedor</th>
                                       <th style={thStyle}>Comprobantes</th>
                                       <th style={{ ...thStyle, textAlign: "right" }}>{ejecutado ? "Facturas − NC" : "A pagar"}</th>
-                                      {ejecutado && <th style={{ ...thStyle, textAlign: "right" }}>Salió por banco</th>}
+                                      {conNeto && <th style={{ ...thStyle, textAlign: "right" }}>{ejecutado ? "Salió por banco" : "Neto a pagar (por banco)"}</th>}
                                       <th style={{ ...thStyle, textAlign: "center" }}>Nº OP</th>
                                       {colAcc && <th style={thStyle} />}
                                     </tr>
@@ -426,7 +457,7 @@ export default function LotePagosPage() {
                                             {g.facturas} factura{g.facturas !== 1 ? "s" : ""}{g.nc > 0 && <span style={{ color: "var(--color-positive-text)", fontWeight: 600 }}> · {g.nc} NC a favor</span>}
                                           </td>
                                           <td style={{ padding: "7px 10px", textAlign: "right", fontWeight: 700 }}>{formatCurrency(g.total)}</td>
-                                          {ejecutado && (
+                                          {conNeto && (
                                             <td style={{ padding: "7px 10px", textAlign: "right", fontWeight: 700 }}>
                                               {g.op_neto != null ? formatCurrency(g.op_neto) : "—"}
                                               {Number(g.op_ret) > 0 && <div style={{ fontSize: "10px", color: "var(--c-text-muted)", fontWeight: 400 }}>ret. {formatCurrency(g.op_ret)}</div>}
@@ -436,6 +467,9 @@ export default function LotePagosPage() {
                                             {g.op_numero
                                               ? <a href={`/api/ordenes-pago/${g.op_id}/pdf`} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: "var(--color-positive-text)", fontWeight: 600 }}>{g.op_numero}</a>
                                               : <span style={{ color: "var(--c-text-muted)" }}>—</span>}
+                                            {ejecutado && g.op_id && (compMap.get(Number(g.op_id))?.comprobante
+                                              ? <div><a href={`/api/pdf/${String(compMap.get(Number(g.op_id)).comprobante).trim().replace(/^facturas-pdf\//, "").split("/").map(encodeURIComponent).join("/")}`} target="_blank" rel="noreferrer" style={{ fontSize: "11px", color: "var(--color-positive-text)" }}>📎 comprobante</a></div>
+                                              : <div style={{ fontSize: "11px", color: "var(--c-text-muted)" }}>falta comprobante</div>)}
                                           </td>
                                           {colAcc && <td />}
                                         </tr>,
@@ -451,7 +485,7 @@ export default function LotePagosPage() {
                                                 {esNc ? <span style={{ background: "var(--color-positive-light)", color: "var(--color-positive-text)", fontWeight: 600, fontSize: "10px", padding: "1px 7px", borderRadius: "8px" }}>NC a favor</span> : (item.descripcion || "—")}
                                               </td>
                                               <td style={{ padding: "5px 10px", textAlign: "right", fontWeight: 600, color: esNc ? "var(--color-positive-text)" : undefined }}>{formatCurrency(item.importe)}</td>
-                                              {ejecutado && <td />}
+                                              {conNeto && <td />}
                                               <td />
                                               {colAcc && (
                                                 <td style={{ padding: "5px 10px", textAlign: "right" }}>
@@ -472,7 +506,7 @@ export default function LotePagosPage() {
                                       <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700, fontSize: "14px" }}>
                                         {formatCurrency(selected.items.reduce((s: number, i: any) => s + (Number(i.importe) || 0), 0))}
                                       </td>
-                                      {ejecutado && (
+                                      {conNeto && (
                                         <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700, fontSize: "14px" }}>
                                           {formatCurrency(lista.reduce((s: number, g: any) => s + (Number(g.op_neto) || 0), 0))}
                                         </td>

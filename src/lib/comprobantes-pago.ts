@@ -1,6 +1,8 @@
 /**
  * Comprobantes de pago desde el Drive (Comprobantes → carpeta del mes).
- * Lee cada comprobante, lo busca contra una OP (las OP de los lotes ejecutados incluidas), lo renombra
+ * Se activa con el lote: cuando un lote se aprueba y se ejecuta, ContaFlow busca los comprobantes de ESAS OP en Comprobantes → mes
+ * hasta encontrarlos todos (corrida de las 00:00 y botón "Buscar comprobantes ahora" del lote). No hay barrido suelto: un comprobante
+ * que no coincide con una OP de un lote ejecutado queda en la Bandeja. Lee cada comprobante, lo busca contra esas OP, lo renombra
  * "Comprobante de Pago - Proveedor - FC Nro X", crea la subcarpeta del proveedor solo si hay retención,
  * adjunta el comprobante a la OP y deja el aviso de pago en "Mails a enviar".
  * NUNCA marca pagada una factura solo por el comprobante: si no hay una OP que coincida, va a la Bandeja y no se renombra.
@@ -72,7 +74,7 @@ async function proveedorDe(l: LecturaComprobante): Promise<Prov | null> {
   return null;
 }
 
-async function opsAbiertas(provId: number, fechaPago: string): Promise<Op[]> {
+async function opsAbiertas(provId: number, fechaPago: string, loteId?: number | null): Promise<Op[]> {
   const desde = fechaPago && /^\d{4}-\d{2}-\d{2}$/.test(fechaPago) ? fechaPago : "2000-01-01";
   return await db.all(
     `SELECT op.id, op.numero, op.proveedor_id, op.importe_neto, op.total_retenciones, op.estado, op.fecha, COALESCE(op.op_nro_tango,'') AS op_nro_tango, COALESCE(op.comprobante_path,'') AS comprobante_path
@@ -80,7 +82,9 @@ async function opsAbiertas(provId: number, fechaPago: string): Promise<Op[]> {
      WHERE op.proveedor_id=? AND op.estado IN ('pagada','emitida') AND COALESCE(op.comprobante_path,'')='' AND COALESCE(op.comprobante_paths,'')=''
        AND op.fecha >= date(?, '-45 day') AND op.fecha <= date(?, '+10 day')
        AND op.id NOT IN (SELECT op_id FROM comprobantes_pago_drive WHERE estado='vinculado' AND op_id IS NOT NULL)
-     ORDER BY op.fecha, op.id`, [provId, desde, desde]) as any;
+       AND op.id IN (SELECT i.op_id FROM lotes_pago_items i JOIN lotes_pago l ON l.id=i.lote_id
+                     WHERE i.op_id IS NOT NULL AND l.estado='ejecutado' AND ${loteId ? "l.id = ?" : "l.comprobantes_completos_en IS NULL AND l.ejecutado_en IS NOT NULL"})
+     ORDER BY op.fecha, op.id`, loteId ? [provId, desde, desde, loteId] : [provId, desde, desde]) as any;
 }
 
 async function facturasDeOp(opId: number): Promise<FacturaOp[]> {
@@ -90,12 +94,12 @@ async function facturasDeOp(opId: number): Promise<FacturaOp[]> {
 }
 
 /** Busca la OP (o las OP de un mismo lote) que explican el comprobante. null + motivo si no hay una única coincidencia. */
-export async function emparejar(l: LecturaComprobante, nombreArchivo: string): Promise<{ prov?: Prov; ops?: Op[]; motivo?: string }> {
+export async function emparejar(l: LecturaComprobante, nombreArchivo: string, loteId?: number | null): Promise<{ prov?: Prov; ops?: Op[]; motivo?: string }> {
   if (!(l.importe > 0)) return { motivo: "No se pudo leer el importe del comprobante" };
   const prov = await proveedorDe(l);
   if (!prov) return { motivo: `No encontré al proveedor (CBU ${l.cbu || "—"}, ${l.beneficiario || "sin beneficiario"}) en el maestro` };
-  let cand = await opsAbiertas(prov.id, l.fecha);
-  if (!cand.length) return { prov, motivo: `${prov.razon_social} no tiene una OP o un lote ejecutado sin comprobante en esas fechas` };
+  let cand = await opsAbiertas(prov.id, l.fecha, loteId);
+  if (!cand.length) return { prov, motivo: `${prov.razon_social} no tiene una OP de un lote ejecutado que esté esperando comprobante (¿el lote ya se ejecutó?)` };
   const enNombre = numerosEnNombre(nombreArchivo);
   let exactas = cand.filter(o => Math.abs(Number(o.importe_neto) - l.importe) < 0.01);
   if (exactas.length > 1 && enNombre.length) {
@@ -116,7 +120,7 @@ export async function emparejar(l: LecturaComprobante, nombreArchivo: string): P
     if (sols.length === 1) return { prov, ops: sols[0] };
     if (sols.length > 1) return { prov, motivo: "El importe coincide con más de una combinación de OP" };
   }
-  return { prov, motivo: `El importe no coincide con ninguna OP de ${prov.razon_social} (¿pago parcial o falta generar la OP o el lote?)` };
+  return { prov, motivo: `El importe no coincide con ninguna OP de ${prov.razon_social} (¿pago parcial o es de otro lote?)` };
 }
 
 async function guardarLocal(rel: string, buf: Buffer): Promise<string> {
@@ -126,9 +130,10 @@ async function guardarLocal(rel: string, buf: Buffer): Promise<string> {
   return rel.replace(/\\/g, "/");
 }
 
-export async function correrComprobantesDrive(opts: { disparo: string; usuario: string; forzar?: boolean }): Promise<ResultadoCorrida> {
+export async function correrComprobantesDrive(opts: { disparo: string; usuario: string; forzar?: boolean; loteId?: number | null }): Promise<ResultadoCorrida> {
   const vacio = (resumen: string, extra: Partial<ResultadoCorrida> = {}): ResultadoCorrida => ({ ok: false, resumen, archivos: 0, cargadas: 0, a_bandeja: 0, duplicados: 0, ignorados: 0, errores: 0, detalle: [], ...extra });
   if (!opts.forzar && !(await estaActiva("drive_comprobantes"))) return vacio("La tarea «Comprobantes de pago desde el Drive» está apagada.", { omitida: true });
+  if (!opts.loteId && !(await lotesEsperandoComprobantes()).length) return vacio("Ningún lote ejecutado está esperando comprobantes: no hay nada que buscar.", { omitida: true });
   const raizId = await param("drive_raiz_comprobantes_id");
   if (!raizId) return vacio("Falta elegir la carpeta raíz de comprobantes en Configuración → Google Drive.");
   let b: DriveBackend;
@@ -189,7 +194,7 @@ export async function correrComprobantesDrive(opts: { disparo: string; usuario: 
             await guardarEstado("sin_vincular", l.tipo !== "transferencia" ? `No parece un comprobante de transferencia (se leyó como "${l.tipo}")` : "Lectura poco confiable");
             cont.a_bandeja++; detalle.push({ archivo: f.name, carpeta: mes.name, resultado: "bandeja", motivos: ["No se pudo leer como comprobante bancario"] }); continue;
           }
-          const m = await emparejar(l, f.name);
+          const m = await emparejar(l, f.name, opts.loteId);
           if (!m.ops || !m.prov) {
             await guardarEstado("sin_vincular", m.motivo || "Sin coincidencia", { proveedor_id: m.prov?.id });
             cont.a_bandeja++; detalle.push({ archivo: f.name, carpeta: mes.name, resultado: "bandeja", motivos: [m.motivo || "Sin coincidencia"] }); continue;
@@ -270,6 +275,7 @@ export async function correrComprobantesDrive(opts: { disparo: string; usuario: 
           [f.id, f.name, mes.name, /_G\d+/i.test(f.name) ? "certificado" : "op", "sin_vincular", "Sin comprobante bancario asociado", corridaId]);
       }
     }
+    await actualizarCompletitudLotes();
     if (cont.archivos === 0) return await cerrar("ok", "No había comprobantes nuevos.");
     const partes = [`${cont.cargadas} comprobante${cont.cargadas === 1 ? "" : "s"} vinculado${cont.cargadas === 1 ? "" : "s"} con su OP`, `${cont.a_bandeja} sin vincular (quedan en la bandeja, sin renombrar)`];
     if (cont.errores) partes.push(`${cont.errores} con error`);
@@ -341,5 +347,38 @@ export async function vincularManual(comprobanteId: number, opId: number, usuari
     try { await b.renombrar(c.drive_file_id, nuevo); } catch (e: any) { avisoDrive = "Quedó vinculado, pero no se pudo renombrar en el Drive: " + String(e?.message || e).slice(0, 120); }
   } else avisoDrive = "Quedó vinculado, pero no se renombró: la conexión con el Drive es de solo lectura.";
   void info;
+  await actualizarCompletitudLotes();
   return { ok: true, aviso: avisoDrive || undefined };
+}
+
+
+/** Lotes ejecutados que todavía esperan comprobantes (la búsqueda sigue activa para ellos) */
+export async function lotesEsperandoComprobantes(): Promise<number[]> {
+  const r = await db.all(`SELECT id FROM lotes_pago WHERE estado='ejecutado' AND ejecutado_en IS NOT NULL AND comprobantes_completos_en IS NULL`);
+  return r.map((x: any) => Number(x.id));
+}
+
+export interface EstadoComprobantesLote {
+  total: number; con: number; faltan: number; completos: boolean;
+  ops: { op_id: number; numero: string; proveedor: string; neto: number; comprobante: string }[];
+}
+
+/** Cuántos comprobantes tiene y cuántos le faltan a un lote ejecutado (una OP por proveedor) */
+export async function estadoComprobantesLote(loteId: number): Promise<EstadoComprobantesLote> {
+  const ops: any[] = await db.all(
+    `SELECT DISTINCT op.id AS op_id, op.numero, COALESCE(p.razon_social, op.nombre_en_banco, '') AS proveedor, op.importe_neto AS neto,
+            COALESCE(NULLIF(op.comprobante_path,''), NULLIF(op.comprobante_paths,''), '') AS comprobante
+     FROM lotes_pago_items i JOIN ordenes_pago op ON op.id = i.op_id LEFT JOIN proveedores p ON p.id = op.proveedor_id
+     WHERE i.lote_id = ? AND i.op_id IS NOT NULL ORDER BY proveedor`, [loteId]);
+  const con = ops.filter(o => o.comprobante).length;
+  return { total: ops.length, con, faltan: ops.length - con, completos: ops.length > 0 && con === ops.length,
+    ops: ops.map(o => ({ op_id: Number(o.op_id), numero: String(o.numero), proveedor: String(o.proveedor), neto: Number(o.neto), comprobante: String(o.comprobante).split(";")[0] })) };
+}
+
+/** Marca "comprobantes completos" a los lotes que ya tienen el de cada OP, y deja de buscarlos */
+export async function actualizarCompletitudLotes(): Promise<void> {
+  for (const id of await lotesEsperandoComprobantes()) {
+    const e = await estadoComprobantesLote(id);
+    if (e.completos) await db.run(`UPDATE lotes_pago SET comprobantes_completos_en=datetime('now','localtime') WHERE id=?`, [id]);
+  }
 }

@@ -26,6 +26,9 @@ export async function GET(req: NextRequest) {
         COUNT(DISTINCT COALESCE(CAST(COALESCE(lpi.proveedor_id, fr.proveedor_id) AS TEXT), lpi.cuit, lpi.proveedor)) as cant_proveedores,
         COALESCE(SUM(lpi.importe), 0) as total_items,
         GROUP_CONCAT(DISTINCT COALESCE(p.razon_social, '')) as proveedores_str,
+        (SELECT COUNT(DISTINCT i2.op_id) FROM lotes_pago_items i2 WHERE i2.lote_id = lp.id AND i2.op_id IS NOT NULL) as ops_total,
+        (SELECT COUNT(DISTINCT i2.op_id) FROM lotes_pago_items i2 JOIN ordenes_pago o2 ON o2.id = i2.op_id
+           WHERE i2.lote_id = lp.id AND (COALESCE(o2.comprobante_path,'') <> '' OR COALESCE(o2.comprobante_paths,'') <> '')) as ops_con_comprobante,
         MAX(CASE WHEN fr.fecha_vencimiento < ? THEN
           CAST(julianday(?) - julianday(fr.fecha_vencimiento) AS INTEGER)
           ELSE 0 END) as dias_max_vencida
