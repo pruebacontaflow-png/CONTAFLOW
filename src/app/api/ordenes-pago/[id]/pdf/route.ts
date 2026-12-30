@@ -5,23 +5,15 @@ import db from "@/lib/db";
 import { generarPdfOP } from "@/lib/pdf/op";
 import { generarPdfRetencion } from "@/lib/pdf/retencion";
 import { sellarAnulada } from "@/lib/pdf/sello";
-import type { EmpresaInfo } from "@/lib/pdf/base";
+import { getEmpresaInfo } from "@/lib/empresa-info";
+import { raizEmpresa } from "@/lib/empresa-contexto";
 
 async function param(clave: string, def: string): Promise<string> {
   const r: any = await db.get(`SELECT valor FROM parametros WHERE clave = ?`, [clave]);
   return r?.valor || def;
 }
 
-async function getEmpresa(): Promise<EmpresaInfo> {
-  return {
-    razonSocial: await param("empresa_razon_social", "IT CLICK VIDEO SA"),
-    cuit:        await param("empresa_cuit",         "30-71475972-4"),
-    domicilio:   await param("empresa_domicilio",    "Avda. del Libertador 6810-P.18"),
-    localidad:   await param("empresa_localidad",    "C.A.B.A."),
-    firmante:    await param("empresa_firmante",     "Lucas Jinkis"),
-    cargo:       await param("empresa_firmante_cargo","Presidente"),
-  };
-}
+const getEmpresa = getEmpresaInfo;
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -89,7 +81,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     : op.tango_pdf_path;
   if (original && req.nextUrl.searchParams.get("original") === "1") {
     const fs = await import("fs"); const pathMod = await import("path");
-    const full = pathMod.join(process.cwd(), original);
+    const full = pathMod.join((await raizEmpresa()), original);
     if (fs.existsSync(full)) {
       return new NextResponse(new Uint8Array(fs.readFileSync(full)), {
         headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${pathMod.basename(full)}"` },

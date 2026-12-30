@@ -36,7 +36,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const ext = path.extname(archivo.name).toLowerCase();
   if (!EXTENSIONES[ext]) return error("Formato no admitido (PDF, imagen, Word o Excel)");
 
-  const carpeta = carpetaLegajo(id);
+  const carpeta = await carpetaLegajo(id);
   fs.mkdirSync(carpeta, { recursive: true });
   const enDisco = `${Date.now()}${ext}`;
   fs.writeFileSync(path.join(carpeta, enDisco), Buffer.from(await archivo.arrayBuffer()));

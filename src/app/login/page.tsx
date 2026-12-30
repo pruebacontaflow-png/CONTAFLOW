@@ -160,7 +160,7 @@ export default function LoginPage() {
         </form>
 
         <div style={{ marginTop: '24px', fontSize: '12px', color: 'var(--c-text-muted)', textAlign: 'center' }}>
-          IT Click Video S.A. · Acceso restringido
+          ContaFlow · Acceso restringido
         </div>
       </div>
     </div>

@@ -126,6 +126,7 @@ export const NAV_GROUPS = [
       { href: "/configuracion", label: "Configuración", icon: Settings },
       { href: "/importacion", label: "Importación", icon: Upload },
       { href: "/usuarios", label: "Usuarios", icon: ShieldCheck, adminOnly: true },
+      { href: "/empresas", label: "Empresas", icon: Building2, adminOnly: true },
       { href: "/configuracion-drive", label: "Google Drive y tareas", icon: HardDrive, adminOnly: true },
       { href: "/mails-a-enviar", label: "Mails a enviar", icon: Mail, adminOnly: true },
     ],
@@ -134,9 +135,20 @@ export const NAV_GROUPS = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const { data: session, update } = useSession();
   const isAdmin = (session?.user as any)?.role === "admin";
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [empresas, setEmpresas] = useState<{ id: number; nombre: string }[]>([]);
+  const [activa, setActiva] = useState<number | null>(null);
+  useEffect(() => {
+    if (!session) return;
+    fetch("/api/empresas", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(d => { if (d) { setEmpresas(d.empresas ?? []); setActiva(d.activa ?? null); } });
+  }, [session]);
+  // El cambio de empresa se pide a la sesión: el servidor solo lo acepta si el usuario tiene acceso a esa empresa
+  async function cambiarEmpresa(id: number) {
+    await update({ empresaId: id });
+    window.location.assign("/dashboard");
+  }
 
   return (
     <aside style={{
@@ -174,6 +186,18 @@ export function Sidebar() {
           </span>
         </div>
       </div>
+
+      {/* Empresa activa: arriba de «Inicio» */}
+      {empresas.length > 0 && (
+        <div style={{ padding: '10px 16px 4px' }}>
+          <label htmlFor="selector-empresa" style={{ display: 'block', fontSize: '10px', letterSpacing: '0.6px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>Empresa</label>
+          <select id="selector-empresa" aria-label="Empresa" value={activa ?? ''} onChange={e => cambiarEmpresa(Number(e.target.value))}
+            disabled={empresas.length < 2}
+            style={{ width: '100%', fontSize: '13px', fontWeight: 600, padding: '6px 8px', borderRadius: '7px', background: 'rgba(255,255,255,0.08)', color: 'white', border: '0.5px solid rgba(255,255,255,0.18)' }}>
+            {empresas.map(e => <option key={e.id} value={e.id} style={{ color: '#111' }}>{e.nombre}</option>)}
+          </select>
+        </div>
+      )}
 
       {/* Nav */}
       <nav style={{ flex: 1, overflowY: 'auto', padding: '12px 0' }}>

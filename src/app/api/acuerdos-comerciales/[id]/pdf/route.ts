@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { generarPdfAcuerdo } from "@/lib/pdf/acuerdo";
-import type { EmpresaInfo } from "@/lib/pdf/base";
+import { getEmpresaInfo } from "@/lib/empresa-info";
 
 export const dynamic = "force-dynamic";
 
@@ -12,16 +12,7 @@ async function param(clave: string, def: string): Promise<string> {
   return r?.valor || def;
 }
 
-async function getEmpresa(): Promise<EmpresaInfo> {
-  return {
-    razonSocial: await param("empresa_razon_social", "IT CLICK VIDEO SA"),
-    cuit:        await param("empresa_cuit",         "30-71475972-4"),
-    domicilio:   await param("empresa_domicilio",    "Avda. del Libertador 6810-P.18"),
-    localidad:   await param("empresa_localidad",    "C.A.B.A."),
-    firmante:    await param("empresa_firmante",     "Lucas Jinkis"),
-    cargo:       await param("empresa_firmante_cargo","Presidente"),
-  };
-}
+const getEmpresa = getEmpresaInfo;
 
 /** Acuerdo comercial en PDF con el diseño de ContaFlow. Es la única descarga del acuerdo (no hay descarga en Word). */
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {

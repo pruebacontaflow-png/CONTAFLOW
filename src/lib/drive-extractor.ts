@@ -55,7 +55,7 @@ Reglas:
 const ESQUEMA = `{
   "clase": "factura", "letra": "C", "punto_venta": "00002", "numero": "00000024",
   "fecha_emision": "2026-12-22", "fecha_vencimiento": "2027-01-21",
-  "cuit_emisor": "20123456789", "razon_social_emisor": "", "cuit_receptor": "30714759724", "razon_social_receptor": "",
+  "cuit_emisor": "20123456789", "razon_social_emisor": "", "cuit_receptor": "30000000000", "razon_social_receptor": "",
   "neto_gravado": 0, "neto_no_gravado": 0, "exento": 0, "iva_21": 0, "iva_10_5": 0, "iva_27": 0, "iva_otros": 0,
   "percepcion_iva": 0, "percepcion_iibb": 0, "percepcion_otras": 0, "total": 0,
   "moneda": "ARS", "tipo_cambio": 1, "cae": "", "vencimiento_cae": "",

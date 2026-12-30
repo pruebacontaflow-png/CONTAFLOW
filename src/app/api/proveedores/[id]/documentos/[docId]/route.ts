@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: P) {
   const session = await getServerSession(authOptions);
   if (!session || !["admin", "contador"].includes((session.user as any).role)) return new NextResponse("No autorizado", { status: 403 });
   const d: any = await buscar(params);
-  const ruta = d && path.join(carpetaLegajo(Number(params.id)), path.basename(String(d.archivo)));
+  const ruta = d && path.join(await carpetaLegajo(Number(params.id)), path.basename(String(d.archivo)));
   if (!ruta || !fs.existsSync(ruta)) return new NextResponse("Archivo no encontrado", { status: 404 });
   return new NextResponse(fs.readFileSync(ruta), {
     headers: {

@@ -32,7 +32,7 @@ export default function ChecquerasPage() {
   const [showNewChequera, setShowNewChequera] = useState(false);
   const [showNewIntervalo, setShowNewIntervalo] = useState(false);
 
-  const [formCh, setFormCh] = useState({ banco: "", id_cuenta: "", sociedad: "IT Click Video", nombre: "" });
+  const [formCh, setFormCh] = useState({ banco: "", id_cuenta: "", sociedad: "", nombre: "" });
   const [formInt, setFormInt] = useState({ numero_remesa: "1", numero_desde: "", numero_hasta: "", info_breve: "", fecha_compra: "", no_secuencial: false });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -70,7 +70,7 @@ export default function ChecquerasPage() {
     });
     if (res.ok) {
       setShowNewChequera(false);
-      setFormCh({ banco: "", id_cuenta: "", sociedad: "IT Click Video", nombre: "" });
+      setFormCh({ banco: "", id_cuenta: "", sociedad: "", nombre: "" });
       await fetchChequeras();
     } else {
       const j = await res.json();
@@ -176,7 +176,7 @@ export default function ChecquerasPage() {
                 <div style={{ display: "grid", gridTemplateColumns: "auto 1fr auto 1fr auto 1fr", gap: "8px 20px", alignItems: "center", fontSize: "13px" }}>
                   <span style={{ color: "var(--color-text-secondary)", fontWeight: "500" }}>Sociedad pagadora</span>
                   <span style={{ fontWeight: "700", background: "var(--color-warning-light)", padding: "3px 10px", borderRadius: "5px", fontFamily: "monospace" }}>
-                    {selected.sociedad || "IT Click Video"}
+                    {selected.sociedad}
                   </span>
                   <span style={{ color: "var(--color-text-secondary)", fontWeight: "500" }}>Banco propio</span>
                   <span style={{ fontWeight: "700", background: "var(--color-warning-light)", padding: "3px 10px", borderRadius: "5px", fontFamily: "monospace" }}>
@@ -285,7 +285,7 @@ export default function ChecquerasPage() {
               </div>
               <div>
                 <label style={lbl}>Sociedad pagadora</label>
-                <input className="form-input" value={formCh.sociedad} onChange={e => setFormCh(f => ({ ...f, sociedad: e.target.value }))} />
+                <input className="form-input" value={formCh.sociedad} onChange={e => setFormCh(f => ({ ...f, sociedad: e.target.value }))} placeholder="Si lo dejás vacío: la empresa activa" />
               </div>
               <div>
                 <label style={lbl}>Nombre (opcional)</label>

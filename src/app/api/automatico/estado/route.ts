@@ -30,8 +30,8 @@ export async function GET(req: NextRequest) {
   const probar = req.nextUrl.searchParams.get("probar") === "1";
 
   const modoPrueba = (await param("drive_modo_prueba_ruta")) !== "";
-  const conectado = tokenExists();
-  const drive: any = { conectado: conectado || modoPrueba, escritura: modoPrueba || tokenPermiteEscribir(), modo_prueba: modoPrueba, auth_url: conectado ? null : getAuthUrl() };
+  const conectado = await tokenExists();
+  const drive: any = { conectado: conectado || modoPrueba, escritura: modoPrueba || await tokenPermiteEscribir(), modo_prueba: modoPrueba, auth_url: conectado ? null : getAuthUrl() };
   if (probar && conectado && !modoPrueba) Object.assign(drive, await probarConexionDrive());
 
   const claude: any = { clave_cargada: !!process.env.ANTHROPIC_API_KEY, modelo: await param("claude_modelo_extraccion", "claude-sonnet-5-5") };

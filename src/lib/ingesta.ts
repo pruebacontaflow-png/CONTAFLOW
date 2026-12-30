@@ -11,6 +11,7 @@ import fs from "fs";
 import path from "path";
 import db from "@/lib/db";
 import { vencimientoCalculado, type OrigenVencimiento } from "@/lib/vencimiento-emitidas";
+import { raizEmpresa } from "@/lib/empresa-contexto";
 
 export interface IvaDetalleItem {
   alicuota: string; // "21%", "10.5%", "2.5%", etc.
@@ -68,7 +69,6 @@ export interface IngestaResult {
   motivo?: string;
 }
 
-const PDF_DIR = path.join(process.cwd(), "facturas-pdf");
 
 export async function procesarIngesta(params: IngestaParams): Promise<IngestaResult> {
   try {
@@ -198,6 +198,7 @@ export async function procesarIngesta(params: IngestaParams): Promise<IngestaRes
     // 7 — Guardar PDF
     let pdfPath = "";
     if (pdfBuffer) {
+      const PDF_DIR = path.join(await raizEmpresa(), "facturas-pdf");
       fs.mkdirSync(PDF_DIR, { recursive: true });
       const fn = pdfFilename || `ingesta-${Date.now()}.pdf`;
       pdfPath = fn;

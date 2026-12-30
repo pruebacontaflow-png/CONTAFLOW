@@ -17,6 +17,7 @@ import { encolarMail, htmlAvisoPago } from "@/lib/mails";
 import { registrarPago } from "@/lib/ordenes-pago";
 import { checkPeriodoCerrado } from "@/lib/periodos";
 import type { ResultadoCorrida, ItemDetalle } from "@/lib/drive-sync";
+import { raizEmpresa } from "@/lib/empresa-contexto";
 
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 const MIMES = ["application/pdf", "image/jpeg", "image/png"];
@@ -124,7 +125,7 @@ export async function emparejar(l: LecturaComprobante, nombreArchivo: string, lo
 }
 
 async function guardarLocal(rel: string, buf: Buffer): Promise<string> {
-  const abs = path.join(process.cwd(), rel);
+  const abs = path.join(await raizEmpresa(), rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, buf);
   return rel.replace(/\\/g, "/");
@@ -148,7 +149,7 @@ export async function correrComprobantesDrive(opts: { disparo: string; usuario: 
   };
 
   try {
-    const puedeEscribir = b.tipo === "local" || tokenPermiteEscribir();
+    const puedeEscribir = b.tipo === "local" || (await tokenPermiteEscribir());
     let nombresFijos: Record<string, string> = {};
     try { nombresFijos = JSON.parse(await param("comprobantes_nombres_fijos", "{}")); } catch { nombresFijos = {}; }
     const hoy = ahoraAR();
@@ -238,7 +239,8 @@ export async function correrComprobantesDrive(opts: { disparo: string; usuario: 
           for (const c of [...certsDeLaOp, ...opsDeLaOp]) usados.add(c.id);
 
           // 2) Aviso de pago en la bandeja de mails
-          const adjuntos = [pComp, ...(conRet ? [pOp, ...pCerts].filter(Boolean) : [])].map(x => path.join(process.cwd(), x));
+          const raiz = await raizEmpresa();
+          const adjuntos = [pComp, ...(conRet ? [pOp, ...pCerts].filter(Boolean) : [])].map(x => path.join(raiz, x));
           const aviso = htmlAvisoPago({ hora: Number(ahoraAR().hora.slice(0, 2)), facturas: nums.map(n => String(Number(dig(n).slice(-8)))), parcial, conRetencion: conRet });
           await encolarMail({ tipo: "aviso_pago", destinatario: m.prov.email, asunto: aviso.asunto, cuerpo_html: aviso.html, adjuntos, clave_unica: `aviso:op:${m.ops.map(o => o.id).join("-")}`, referencia_tipo: "orden_pago", referencia_id: m.ops[0].id, proveedor_id: m.prov.id, creado_por: opts.usuario });
 
@@ -338,12 +340,13 @@ export async function vincularManual(comprobanteId: number, opId: number, usuari
 
   const conRet = Number(op.total_retenciones) > 0;
   const aviso = htmlAvisoPago({ hora: Number(hoy.hora.slice(0, 2)), facturas: nums.map(n => String(Number(dig(n).slice(-8)))), parcial, conRetencion: conRet });
-  const adj = [path.join(process.cwd(), pComp)];
-  if (conRet) for (const rp of [op.tango_pdf_path, ...String(op.tango_ret_paths || "").split(";")].filter(Boolean)) adj.push(path.join(process.cwd(), rp));
+  const raiz = await raizEmpresa();
+  const adj = [path.join(raiz, pComp)];
+  if (conRet) for (const rp of [op.tango_pdf_path, ...String(op.tango_ret_paths || "").split(";")].filter(Boolean)) adj.push(path.join(raiz, rp));
   await encolarMail({ tipo: "aviso_pago", destinatario: op.email, asunto: aviso.asunto, cuerpo_html: aviso.html, adjuntos: adj, clave_unica: `aviso:op:${opId}`, referencia_tipo: "orden_pago", referencia_id: opId, proveedor_id: op.proveedor_id, creado_por: usuario });
 
   let avisoDrive = "";
-  if (b.tipo === "local" || tokenPermiteEscribir()) {
+  if (b.tipo === "local" || (await tokenPermiteEscribir())) {
     try { await b.renombrar(c.drive_file_id, nuevo); } catch (e: any) { avisoDrive = "Quedó vinculado, pero no se pudo renombrar en el Drive: " + String(e?.message || e).slice(0, 120); }
   } else avisoDrive = "Quedó vinculado, pero no se renombró: la conexión con el Drive es de solo lectura.";
   void info;

@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   try {
     const oauth2 = getOAuthClient();
     const { tokens } = await oauth2.getToken(code);
-    saveToken(tokens);
+    await saveToken(tokens);
     return NextResponse.redirect(new URL("/configuracion-drive?connected=1", req.url));
   } catch (err: any) {
     console.error("Drive OAuth callback error:", err);

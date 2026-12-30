@@ -10,8 +10,8 @@ import fs from "fs";
 import path from "path";
 import { registrarPago } from "@/lib/ordenes-pago";
 import { checkPeriodoCerrado } from "@/lib/periodos";
+import { raizEmpresa } from "@/lib/empresa-contexto";
 
-const PDF_DIR = path.join(process.cwd(), "facturas-pdf");
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -38,6 +38,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const formData = await req.formData();
     const pdfFile = formData.get("comprobante") as File | null;
     if (pdfFile && pdfFile.type === "application/pdf") {
+      const PDF_DIR = path.join(await raizEmpresa(), "facturas-pdf");
       fs.mkdirSync(PDF_DIR, { recursive: true });
       const filename = `OP-${orden.numero.replace(/\//g, "-")}-comprobante.pdf`;
       const buf = Buffer.from(await pdfFile.arrayBuffer());

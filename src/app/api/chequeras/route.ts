@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { nombreEmpresa } from "@/lib/empresa-info";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
     }
     const result = await db.run(
       `INSERT INTO chequeras (nombre, banco, id_cuenta, sociedad) VALUES (?,?,?,?)`,
-      [nombre || `${banco} - ${id_cuenta}`, banco, id_cuenta, sociedad || "IT Click Video"]
+      [nombre || `${banco} - ${id_cuenta}`, banco, id_cuenta, sociedad || (await nombreEmpresa())]
     );
     return NextResponse.json({ id: String(result.lastInsertRowid) }, { status: 201 });
   } catch (e: any) {

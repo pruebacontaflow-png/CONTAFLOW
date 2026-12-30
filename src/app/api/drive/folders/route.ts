@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
 
-  if (!tokenExists()) {
+  if (!(await tokenExists())) {
     return NextResponse.json({ error: "Drive no conectado" }, { status: 400 });
   }
 
