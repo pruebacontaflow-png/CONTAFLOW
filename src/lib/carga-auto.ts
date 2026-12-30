@@ -12,6 +12,8 @@ import { asientoCompra } from "@/lib/asientos-auto";
 import { checkPeriodoCerrado } from "@/lib/periodos";
 import { param } from "@/lib/automatizaciones";
 import type { LecturaFactura } from "@/lib/drive-extractor";
+import { raizEmpresa } from "@/lib/empresa-contexto";
+import { paramEmpresa } from "@/lib/empresa-info";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -74,7 +76,7 @@ export interface ArchivoOrigen {
 export async function validar(l: LecturaFactura, prov: ProveedorMin | null, proveedorCarpeta: number | null | undefined): Promise<string[]> {
   const motivos: string[] = [];
   const minima = Number(await param("claude_confianza_minima", "0.85")) || 0.85;
-  const cuitEmpresa = soloDig(await param("empresa_cuit", "30-71475972-4"));
+  const cuitEmpresa = soloDig(await paramEmpresa("empresa_cuit"));
   if (!["factura", "nota_credito", "nota_debito", "liquidacion"].includes(l.clase)) motivos.push(`El archivo no parece una factura o nota (se leyó como "${l.clase}")`);
   if (!l.numero || !l.punto_venta) motivos.push("No se pudo leer el punto de venta o el número del comprobante");
   if (!fechaOk(l.fecha_emision)) motivos.push("No se pudo leer la fecha de emisión");
@@ -104,9 +106,10 @@ async function guardarPdf(a: ArchivoOrigen, l: LecturaFactura, provNombre: strin
   const anio = (l.fecha_emision || "").slice(0, 4) || "sin-fecha";
   const limpio = (s: string) => s.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "SIN PROVEEDOR";
   const rel = path.posix.join("facturas-pdf", "drive", anio, limpio(provNombre));
-  fs.mkdirSync(path.join(process.cwd(), rel), { recursive: true });
+  const raiz = await raizEmpresa();
+  fs.mkdirSync(path.join(raiz, rel), { recursive: true });
   const nombre = `${l.cuit_emisor || "sin-cuit"}_${(l.letra || "X")}_${l.punto_venta || "0"}_${l.numero || a.driveFileId.slice(-8)}${ext}`;
-  fs.writeFileSync(path.join(process.cwd(), rel, nombre), a.buffer);
+  fs.writeFileSync(path.join(raiz, rel, nombre), a.buffer);
   return path.posix.join(rel, nombre);
 }
 

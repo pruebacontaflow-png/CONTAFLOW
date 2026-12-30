@@ -26,5 +26,7 @@ declare module "next-auth/jwt" {
     role: "admin" | "contador" | "proveedor";
     proveedor_id?: number | null;
     userId: string;
+    empresas: number[];
+    empresaActiva: number;
   }
 }

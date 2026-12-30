@@ -80,7 +80,7 @@ export async function correrFacturasDrive(opts: { disparo: string; usuario: stri
   };
 
   try {
-    const puedeEscribir = b.tipo === "local" || tokenPermiteEscribir();
+    const puedeEscribir = b.tipo === "local" || (await tokenPermiteEscribir());
     const prefijo = await param("drive_prefijo_cargado", "CXP - ");
     const candidatos = await recorrer(b, raizId);
     let claudeProbado = b.tipo === "local";
@@ -180,7 +180,7 @@ export async function marcarCargadaEnDrive(facturaId: number): Promise<{ renombr
   if (yaCargado(String(f.archivo_drive_original))) return { renombrado: false };
   try {
     const b = await getBackend();
-    if (b.tipo !== "local" && !tokenPermiteEscribir()) return { renombrado: false, aviso: "No se renombró en el Drive: la conexión es de solo lectura." };
+    if (b.tipo !== "local" && !(await tokenPermiteEscribir())) return { renombrado: false, aviso: "No se renombró en el Drive: la conexión es de solo lectura." };
     const prefijo = await param("drive_prefijo_cargado", "CXP - ");
     const nuevoId = await b.renombrar(String(f.drive_file_id), prefijo + String(f.archivo_drive_original));
     if (nuevoId !== f.drive_file_id) await db.run(`UPDATE facturas_recibidas SET drive_file_id=? WHERE id=?`, [nuevoId, facturaId]);

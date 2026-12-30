@@ -7,7 +7,7 @@ import path from "path";
 import { audit } from "@/lib/audit";
 import { usuarioDe } from "@/lib/ordenes-pago";
 import { EXTENSIONES } from "@/lib/legajo-proveedor";
-import { carpetaLegajoEmpresa } from "@/lib/legajo-empresa";
+import { carpetaLegajoEmpresa } from "@/lib/legajo-carpetas";
 
 type P = { params: { docId: string } };
 const buscar = (id: string) => db.get(`SELECT * FROM empresa_documentos WHERE id=? AND anulado=0`, [Number(id)]);
@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: P) {
   const session = await getServerSession(authOptions);
   if (!session || !["admin", "contador"].includes((session.user as any).role)) return new NextResponse("No autorizado", { status: 403 });
   const d: any = await buscar(params.docId);
-  const ruta = d && path.join(carpetaLegajoEmpresa(), path.basename(String(d.archivo)));
+  const ruta = d && path.join(await carpetaLegajoEmpresa(), path.basename(String(d.archivo)));
   if (!ruta || !fs.existsSync(ruta)) return new NextResponse("Archivo no encontrado", { status: 404 });
   return new NextResponse(fs.readFileSync(ruta), {
     headers: {

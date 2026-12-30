@@ -14,7 +14,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
-    deleteToken();
+    await deleteToken();
     return NextResponse.json({ ok: true, mensaje: "Desconectado de Google Drive" });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

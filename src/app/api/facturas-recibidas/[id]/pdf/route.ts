@@ -4,6 +4,7 @@ import path from "path";
 import db from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { raizEmpresa } from "@/lib/empresa-contexto";
 
 export async function POST(
   req: NextRequest,
@@ -42,7 +43,7 @@ export async function POST(
     const filename = `${factura.tipo_comprobante}-${numeroNorm}-${cuitNorm}.pdf`;
 
     // Guardar archivo
-    const dirPath = path.join(process.cwd(), "facturas-pdf");
+    const dirPath = path.join((await raizEmpresa()), "facturas-pdf");
     fs.mkdirSync(dirPath, { recursive: true });
     const filePath = path.join(dirPath, filename);
     const bytes = await file.arrayBuffer();
@@ -74,7 +75,7 @@ export async function DELETE(
       [params.id]
     );
     if (factura?.pdf_path) {
-      const filePath = path.join(process.cwd(), "facturas-pdf", String(factura.pdf_path));
+      const filePath = path.join((await raizEmpresa()), "facturas-pdf", String(factura.pdf_path));
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     }
     await db.run(`UPDATE facturas_recibidas SET pdf_path = '' WHERE id = ?`, [params.id]);

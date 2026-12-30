@@ -1,19 +1,41 @@
 import { createClient, type Client } from "@libsql/client";
 import { migrarNumeracion } from "./numeracion";
 import path from "path";
+import fs from "fs";
+import { AsyncLocalStorage } from "async_hooks";
+import { archivoDb, empresaActualId, raizDe, EMPRESA_MAESTRA } from "./empresa-contexto";
 
-let client: Client | null = null;
-let initPromise: Promise<void> | null = null;
+// Una base por empresa (ver docs/multiempresa.md): cada archivo tiene su cliente y su inicialización de esquema.
+const clientes = new Map<number, Client>();
+const inicios = new Map<number, Promise<void>>();
+const enInicio = new AsyncLocalStorage<Client>();
 
-function getClient(): Client {
-  if (!client) {
-    // CONTAFLOW_DB permite probar contra una copia de la base sin tocar la real
-    const dbPath = process.env.CONTAFLOW_DB ? path.resolve(process.env.CONTAFLOW_DB) : path.resolve(process.cwd(), "contaflow.db");
-    const urlPath = dbPath.replace(/\\/g, "/");
-    const url = urlPath.startsWith("/") ? `file:${urlPath}` : `file:/${urlPath}`;
-    client = createClient({ url });
+function clientePara(id: number): Client {
+  let c = clientes.get(id);
+  if (!c) {
+    // CONTAFLOW_DB permite probar contra una copia de la base sin tocar la real (solo para la empresa 1)
+    const urlPath = archivoDb(id).replace(/\\/g, "/");
+    if (id !== EMPRESA_MAESTRA) fs.mkdirSync(path.dirname(archivoDb(id)), { recursive: true });
+    c = createClient({ url: urlPath.startsWith("/") ? `file:${urlPath}` : `file:/${urlPath}` });
+    clientes.set(id, c);
   }
-  return client;
+  return c;
+}
+
+/** Cliente de la base que se está inicializando (solo dentro de initializeSchema). */
+function getClient(): Client {
+  const c = enInicio.getStore();
+  if (!c) throw new Error("getClient() solo se usa mientras se crea el esquema");
+  return c;
+}
+
+// Estas tablas son de todo el sistema (usuarios y empresas): siempre van a la base maestra, estés en la empresa que estés.
+const TABLAS_GLOBALES = /\b(usuarios|usuario_empresas|empresas)\b/i;
+
+async function ejecutar(sql: string, args: any[] = []) {
+  const id = TABLAS_GLOBALES.test(sql) ? EMPRESA_MAESTRA : await empresaActualId();
+  await ensureInit(id);
+  return clientePara(id).execute({ sql, args });
 }
 
 function rowToObject(row: any, columns: string[]): Record<string, any> {
@@ -24,41 +46,73 @@ function rowToObject(row: any, columns: string[]): Record<string, any> {
 
 export const db = {
   async get(sql: string, args: any[] = []): Promise<Record<string, any> | null> {
-    await ensureInit();
-    const result = await getClient().execute({ sql, args });
+    const result = await ejecutar(sql, args);
     if (!result.rows.length) return null;
     return rowToObject(result.rows[0], result.columns);
   },
 
   async all(sql: string, args: any[] = []): Promise<Record<string, any>[]> {
-    await ensureInit();
-    const result = await getClient().execute({ sql, args });
+    const result = await ejecutar(sql, args);
     return result.rows.map(row => rowToObject(row, result.columns));
   },
 
   async run(sql: string, args: any[] = []): Promise<{ lastInsertRowid: bigint | undefined; rowsAffected: number }> {
-    await ensureInit();
-    const result = await getClient().execute({ sql, args });
+    const result = await ejecutar(sql, args);
     return { lastInsertRowid: result.lastInsertRowid, rowsAffected: result.rowsAffected };
   },
 
   async exec(sql: string): Promise<void> {
-    await ensureInit();
     const statements = sql.split(";").map(s => s.trim()).filter(s => s.length > 0);
-    for (const stmt of statements) {
-      await getClient().execute(stmt);
-    }
+    for (const stmt of statements) await ejecutar(stmt);
   },
 };
 
-async function ensureInit() {
-  if (!initPromise) {
-    initPromise = initializeSchema().catch((err) => {
-      initPromise = null;
-      throw err;
-    });
+/** Cliente crudo de la empresa activa (para código que necesita transacciones o lotes). */
+export async function clienteActivo(): Promise<Client> {
+  const id = await empresaActualId();
+  await ensureInit(id);
+  return clientePara(id);
+}
+
+/** Cierra el archivo de una empresa (para poder borrar su carpeta). */
+export function cerrarEmpresa(id: number) {
+  try { clientes.get(id)?.close(); } catch {}
+  clientes.delete(id);
+  inicios.delete(id);
+}
+
+async function ensureInit(id: number) {
+  let p = inicios.get(id);
+  if (!p) {
+    const c = clientePara(id);
+    p = enInicio.run(c, () => initializeSchema()).then(async () => {
+      if (id === EMPRESA_MAESTRA) await asegurarRegistroEmpresas(c);
+    }).catch((err) => { inicios.delete(id); throw err; });
+    inicios.set(id, p);
   }
-  await initPromise;
+  await p;
+}
+
+/** Registro de empresas y accesos (en la base maestra). La empresa 1 es IT Click Video S.A. */
+async function asegurarRegistroEmpresas(c: Client) {
+  await c.execute(`CREATE TABLE IF NOT EXISTS empresas (
+    id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, cuit TEXT NOT NULL DEFAULT '', activa INTEGER NOT NULL DEFAULT 1,
+    creada_en TEXT DEFAULT (datetime('now','localtime')), creada_por TEXT DEFAULT '')`);
+  await c.execute(`CREATE TABLE IF NOT EXISTS usuario_empresas (
+    usuario_id INTEGER NOT NULL, empresa_id INTEGER NOT NULL, PRIMARY KEY (usuario_id, empresa_id))`);
+  await c.execute(`INSERT OR IGNORE INTO empresas (id, nombre, cuit, creada_por) VALUES (1, 'IT Click Video S.A.', '30-71475972-4', 'sistema')`);
+  // Empresas eliminadas: queda el registro (y su número no se reutiliza). En Windows el archivo de la base queda abierto hasta que se reinicia la aplicación,
+  // así que la carpeta se termina de borrar acá, al arrancar.
+  await c.execute(`CREATE TABLE IF NOT EXISTS empresas_eliminadas (
+    id INTEGER PRIMARY KEY, nombre TEXT, cuit TEXT, eliminada_en TEXT DEFAULT (datetime('now','localtime')), eliminada_por TEXT DEFAULT '', carpeta_borrada INTEGER NOT NULL DEFAULT 0)`);
+  const pendientes = await c.execute(`SELECT id FROM empresas_eliminadas WHERE carpeta_borrada=0 AND id<>1`);
+  for (const r of pendientes.rows) {
+    const id = Number(r[0]);
+    try {
+      fs.rmSync(raizDe(id), { recursive: true, force: true });
+      await c.execute({ sql: `UPDATE empresas_eliminadas SET carpeta_borrada=1 WHERE id=?`, args: [id] });
+    } catch { /* sigue pendiente: se reintenta en el próximo arranque */ }
+  }
 }
 
 async function tryAlter(sql: string) {

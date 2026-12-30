@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import fs from "fs";
 import path from "path";
+import { raizEmpresa } from "@/lib/empresa-contexto";
 
 const CONTENT_TYPES: Record<string, string> = {
   ".pdf": "application/pdf",
@@ -25,10 +26,11 @@ export async function GET(
   try {
     // Sanitizar: eliminar .. y rutas absolutas, solo paths relativos dentro de facturas-pdf/
     const joined = params.path.join("/").replace(/\.\./g, "").replace(/^\//, "");
-    const filePath = path.join(process.cwd(), "facturas-pdf", joined);
+    const raiz = await raizEmpresa();
+    const filePath = path.join(raiz, "facturas-pdf", joined);
 
     // Asegurar que el path resuelto queda dentro de facturas-pdf/
-    const base = path.join(process.cwd(), "facturas-pdf");
+    const base = path.join(raiz, "facturas-pdf");
     if (!filePath.startsWith(base + path.sep) && filePath !== base) {
       return new NextResponse("Acceso denegado", { status: 403 });
     }

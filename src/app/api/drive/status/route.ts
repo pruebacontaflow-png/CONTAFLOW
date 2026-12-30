@@ -14,8 +14,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
 
-  const conectado = tokenExists();
-  const authUrl   = conectado ? null : getAuthUrl();
+  const conectado = await tokenExists();
+  const authUrl   = conectado ? null : await getAuthUrl();
 
   // Últimos 20 logs
   const logs = await db.all(

@@ -8,4 +8,3 @@ export const EXTENSIONES: Record<string, string> = {
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 export const MAX_BYTES = 10 * 1024 * 1024;
-export const carpetaLegajo = (proveedorId: number) => path.join(process.cwd(), "datos", "legajos", String(proveedorId));

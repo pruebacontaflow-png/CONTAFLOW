@@ -8,6 +8,7 @@ import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import fs from "fs";
 import path from "path";
+import { raizEmpresa } from "@/lib/empresa-contexto";
 
 export async function GET(
   req: NextRequest,
@@ -48,7 +49,7 @@ export async function GET(
 
   // Prevenir path traversal
   const safeFilename = path.basename(filePath);
-  const fullPath = path.join(process.cwd(), "facturas-pdf", safeFilename);
+  const fullPath = path.join((await raizEmpresa()), "facturas-pdf", safeFilename);
 
   if (!fs.existsSync(fullPath)) {
     return NextResponse.json({ error: "Archivo no encontrado en el servidor" }, { status: 404 });

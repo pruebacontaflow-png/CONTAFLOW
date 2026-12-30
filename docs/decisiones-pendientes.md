@@ -358,6 +358,7 @@ Cargadas 112 de 138 filas de la solapa CxC.
 7. **Banco de cada proveedor** en el maestro (la planilla del lote dice "SIN BANCO").
 8. **Reconexiones:** Google Drive con permiso de escritura (para renombrar con "CXP-") y clave de Claude válida; reiniciar la app real (puerto 3000) para que corran las migraciones nuevas.
 9. **Fecha "Invalid Date"** en la columna "Creado" de `/usuarios` (error viejo, no se tocó).
+10. **Multiempresa:** (a) para que los mails de otra empresa salgan hay que adaptar el flujo de n8n para que pase `x-empresa-id` (no se tocó n8n); (b) la empresa nueva usa la misma clave de Claude y la misma aplicación de Google que IT Click: si quieren otra clave o cuenta por empresa, hay que definirlo; (c) restaurar siempre juntas la base de IT Click y `datos/empresas/`; (d) crear la empresa real que corresponda desde **Sistema → Empresas** (razón social + CUIT) y cargar su plan de cuentas.
 
 ### Para la contadora (Sole)
 1. **Asientos de cobro en borrador:** el del recibo RC-2026-000108 (Valores a Depositar 11121 + 11408 contra 11301) queda en borrador como los otros cobros del paquete; confirmarlo cuando corresponda. El de depósito del cheque también nacerá en borrador mientras el del cobro lo esté.

@@ -9,8 +9,10 @@ import { google } from "googleapis";
 import fs from "fs";
 import path from "path";
 import db from "@/lib/db";
+import { raizEmpresa, empresaActualId, conEmpresa } from "@/lib/empresa-contexto";
 
-const TOKEN_PATH = path.join(process.cwd(), "datos", "drive-token.json");
+/** Cada empresa tiene su propio token de Drive (datos/drive-token.json dentro de su carpeta). */
+async function tokenPath(): Promise<string> { return path.join(await raizEmpresa(), "datos", "drive-token.json"); }
 export const SCOPE_ESCRITURA = "https://www.googleapis.com/auth/drive";
 export const SCOPE_LECTURA = "https://www.googleapis.com/auth/drive.readonly";
 const SCOPES = [SCOPE_ESCRITURA];
@@ -24,42 +26,47 @@ export function getOAuthClient() {
   );
 }
 
-export function getAuthUrl(): string {
+export async function getAuthUrl(): Promise<string> {
+  // La cuenta sugerida (GOOGLE_ACCOUNT_HINT) es la de IT Click: las otras empresas eligen su propia cuenta de Google
+  const sugerida = (await empresaActualId()) === 1 ? (process.env.GOOGLE_ACCOUNT_HINT || "") : "";
   return getOAuthClient().generateAuthUrl({
     access_type: "offline",
     scope: SCOPES,
     prompt: "consent",
-    login_hint: process.env.GOOGLE_ACCOUNT_HINT || "",
+    login_hint: sugerida,
   });
 }
 
-export function tokenExists(): boolean { return fs.existsSync(TOKEN_PATH); }
+export async function tokenExists(): Promise<boolean> { return fs.existsSync(await tokenPath()); }
 
-export function loadToken(): any | null {
-  try { return tokenExists() ? JSON.parse(fs.readFileSync(TOKEN_PATH, "utf-8")) : null; } catch { return null; }
+export async function loadToken(): Promise<any | null> {
+  try { const p = await tokenPath(); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf-8")) : null; } catch { return null; }
 }
 
-export function saveToken(token: any): void {
-  const dir = path.dirname(TOKEN_PATH);
+export async function saveToken(token: any): Promise<void> {
+  const p = await tokenPath();
+  const dir = path.dirname(p);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(TOKEN_PATH, JSON.stringify(token, null, 2));
+  fs.writeFileSync(p, JSON.stringify(token, null, 2));
 }
 
-export function deleteToken(): void { if (tokenExists()) fs.unlinkSync(TOKEN_PATH); }
+export async function deleteToken(): Promise<void> { const p = await tokenPath(); if (fs.existsSync(p)) fs.unlinkSync(p); }
 
 /** ¿El token guardado permite escribir (renombrar, crear carpetas)? */
-export function tokenPermiteEscribir(): boolean {
-  const t = loadToken();
+export async function tokenPermiteEscribir(): Promise<boolean> {
+  const t = await loadToken();
   const sc = String(t?.scope || "");
   return sc.split(/\s+/).includes(SCOPE_ESCRITURA);
 }
 
 export async function getAuthenticatedClient() {
-  const token = loadToken();
+  const token = await loadToken();
   if (!token) throw new Error("No hay token de Google Drive. Conectá la cuenta primero.");
   const oauth2 = getOAuthClient();
   oauth2.setCredentials(token);
-  oauth2.on("tokens", (nuevo) => saveToken({ ...loadToken(), ...nuevo }));
+  // El cliente se creó dentro de la empresa activa: se fija su carpeta para que el token renovado se guarde en la misma empresa
+  const empresa = await empresaActualId();
+  oauth2.on("tokens", (nuevo) => { void conEmpresa(empresa, async () => saveToken({ ...(await loadToken()), ...nuevo })); });
   return oauth2;
 }
 
@@ -178,7 +185,7 @@ function localBackend(): DriveBackend {
 export async function getBackend(): Promise<DriveBackend> {
   const r = await db.get(`SELECT valor FROM parametros WHERE clave='drive_modo_prueba_ruta'`);
   if (r?.valor && String(r.valor).trim()) return localBackend();
-  if (!tokenExists()) throw new Error("Google Drive no está conectado. Conectá la cuenta de info@itclickmedia.com en Configuración → Google Drive.");
+  if (!(await tokenExists())) throw new Error("Google Drive no está conectado. Conectá la cuenta de Google de esta empresa en Configuración → Google Drive.");
   return googleBackend();
 }
 

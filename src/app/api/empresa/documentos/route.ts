@@ -7,7 +7,8 @@ import path from "path";
 import { audit } from "@/lib/audit";
 import { usuarioDe } from "@/lib/ordenes-pago";
 import { EXTENSIONES, MAX_BYTES } from "@/lib/legajo-proveedor";
-import { TIPOS_DOCUMENTO_EMPRESA, carpetaLegajoEmpresa } from "@/lib/legajo-empresa";
+import { TIPOS_DOCUMENTO_EMPRESA } from "@/lib/legajo-empresa";
+import { carpetaLegajoEmpresa } from "@/lib/legajo-carpetas";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
   const ext = path.extname(archivo.name).toLowerCase();
   if (!EXTENSIONES[ext]) return error("Formato no admitido (PDF, imagen, Word o Excel)");
 
-  const carpeta = carpetaLegajoEmpresa();
+  const carpeta = await carpetaLegajoEmpresa();
   fs.mkdirSync(carpeta, { recursive: true });
   const enDisco = `${Date.now()}${ext}`;
   fs.writeFileSync(path.join(carpeta, enDisco), Buffer.from(await archivo.arrayBuffer()));

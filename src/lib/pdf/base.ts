@@ -6,6 +6,7 @@
 import { PDFDocument, PDFFont, PDFImage, PDFPage, StandardFonts, rgb, degrees } from "pdf-lib";
 import { readFile } from "fs/promises";
 import path from "path";
+import { raizEmpresa } from "@/lib/empresa-contexto";
 
 // ── Paleta ContaFlow ──────────────────────────────────────────────────────────
 export const AZUL   = rgb(0.094, 0.373, 0.647);  // #185fa5
@@ -53,7 +54,7 @@ export interface EmpresaInfo {
 }
 
 /** Firma de Lucas Jinkis (PNG transparente 199×129). `datos/` no va a GitHub: si el archivo no existe, la línea queda vacía y no hay error. */
-export const RUTA_FIRMA = path.join(process.cwd(), "datos", "firmas", "firma-lucas-jinkis.png");
+export const rutaFirma = async () => path.join(await raizEmpresa(), "datos", "firmas", "firma-lucas-jinkis.png");
 
 // ── Geometría común de las secciones (una sola definición para OP, retención y recibo) ──────────
 export const SECCION_ALTO = 18;      // alto de la banda gris
@@ -73,7 +74,7 @@ export class ContaFlowPDF {
     this.font  = await this.doc.embedFont(StandardFonts.Helvetica);
     this.fontB = await this.doc.embedFont(StandardFonts.HelveticaBold);
     try {
-      this.firma = await this.doc.embedPng(await readFile(RUTA_FIRMA));
+      this.firma = await this.doc.embedPng(await readFile(await rutaFirma()));
     } catch { this.firma = null; } // sin archivo de firma: línea vacía
   }
 

@@ -2,6 +2,10 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import db from "@/lib/db";
+import { empresasVigentes, olvidarAccesos } from "@/lib/empresa-contexto";
+
+/** Empresas activas a las que entra el usuario (ver empresa-contexto). */
+export const empresasDelUsuario = (userId: number) => empresasVigentes(Number(userId));
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -51,12 +55,22 @@ export const authOptions: NextAuthOptions = {
   ],
 
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.role = (user as any).role;
         token.proveedor_id = (user as any).proveedor_id ?? null;
         token.userId = user.id;
         token.permisos = (user as any).permisos ?? [];
+        token.empresas = await empresasDelUsuario(Number(user.id));
+        token.empresaActiva = token.empresas.includes(1) ? 1 : token.empresas[0];
+      }
+      // Cambio de empresa (selector): se relee la lista de accesos y solo se acepta una empresa a la que el usuario puede entrar
+      if (trigger === "update" && token.userId) {
+        olvidarAccesos();
+        token.empresas = await empresasDelUsuario(Number(token.userId));
+        const pedida = Number((session as any)?.empresaId);
+        if (pedida && token.empresas.includes(pedida)) token.empresaActiva = pedida;
+        else if (!token.empresas.includes(Number(token.empresaActiva))) token.empresaActiva = token.empresas[0];
       }
       return token;
     },
@@ -66,6 +80,8 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).proveedor_id = token.proveedor_id ?? null;
         (session.user as any).id = token.userId;
         (session.user as any).permisos = token.permisos ?? [];
+        (session.user as any).empresas = token.empresas ?? [1];
+        (session.user as any).empresaActiva = token.empresaActiva ?? 1;
       }
       return session;
     },
