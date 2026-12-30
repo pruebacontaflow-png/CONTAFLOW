@@ -32,8 +32,9 @@ export async function GET(req: NextRequest) {
       GROUP BY mes ORDER BY mes`, [anio]);
 
     const proyeccion = await db.all(`
-      SELECT periodo AS mes, ingresos_proyectados AS proyectado, ingresos_reales AS real, gastos_comerciales AS gastos
-      FROM presupuesto_comercial WHERE cliente_nombre = 'Área Comercial Total' AND substr(periodo,1,4) = ? ORDER BY periodo`, [anio]);
+      SELECT periodo AS mes, ingresos_proyectados AS proyectado,
+             CASE WHEN periodo >= ? AND ingresos_reales = 0 THEN NULL ELSE ingresos_reales END AS real, gastos_comerciales AS gastos
+      FROM presupuesto_comercial WHERE cliente_nombre = 'Área Comercial Total' AND substr(periodo,1,4) = ? ORDER BY periodo`, [new Date().toISOString().slice(0, 7), anio]);
 
     const resumenAcuerdos = await db.get(`
       SELECT COUNT(*) AS total, SUM(CASE WHEN estado='activo' THEN 1 ELSE 0 END) AS activos,
@@ -88,7 +89,7 @@ export async function GET(req: NextRequest) {
     const pct = facturacion > 0 ? Math.max(0, Math.min(100, (beneficios / facturacion) * 100)) : 0;
 
     return NextResponse.json({
-      anio, mesRef: `${anio}-${mesRef}`, anios: anios.map((a: any) => a.anio),
+      anio, mesRef: `${anio}-${mesRef}`, anios: Array.from(new Set([...anios.map((a: any) => a.anio), ...(await db.all(`SELECT DISTINCT substr(periodo,1,4) AS a FROM presupuesto_comercial WHERE periodo <> ''`)).map((r: any) => String(r.a))])).sort().reverse(),
       topClientes, evolucionMensual, proyeccion,
       resumenAcuerdos: resumenAcuerdos || {}, comisionesResumen: comisionesResumen || {},
       topAcuerdos, comparativaMes: comparativaMes || {}, topVendedores,

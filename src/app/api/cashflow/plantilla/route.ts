@@ -47,9 +47,9 @@ export async function POST(req: NextRequest) {
       }
       if (anterior?.huella !== hash) {
         const r = await db.run(
-          "INSERT INTO cashflow_planes(anio,moneda,archivo,hoja,meses_json,detalle_json,huella,creado_por) " +
-          "SELECT ?,?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(id) FROM cashflow_planes WHERE anio=?),0)=?",
-          [plan.anio,moneda,f.name,plan.hoja,JSON.stringify(plan.meses),JSON.stringify(plan.detalle),hash,session.user?.name ?? "",plan.anio,Number(anterior?.id ?? 0)]
+          "INSERT INTO cashflow_planes(anio,moneda,archivo,hoja,meses_json,detalle_json,huella,creado_por,nota) " +
+          "SELECT ?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(id) FROM cashflow_planes WHERE anio=?),0)=?",
+          [plan.anio,moneda,f.name,plan.hoja,JSON.stringify(plan.meses),JSON.stringify(plan.detalle),hash,session.user?.name ?? "",plan.nota ?? "",plan.anio,Number(anterior?.id ?? 0)]
         );
         if (r.rowsAffected !== 1) return NextResponse.json({error:"La versión activa cambió. Volvé a revisar la vista previa."},{status:409});
       }

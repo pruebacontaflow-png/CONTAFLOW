@@ -796,6 +796,7 @@ async function initializeSchema() {
     gastos_comerciales REAL DEFAULT 0,
     created_at TEXT DEFAULT (datetime('now'))
   )`);
+  await addColumnIfMissing("presupuesto_comercial", "origen TEXT NOT NULL DEFAULT ''"); // de qué carga viene (permite deshacerla)
 
   // C.3 — tipo retiro_prestamo en fondo_fijo (ya existe la tabla, solo verificar)
   await tryAlter(`ALTER TABLE fondo_fijo_movimientos ADD COLUMN es_retiro_prestamo INTEGER DEFAULT 0`);
@@ -1154,6 +1155,7 @@ async function initializeSchema() {
   )`);
   await c.execute(`CREATE INDEX IF NOT EXISTS cashflow_planes_anio_id ON cashflow_planes(anio,id)`);
   await addColumnIfMissing("cashflow_planes", "detalle_json TEXT NOT NULL DEFAULT '[]'");
+  await addColumnIfMissing("cashflow_planes", "nota TEXT NOT NULL DEFAULT ''"); // aviso de la planilla (p. ej. proyección económica sin saldos de caja)
 
   await migrarNumeracion(c);
   await c.execute(`CREATE TABLE IF NOT EXISTS presupuesto_cuentas (

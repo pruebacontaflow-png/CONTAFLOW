@@ -8,7 +8,7 @@ import { mesesDelRango } from "@/lib/cashflow-proyeccion";
 import { calcularBase, reportesDelSistema, realesDelSistema, tipoDeMes } from "@/lib/cashflow-diseno";
 import type { MesPlan, DetallePlan } from "@/lib/cashflow-plantilla";
 
-type PlanVista = { anio:number; moneda:string; archivo:string; meses:MesPlan[]; detalle:DetallePlan[]; borrador:boolean };
+type PlanVista = { nota:string; anio:number; moneda:string; archivo:string; meses:MesPlan[]; detalle:DetallePlan[]; borrador:boolean };
 export const runtime="nodejs";
 
 export async function GET(req:NextRequest) {
@@ -21,9 +21,9 @@ export async function GET(req:NextRequest) {
     }
     const a=Number(desde.slice(0,4)), b=Number(hasta.slice(0,4));
     const rows=await db.all(
-      "SELECT p.anio,p.moneda,p.archivo,p.meses_json,p.detalle_json FROM cashflow_planes p WHERE p.anio BETWEEN ? AND ? " +
+      "SELECT p.anio,p.moneda,p.archivo,p.meses_json,p.detalle_json,p.nota FROM cashflow_planes p WHERE p.anio BETWEEN ? AND ? " +
       "AND p.id=(SELECT MAX(x.id) FROM cashflow_planes x WHERE x.anio=p.anio) ORDER BY p.anio", [a,b]);
-    const planes:PlanVista[]=rows.map(r=>({anio:Number(r.anio),moneda:String(r.moneda),archivo:String(r.archivo),
+    const planes:PlanVista[]=rows.map(r=>({nota:String(r.nota||""),anio:Number(r.anio),moneda:String(r.moneda),archivo:String(r.archivo),
       meses:JSON.parse(String(r.meses_json)),detalle:JSON.parse(String(r.detalle_json||"[]")),borrador:false}));
     const ultima=cierreMes(rango[rango.length-1].id);
     const tasas=tc===undefined&&planes.some(p=>p.moneda!==moneda)?
@@ -48,7 +48,7 @@ export async function GET(req:NextRequest) {
       });
       return {origen:"excel" as const,anio:p.anio,archivo:p.archivo,monedaOrigen:p.moneda,borrador:p.borrador,
         meses:meses.map(({f,...m})=>m),
-        avisos:re?.avisos??[],
+        avisos:[...(p.nota?[p.nota]:[]),...(re?.avisos??[])],
         detalleReal:re?.detalleReal??[],
         detalle:p.detalle.map(r=>({fila:r.fila,concepto:r.concepto,valores:meses.map(m=>{
           const v=r.valores[Number(m.id.slice(5))-1];

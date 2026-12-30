@@ -155,13 +155,13 @@ export default function ComercialDashboardPage() {
               <thead><tr style={{ color: MUTED }}><th style={{ textAlign: "left", padding: "4px" }}>Mes</th><th style={{ textAlign: "right" }}>Proyectado</th><th style={{ textAlign: "right" }}>Real</th><th style={{ textAlign: "right" }}>Cumplimiento</th><th style={{ textAlign: "right" }}>Gastos comerciales</th></tr></thead>
               <tbody>
                 {data.proyeccion.map((p: any) => {
-                  const c = p.proyectado > 0 ? (p.real / p.proyectado) * 100 : 0;
+                  const c = p.proyectado > 0 && p.real != null ? (p.real / p.proyectado) * 100 : null;
                   return (
                     <tr key={p.mes} style={{ borderTop: `0.5px solid ${NAV3}` }}>
                       <td style={{ padding: "4px" }}>{MONTH_LABELS[p.mes.slice(5, 7)] ?? p.mes}</td>
                       <td style={{ textAlign: "right" }}>{formatCurrency(p.proyectado)}</td>
-                      <td style={{ textAlign: "right" }}>{formatCurrency(p.real)}</td>
-                      <td style={{ textAlign: "right", color: c >= 96 ? GREEN_T : c >= 61 ? AMBER_T : "var(--color-negative-text)" }}>{c.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%</td>
+                      <td style={{ textAlign: "right" }}>{p.real == null ? <span style={{ color: MUTED }} title="El real aparece cuando el mes termina">—</span> : formatCurrency(p.real)}</td>
+                      <td style={{ textAlign: "right", color: c == null ? MUTED : c >= 96 ? GREEN_T : c >= 61 ? AMBER_T : "var(--color-negative-text)" }}>{c == null ? "—" : c.toLocaleString("es-AR", { maximumFractionDigits: 1 }) + "%"}</td>
                       <td style={{ textAlign: "right" }}>{formatCurrency(p.gastos)}</td>
                     </tr>
                   );

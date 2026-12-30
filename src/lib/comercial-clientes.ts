@@ -112,16 +112,18 @@ export async function resumenClientes(p: Periodo) {
   // Planilla de presupuesto comercial (por proyecto)
   const marcas = p.meses.map(() => "?").join(",");
   const plan: any[] = await db.all(
-    `SELECT cliente_nombre AS nombre, SUM(ingresos_proyectados) AS proyectado, SUM(ingresos_reales) AS real, SUM(gastos_comerciales) AS gastos
-     FROM presupuesto_comercial WHERE periodo IN (${marcas || "''"}) GROUP BY cliente_nombre`, p.meses);
+    // El real de un mes aparece cuando el mes termina: si el mes en curso o uno futuro no trae real cargado, no es «0», es «todavía no hay».
+    `SELECT cliente_nombre AS nombre, SUM(ingresos_proyectados) AS proyectado,
+            SUM(CASE WHEN periodo >= ? AND ingresos_reales = 0 THEN NULL ELSE ingresos_reales END) AS real, SUM(gastos_comerciales) AS gastos
+     FROM presupuesto_comercial WHERE periodo IN (${marcas || "''"}) GROUP BY cliente_nombre`, [hoy.slice(0, 7), ...p.meses]);
   const porProyecto: any[] = await db.all(
     `SELECT LOWER(TRIM(fe.proyecto)) AS k, SUM(${IMP_NETO}) AS neto FROM facturas_emitidas fe
      WHERE fe.proyecto <> '' AND fe.fecha_emision >= ? AND fe.fecha_emision <= ? GROUP BY k`, [p.desde, p.hasta]);
   const netoProyecto = new Map(porProyecto.map(x => [x.k, Number(x.neto || 0)]));
   const planilla = plan.map(x => ({
-    nombre: x.nombre, proyectado: redondear(x.proyectado), real: redondear(x.real), gastos: redondear(x.gastos),
+    nombre: x.nombre, proyectado: redondear(x.proyectado), real: x.real == null ? null : redondear(x.real), gastos: redondear(x.gastos),
     facturado_sistema: netoProyecto.has(String(x.nombre).trim().toLowerCase()) ? redondear(netoProyecto.get(String(x.nombre).trim().toLowerCase())!) : null,
-    pct: x.proyectado > 0 ? Math.round((x.real / x.proyectado) * 1000) / 10 : null,
+    pct: x.proyectado > 0 && x.real != null ? Math.round((x.real / x.proyectado) * 1000) / 10 : null,
   })).filter(x => x.proyectado || x.real || x.gastos).sort((a, b) => b.proyectado - a.proyectado);
   const total = planilla.find(x => /^área comercial total$/i.test(x.nombre)) || null;
   const proyectos = planilla.filter(x => !/^área comercial total$/i.test(x.nombre));
@@ -129,6 +131,7 @@ export async function resumenClientes(p: Periodo) {
   const suma = (k: string) => redondear(clientes.reduce((a: number, c: any) => a + Number(c[k] || 0), 0));
   return {
     periodo: p, clientes, planilla: proyectos, planilla_total: total,
+    anios: (await db.all(`SELECT DISTINCT substr(periodo,1,4) AS a FROM presupuesto_comercial WHERE periodo <> ''`)).map((r: any) => String(r.a)),
     totales: { proyectado: suma("proyectado"), facturado_neto: suma("facturado_neto"), facturado_total: suma("facturado_total"), cobrado: suma("cobrado"), saldo: suma("saldo") },
   };
 }
@@ -159,8 +162,8 @@ export async function detalleCliente(key: string, p: Periodo) {
 export async function detalleProyecto(nombre: string, p: Periodo) {
   const marcas = p.meses.map(() => "?").join(",");
   const meses: any[] = await db.all(
-    `SELECT periodo, ingresos_proyectados AS proyectado, ingresos_reales AS real, gastos_comerciales AS gastos
-     FROM presupuesto_comercial WHERE LOWER(TRIM(cliente_nombre)) = LOWER(TRIM(?)) AND periodo IN (${marcas || "''"}) ORDER BY periodo`, [nombre, ...p.meses]);
+    `SELECT periodo, ingresos_proyectados AS proyectado, CASE WHEN periodo >= ? AND ingresos_reales = 0 THEN NULL ELSE ingresos_reales END AS real, gastos_comerciales AS gastos
+     FROM presupuesto_comercial WHERE LOWER(TRIM(cliente_nombre)) = LOWER(TRIM(?)) AND periodo IN (${marcas || "''"}) ORDER BY periodo`, [new Date().toISOString().slice(0, 7), nombre, ...p.meses]);
   const facturas: any[] = await db.all(
     `SELECT fe.id, fe.tipo_comprobante, fe.numero, fe.fecha_emision, fe.estado, fe.estado_cobro, fe.fecha_cobro, COALESCE(c.razon_social,'') AS cliente,
             ${IMP_NETO} AS neto, ${IMP_TOTAL} AS total

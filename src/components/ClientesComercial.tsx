@@ -46,7 +46,7 @@ export function ClientesComercial({ compacto = false, anios }: { compacto?: bool
     setDetalle(r.ok ? await r.json() : { error: true });
   };
 
-  const aniosOpc = useMemo(() => Array.from(new Set([String(hoy.getFullYear()), ...(anios ?? []), "2025", "2026"])).sort().reverse(), [anios]);
+  const aniosOpc = useMemo(() => Array.from(new Set([String(hoy.getFullYear()), ...(anios ?? []), ...(data?.anios ?? []), "2025", "2026"])).sort().reverse(), [anios, data?.anios]);
   const sel: React.CSSProperties = { width: "auto", padding: "5px 10px", fontSize: 13, borderRadius: 7, border: "0.5px solid var(--c-line)", background: "var(--color-card)", color: "var(--color-text)" };
   const btnSec: React.CSSProperties = { background: "var(--color-card)", color: "var(--color-text)", border: "0.5px solid var(--color-border-strong)", borderRadius: 7, padding: "5px 12px", fontSize: 12, cursor: "pointer" };
   const th: React.CSSProperties = { textAlign: "left", padding: "4px 8px", fontSize: 11, color: MUTED, fontWeight: 600 };
@@ -114,7 +114,7 @@ export function ClientesComercial({ compacto = false, anios }: { compacto?: bool
               <thead><tr><th style={th}>Mes</th><th style={{ ...th, textAlign: "right" }}>Proyectado</th><th style={{ ...th, textAlign: "right" }}>Real</th><th style={{ ...th, textAlign: "right" }}>Gastos comerciales</th></tr></thead>
               <tbody>{detalle.meses.map((m: any) => (
                 <tr key={m.periodo} style={{ borderTop: BORDE }}><td style={td}>{MESES[Number(m.periodo.slice(5, 7)) - 1]} {m.periodo.slice(0, 4)}</td>
-                  <td style={{ ...td, ...num }}>{formatCurrency(m.proyectado || 0)}</td><td style={{ ...td, ...num }}>{formatCurrency(m.real || 0)}</td><td style={{ ...td, ...num }}>{formatCurrency(m.gastos || 0)}</td></tr>))}</tbody>
+                  <td style={{ ...td, ...num }}>{formatCurrency(m.proyectado || 0)}</td><td style={{ ...td, ...num }}>{m.real == null ? <span style={{ color: MUTED }} title="El real aparece cuando el mes termina">—</span> : formatCurrency(m.real)}</td><td style={{ ...td, ...num }}>{formatCurrency(m.gastos || 0)}</td></tr>))}</tbody>
             </table>
           </div>
           <div>
@@ -208,7 +208,7 @@ export function ClientesComercial({ compacto = false, anios }: { compacto?: bool
               columnas={[
                 { key: "nombre", titulo: "Proyecto", valor: x => x.nombre, render: x => <span style={{ fontWeight: 600 }}>{abierto === `proyecto:${x.nombre}` ? "▾ " : "▸ "}{x.nombre}</span> },
                 { key: "proy", titulo: "Proyectado", tipo: "numero", align: "right", valor: x => x.proyectado, render: x => formatCurrency(x.proyectado) },
-                { key: "real", titulo: "Real (planilla)", tipo: "numero", align: "right", valor: x => x.real, render: x => formatCurrency(x.real) },
+                { key: "real", titulo: "Real (planilla)", tipo: "numero", align: "right", valor: x => x.real, render: x => x.real == null ? <span style={{ color: MUTED }} title="El real aparece cuando el mes termina">—</span> : formatCurrency(x.real) },
                 { key: "pct", titulo: "% cumpl.", tipo: "numero", align: "right", valor: x => x.pct, render: x => <span style={{ color: colorPct(x.pct), fontWeight: 600 }}>{pct(x.pct)}</span> },
                 { key: "gastos", titulo: "Gastos comerciales", tipo: "numero", align: "right", valor: x => x.gastos, render: x => formatCurrency(x.gastos) },
                 { key: "fs", titulo: "Facturado en el sistema", tipo: "numero", align: "right", valor: x => x.facturado_sistema, render: x => x.facturado_sistema == null ? <span style={{ color: MUTED }}>sin facturas con este proyecto</span> : formatCurrency(x.facturado_sistema) },
@@ -217,7 +217,7 @@ export function ClientesComercial({ compacto = false, anios }: { compacto?: bool
                 <tr style={{ fontWeight: 700, background: "var(--c-surface)" }}>
                   <td>Total de los {f.length} proyectos que se ven</td>
                   <td style={{ textAlign: "right" }}>{formatCurrency(f.reduce((a, x) => a + x.proyectado, 0))}</td>
-                  <td style={{ textAlign: "right" }}>{formatCurrency(f.reduce((a, x) => a + x.real, 0))}</td><td />
+                  <td style={{ textAlign: "right" }}>{formatCurrency(f.reduce((a, x) => a + (x.real ?? 0), 0))}</td><td />
                   <td style={{ textAlign: "right" }}>{formatCurrency(f.reduce((a, x) => a + x.gastos, 0))}</td><td />
                 </tr>
               )}
