@@ -400,7 +400,7 @@ Prompt: `docs/prompt_contaflow_etapa11.md`. Inventario de n8n en solo lectura (*
 - [x] **1.5 Estado de la conexión** (Drive / clave de Claude / tarea 00:00 / carpeta raíz) en rojo hoy: falta reconectar Google con permiso de escritura y cargar la clave de Claude (la actual es inválida).
 - [x] **1.6 n8n → ContaFlow:** pantalla "Mails a enviar" y API para n8n (`GET /api/mails/pendientes`, `POST /api/mails/{id}/estado`, con clave); aviso de pago armado por ContaFlow (las retenciones a Sole, la solicitud de factura, los reclamos y el colaborador de Sofi se sacaron por ajuste de Ro: ver abajo); reglas del lote (CROSSLATAM, Libero, exclusiones desde 2027, orden por proyecto/fecha) y planilla CSV.
 - [ ] **Pendiente (⬜):** banco de cada proveedor en el maestro (para el total por banco del lote).
-- [ ] **Bloques 2 a 10 del prompt:** no se hicieron en esta tanda (prioridad: bloque 1 y 1.6).
+- [x] **Bloques 2 a 10 del prompt:** se hicieron después; ver el **Ítem 29** (puntos 1 a 20 de la reunión del 29/12).
 - Controles de cuadre sobre la base real: 10 ✅ / 11 🔴, sin cambios por Etapa 11 (no se tocó la base real). `npx tsc --noEmit` limpio.
 
 ### Ajustes de Ro al reemplazo de n8n (29/12/2026) — `docs/prompt_contaflow_etapa11-ajustes-n8n.md`
@@ -409,3 +409,65 @@ Backup `etapa11-ajustes`; commit y push por punto; no se tocó nada de n8n. Prob
 - [x] **Retenciones para Sole:** se sacaron el Excel automático, la copia a `Downloads\RETENCIONES`, el mail, el interruptor y los parámetros. Nueva pantalla **Contabilidad → Retenciones practicadas** (mes y quincena, proveedor, CUIT, factura, OP, fecha de pago, base, régimen, importe, certificado, enlaces a certificado / OP / comprobante / factura, totales y Excel a pedido). Probado con un usuario contador: ve todo y no puede modificar (lotes, comprobantes, proveedores y configuración devuelven 403).
 - [x] **Siguen en n8n:** solicitud mensual de factura, reclamos y colaborador de Sofi: se sacaron generadores, tipos de mail, interruptores y columnas (`solicitud_factura`, `solicitud_hasta`). Queda la regla de lotes `excluir_lote_desde` (Sheila y Ali Néstor desde 2027). El alta de proveedor nuevo desde la Bandeja se queda.
 - Alícuota: la mayoría de las retenciones históricas la tienen en 0 (se importaron sin ella): la pantalla muestra "—".
+
+## Ítem 29 — Etapa 11: reunión del 29/12/2026 (bloques 1 a 10) y cierre
+
+Prompts: `docs/prompt_contaflow_etapa11.md`, `docs/prompt_contaflow_etapa11-ajustes-n8n.md` y `docs/prompt_contaflow_etapa11-cierre.md`. Una **copia de la base** para cada prueba (variable `CONTAFLOW_DB`), backup antes de cada bloque en `backups/` (`etapa11-inicio`, `etapa11-ajustes`, `etapa11-bloque7`, `etapa11-bloque8`, `etapa11-cierre-cobro-fc356`, …), commit y push por punto, y los datos de prueba se borraron al terminar. **No se tocó nada de n8n.**
+
+Leyenda: ✅ probado en pantalla · ⚠️ parcial (dice qué falta) · ⬜ pendiente.
+
+### Bloque 1 — Cómo se alimenta ContaFlow (punto 6 de la reunión)
+| Punto | Estado | Cómo probarlo |
+|---|---|---|
+| 1.1 Facturas de proveedores desde el Drive a las 00:00 | ⚠️ probado con carpeta local de prueba | **Configuración → Google Drive y tareas**: "Sincronizar ahora" sobre una carpeta de prueba con facturas. Ver las cargadas con asiento, las que van a la **Bandeja** con el motivo y el resumen del dashboard. Falta reconectar Google con permiso de escritura (para renombrar con "CXP-") y cargar una clave de Claude válida; hoy la conexión figura en rojo. |
+| 1.2 Comprobantes de pago desde el Drive, atados al lote ejecutado | ✅ | Aprobar y ejecutar un lote, soltar el comprobante en la carpeta del proveedor y sincronizar: se vincula a su OP; nunca marca pagada una factura solo por el comprobante. |
+| 1.3 Carga manual = carga automática | ✅ | **Bandeja de revisión**: aprobar una factura genera el mismo asiento que la carga automática. |
+| 1.4 Extracto y ARCA siguen por archivo | ✅ | **Extractos bancarios** e **Importar ARCA (cruce)** como siempre. |
+| 1.5 Estado de la conexión | ✅ | **Google Drive y tareas** muestra Drive / clave de Claude / tarea de las 00:00 / carpeta raíz. |
+| Banco de cada proveedor en el maestro (total por banco del lote) | ⬜ | Hoy la planilla del lote dice "SIN BANCO". |
+
+### Bloque 1.6 — ContaFlow reemplaza a n8n (n8n solo envía mails) y ajustes de Ro
+| Punto | Estado | Cómo probarlo |
+|---|---|---|
+| Pantalla **Mails a enviar** y API para n8n (`GET /api/mails/pendientes`, `POST /api/mails/{id}/estado`, con clave) | ✅ | **Configuración → Mails a enviar** (menú lateral, al final); con la clave de `.env.local` llamar a la API. |
+| Aviso de pago armado por ContaFlow, con el formato de los mails de Ro | ✅ | Ejecutar un lote en la copia y mirar el mail generado. |
+| Interruptores apagados al nacer cada tarea | ✅ | **Configuración**: todos en "apagado". Ro los prende cuando apague el flujo equivalente de n8n. |
+| Retenciones para Sole: pantalla en vez de Excel y mail | ✅ | **Contabilidad → Retenciones practicadas** (mes y quincena, solo lectura). |
+| Solicitud de factura, reclamos y colaborador de Sofi | ✅ siguen en n8n | Se sacaron de ContaFlow (generadores, interruptores y columnas). |
+
+### Bloques 2 a 10 — puntos 1 a 20 de la reunión del 29/12
+| # | Punto | Estado | Cómo probarlo |
+|---|---|---|---|
+| 1 | Facturas emitidas: filtro por período y vencimiento tomado de la factura | ✅ | **Facturas Emitidas**: filtro año / mes / desde-hasta. 271 vencimientos salieron del PDF; 96 se calcularon con el plazo del acuerdo o del cliente y llevan la marca "calculado". |
+| 2 | Dashboard sin "Flujo neto operativo" ni "Flujo operativo contable" | ✅ | **Dashboard**: ya no están los dos gráficos. |
+| 3 | Días de vencida en facturas recibidas y en cuentas por cobrar | ✅ | **Facturas Recibidas** y **Cuentas corrientes**: columna "Días de vencida" y filtro al día / 1-30 / 31-60 / 61-90 / más de 90. |
+| 4 | Próximos vencimientos con horizonte elegible | ✅ | **Dashboard → Próximos vencimientos**: desplegable 7 / 15 / 30 / 60 / 90 días; la lista y los totales cambian. |
+| 5 | Navegación: "Inicio" y "Volver a…" en todo el sistema | ✅ | Abrir un extracto: migas de pan Inicio › Tesorería › Extractos bancarios › Detalle y botón "Volver a extractos bancarios". Nueve pantallas que no tenían menú lateral ahora lo tienen. |
+| 6 | Cómo se alimenta ContaFlow | ⚠️ | Ver Bloque 1. |
+| 7 | Centros de costo (maestro, por defecto en el proveedor, reportes) | ⚠️ | **Proveedores → Centros de costo**: alta, baja y modificación (45 cargados de las facturas, sin inventar). El proveedor tiene su centro por defecto y se completa solo al cargar su factura. Filtros en **Facturas Recibidas**, **P&L** y **Presupuesto**. Falta: el presupuesto no se carga por centro (solo el real), los ingresos no tienen centro, quedan 622 facturas sin centro y hay centros parecidos para que Ro decida si se unen (Viáticos/Viaticos, LJ/Lucas Jinkis, Barreda/VB - Barreda…). |
+| 8 | Retenciones sufridas: filtro por período y totales | ✅ | **Retenciones sufridas**: año / mes / desde-hasta; los totales siguen el filtro. |
+| 9 | Asientos con filtros tipo Excel en cada columna | ✅ | **Asientos**: botón de filtro en cada título (lista con buscador, rango de fechas e importes, varias columnas a la vez, "Quitar filtros"). El mismo componente (`TablaFiltrable`) está en facturas recibidas y emitidas, retenciones y comisiones. |
+| 10 | Dashboard comercial: proyectado vs real por cliente, gastos y período | ✅ | **Dashboard Comercial**: sección por cliente con período; clic en un cliente para ver acuerdos y facturas. El proyectado sale solo de los acuerdos cargados. |
+| 11 | Clientes comerciales | ⚠️ | **Comercial → Clientes comerciales**: acuerdos, comercial, facturado, cobrado, saldo y proyectado vs real. Ro debe confirmar el importe mensual del acuerdo "Miniguías 2025" ($ 12.000.000 × 12 = $ 144 M contra ≈ $ 25,7 M facturados). |
+| 12 | Top vendedores desplegable con lo cobrado mes a mes | ✅ | **Dashboard Comercial → Top vendedores**: clic en un vendedor. |
+| 13 | Sacar el cartel "Comisiones vendedores" | ✅ | Ya no aparece en el dashboard comercial. |
+| 14 | Acuerdos solo en PDF con diseño propio | ✅ | **Acuerdos → Descargar acuerdo (PDF)**; ya no hay Word. (El texto de "Contacto" se corta si es muy largo.) |
+| 15 | Comisiones con filtros y período mes a mes | ✅ | **Comisiones**: filtros en los títulos, año / mes, cobrado mes a mes. |
+| 16 | Vencimientos con columna "Concepto" | ✅ | **Vencimientos**: columna Concepto (Proveedor / Impuesto / Seguro / Servicio / Otro) filtrable; si es Proveedor, el clic abre su cuenta corriente, también desde el calendario. Los 101 existentes quedaron como "Impuesto". |
+| 17 | Presupuesto siempre en formato budget de Time Out, con filtro por proyecto | ✅ | **Presupuesto**: solo el budget de Time Out, filtro por proyecto (ingreso y costo del mismo proyecto juntos), por centro de costo, mes o año y "Ver mes a mes". Ya no se carga por cuenta contable. |
+| 18 | Cash Flow: proyección 100 % la de Mari y Real recién al terminar el mes | ⚠️ | **Cash Flow**: la columna Real aparece desde el 1.º del mes siguiente. El "al peso" con la planilla de Mari se verificó con un Excel sintético; no había un Excel real de Mari en la carpeta: Ro debe cargar el suyo y comparar. |
+| 19 | Clic en cada fila: detalle del real y de la proyección | ✅ | **Cash Flow**: clic en un importe muestra los comprobantes (real) o las filas del Excel (proyección). |
+| 20 | Multiempresa | ver Bloque 10 abajo | |
+
+### Cierre 1 — Cobro de la FC 356 de MDA (29/12/2026)
+- [x] **Recibo RC-2026-000108** por $ 7.617.343,40 (cheque de terceros Banco Macro N° 261223665) + retención de Ganancias **certificado N° 10545 por $ 126.656,60** (cuenta 11408, PDF en `facturas-pdf/paquete/Retenciones_Cobros_2026/`). La FC 356 ($ 7.744.000) quedó **cobrada el 29/12/2026**; la comisión del comercial la tomó sola (4 % sobre $ 6.400.000 = $ 256.000).
+- [x] **Asiento (borrador, como el resto de los cobros del paquete):** Debe 11121 Valores a Depositar $ 7.617.343,40 y 11408 $ 126.656,60; Haber 11301 $ 7.744.000. La cuenta de valores a depositar **ya existía** en el plan (11121): no se inventó ninguna.
+- [x] **Cliente MDA:** ya tenía el CUIT 30-70920767-5 y no estaba duplicado.
+- [x] **Cheque en cartera:** **Tesorería → Tratamiento cheques** lo muestra como "Recibido · RC-2026-000108", **En cartera**. Cuando se cargue el extracto de diciembre y aparezca el crédito de $ 7.617.343,40, el detalle del extracto propone "Registrar depósito" (cartera → banco: Debe 11154 Banco, Haber 11121); se confirma con un clic y se puede deshacer desconciliando la línea. Probado en la copia con una línea de extracto de prueba (propuesta, depósito, doble depósito rechazado, reverso).
+- [x] **Controles:** las cobranzas pendientes bajaron de $ 65.414.266,40 (12 facturas) a **$ 57.670.266,40 (11 facturas)**, igual que el paquete actualizado. Retenciones 2026: **Ganancias $ 7.957.713,97 = planilla 09 al centavo** (con la de MDA); IIBB con certificado $ 10.146.655,90 = planilla, más $ 243.000 que informó Ro (recibo RC-2026-000105, sin certificado todavía). Ver `docs/control-paquete-2024-2026.md` (sección «Actualización del 29/12/2026»).
+- [ ] **Del paquete actualizado queda sin cargar (no estaba en el pedido):** 23 facturas recibidas nuevas del CxP (sueldos y honorarios de diciembre, etc.), la NC de Ali Néstor (FC 114), los pagos de impuestos del 29/12 (Anticipo Ganancias 2025 y SICORE 1.ª quincena) y los lotes programados del 05/01 y 07/01/2027. Por eso la sección 1 del control («Deuda con proveedores») figura en 🔴: el paquete trae 41 facturas pendientes por $ 65.002.638,89 y ContaFlow 20 por $ 21.869.142,41.
+
+- **Controles de cuadre sobre la base real (30/12/2026, `node scripts/run-controles.mjs`): 10 ✅ / 11 🔴, igual que antes del cierre.** Siguen en verde banco = extracto, asientos balanceados, cajas, Cash Flow real y «Recibos de cobro con asiento y con factura cobrada con fecha (comisión calculada)» (incluye el RC-2026-000108). Los 11 en rojo son los de siempre (OPs sin conciliar, diferencias con ARCA, facturas sin asiento por proveedores sin cuenta contable, saldos 21101 y 11301 contra pendientes, etc.) y están explicados en `docs/decisiones-pendientes.md`. `npx tsc --noEmit` limpio.
+
+### Bloque 10 — Multiempresa (punto 20)
+- [ ] ⬜ En curso: ver `docs/multiempresa.md`.

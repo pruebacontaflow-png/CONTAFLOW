@@ -345,3 +345,21 @@ Cargadas 112 de 138 filas de la solapa CxC.
 3. **8 recibos de Tango sin factura única ($ 470.842,87 de retenciones):** están cargados a nivel de recibo; falta que Ro asigne la factura de cada uno (lista con candidatas en `docs/control-paquete-2024-2026.md`, 0.2). Al asignarla se asienta y deja de estar «sin asiento». En La Cabrera (REC 21 y 24) las FC 167 y 169 de TKG están en A revisar con el mismo importe de $ 1.210.000.
 4. **La Matanza, grupos de varias facturas (FC 129/130/132 y 128/131):** el certificado no indica la factura; las OP se asignaron por orden de fecha de cobro. Los importes por factura no cambian.
 5. **Nombre de la cuenta 11413:** en el plan se llama «Retenciones ARBA»; se usa como «Retención sin identificar».
+
+## 17. Etapa 11 (29–30/12/2026): lo que queda por decidir o cargar
+
+### Para Ro
+1. **Paquete del 29/12 sin cargar:** 23 facturas recibidas nuevas del CxP (sueldos y honorarios de diciembre, Azar 253 a 256, Falke 36 a 40, Geo Media 2594, Fritzler 112…), la NC 00001-00000013 de Ali Néstor (anula la FC 114), los pagos de impuestos del 29/12 (Anticipo Ganancias 2025 y SICORE 1.ª quincena de diciembre) y los lotes programados del 05/01 y 07/01/2027. El cierre pidió solo el cobro de la FC 356, por eso la sección 1 del control de paquete figura en rojo (41 facturas por $ 65.002.638,89 contra 20 por $ 21.869.142,41). ¿Se cargan en la próxima tanda?
+2. **Cheque de MDA (Banco Macro N° 261223665):** el paquete no trae la fecha de emisión del cheque; quedó vacía (se guardó la fecha de recepción, 29/12/2026). Si Ro la tiene, se completa desde **Tratamiento cheques**.
+3. **Retención de IIBB de $ 243.000 del recibo RC-2026-000105** (informada por Ro, 3 % sobre $ 8.100.000): sigue sin certificado; no está en la planilla 09.
+4. **Acuerdo "Miniguías 2025":** importe mensual de $ 12.000.000 × 12 = $ 144 M contra ≈ $ 25,7 M facturados. Confirmar si el importe es mensual o total.
+5. **Centros de costo parecidos** para unificar o dejar (Viáticos/Viaticos, LJ/Lucas Jinkis, Barreda/VB - Barreda, …). 622 facturas recibidas siguen sin centro y ningún proveedor tiene centro por defecto.
+6. **Excel de Mari:** cargar el real en Cash Flow y comparar al peso (se verificó con un Excel sintético).
+7. **Banco de cada proveedor** en el maestro (la planilla del lote dice "SIN BANCO").
+8. **Reconexiones:** Google Drive con permiso de escritura (para renombrar con "CXP-") y clave de Claude válida; reiniciar la app real (puerto 3000) para que corran las migraciones nuevas.
+9. **Fecha "Invalid Date"** en la columna "Creado" de `/usuarios` (error viejo, no se tocó).
+
+### Para la contadora (Sole)
+1. **Asientos de cobro en borrador:** el del recibo RC-2026-000108 (Valores a Depositar 11121 + 11408 contra 11301) queda en borrador como los otros cobros del paquete; confirmarlo cuando corresponda. El de depósito del cheque también nacerá en borrador mientras el del cobro lo esté.
+2. **Cuenta 11121 «Valores a Depositar»:** se usa como cartera de cheques de terceros. Confirmar que es la cuenta que quiere usar para eso.
+

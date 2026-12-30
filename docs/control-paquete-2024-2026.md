@@ -7,6 +7,41 @@ Las tablas de las secciones 1 a 8 las genera `node scripts/etapa10/f-control.mjs
 **Resultado:** los 6 saldos de control de `00_LEEME_y_Control.xlsx` coinciden con ContaFlow al centavo (deuda a proveedores, cobranzas pendientes, DAK sin facturar, impuestos vencidos, saldo Credicoop, «A revisar» de recibidas y emitidas). De las 26 filas del resumen por año, 23 coinciden exacto y 3 difieren por motivos puntuales ya identificados comprobante por comprobante (sección 8). Tras las respuestas de Ro (sección 0) esos saldos **siguen coincidiendo**: el «A revisar» de recibidas pasó de 71 ($ 22.902.003,92) a 69 ($ 21.752.003,92) porque Ro marcó como pagadas la FC 328 de Durand ($ 1.140.000) y la FC 250 de Azar Matarrese ($ 10.000) en el paquete actualizado, y ContaFlow ahora trae el mismo estado.
 
 
+## Actualización del 29/12/2026 (paquete actualizado por Ro)
+
+El paquete se actualizó el 29/12: la FC 356 de MDA figura cobrada (OP 23665: cheque Macro $ 7.617.343,40 + retención de Ganancias N° 10545 $ 126.656,60). ContaFlow registró el recibo RC-2026-000108 (ver `docs/checklist-20-12.md`, ítem 29). `node scripts/etapa10/f-control.mjs` ahora lee los valores de control de cobranzas del paquete en vez de tenerlos fijos. Resultado:
+
+### Cobranzas pendientes (facturas emitidas)
+
+| | Paquete | ContaFlow | |
+|---|---:|---:|---|
+| Facturas | 11 | 11 | ✅ |
+| Saldo | $ 57.670.266,40 | $ 57.670.266,40 | ✅ |
+
+Con el cobro de la FC 356 de MDA ($ 7.744.000, 29/12/2026) la cobranza pendiente bajó de $ 65.414.266,40 a $ 57.670.266,40 y de 12 a 11 facturas.
+
+### Retenciones sufridas 2026 (planilla 09_Retenciones_en_Cobros, hoja «Cobros 2026 Banco vs FC»)
+
+| | Planilla 09 | ContaFlow | |
+|---|---:|---:|---|
+| Ganancias con certificado (cuenta 11408) | $ 7.957.713,97 | $ 7.957.713,97 | ✅ |
+| IIBB con certificado (cuenta 11409) | $ 10.146.655,90 | $ 10.146.655,90 con certificado (+ $ 243.000,00 informada por Ro sin certificado) | ✅ |
+| Diferencia sin certificado (a pedir al cliente, cuenta 11413) | $ 7.962.750,51 | $ 7.962.750,51 | ✅ |
+
+Las retenciones de Ganancias 2026 de ContaFlow coinciden al centavo con la planilla (incluye la de $ 126.656,60 de MDA, certificado N° 10545 de la FC 356). La IIBB de ContaFlow trae $ 243.000 más que la planilla: es la retención de IIBB del recibo RC-2026-000105 que informó Ro (3% sobre $ 8.100.000), sin certificado todavía.
+
+| Cliente | Comp. paquete | Saldo paquete | Comp. ContaFlow | Saldo ContaFlow | |
+|---|---:|---:|---:|---:|---|
+| GEO MEDIA S.A | 3 | 45.000.000,03 | 3 | 45.000.000,03 | ✅ |
+| HAVAS MEDIA ARGENTINA S. A. + HAVAS MEDIA ARGENTINA SA | 4 | 7.933.066,37 | 4 | 7.933.066,37 | ✅ |
+| VOLF S.A. | 1 | 3.025.000,00 | 1 | 3.025.000,00 | ✅ |
+| ER ENTERTAINMENT S.A.S. | 1 | 1.573.000,00 | 1 | 1.573.000,00 | ✅ |
+| ASUNTO IMPRESO S R L + ASUNTO IMPRESO SRL | 2 | 139.200,00 | 2 | 139.200,00 | ✅ |
+
+El paquete suma las variantes del mismo cliente por separado (HAVAS, ASUNTO IMPRESO): ContaFlow las trae como un solo cliente.
+
+Lo que el paquete trae de nuevo y **todavía no está cargado** (no estaba en el pedido): 23 facturas recibidas del CxP, la NC de Ali Néstor, los pagos de impuestos del 29/12 y los lotes de enero. Por eso «Deuda con proveedores» (sección 1) sigue en 🔴: paquete 41 facturas por $ 65.002.638,89, ContaFlow 20 por $ 21.869.142,41.
+
 ## 0. Correcciones con las respuestas de Ro (23/12/2026) — todo con reverso de asiento, nada se borró
 
 Verificadas contra el PDF y ARCA según Ro. Backups antes de cada bloque (`etapa10-corr-inicio`, `etapa10-corr-retenciones`, …). Commit y push por punto.

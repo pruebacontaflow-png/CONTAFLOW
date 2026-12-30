@@ -3,6 +3,22 @@
 
 ---
 
+## Etapa 11 — reunión del 29/12/2026, bloques 2 a 10 y cierre (29–30/12/2026)
+
+Ver `docs/checklist-20-12.md` ítem 29 (puntos 1 a 20 de la reunión, con el estado de cada uno y cómo probarlo) y `docs/multiempresa.md`. Resumen de lo que cambió en el sistema:
+
+- **Facturación y cobranzas:** vencimiento de las emitidas tomado del PDF (271) o calculado y marcado (96); filtros por período y por días de vencida (al día, 1-30, 31-60, 61-90, +90) con la columna "Días de vencida" en recibidas y cuentas por cobrar.
+- **Dashboard y navegación:** sin "Flujo neto operativo" ni "Flujo operativo contable"; próximos vencimientos a 7/15/30/60/90 días; migas de pan comunes y "Volver a…" en las pantallas de detalle; nueve pantallas recuperaron el menú lateral.
+- **Centros de costo:** maestro (45 cargados de las facturas), centro por defecto del proveedor, filtros en facturas recibidas, P&L y Presupuesto.
+- **Contabilidad:** componente `TablaFiltrable` (filtros tipo Excel en cada título) en asientos, facturas recibidas y emitidas, retenciones y comisiones; retenciones sufridas con período.
+- **Comercial:** clientes comerciales, proyectado contra real por cliente, top vendedores con cobrado mes a mes, acuerdos solo en PDF y comisiones con filtros y período.
+- **Administración:** vencimientos con columna "Concepto" (enlace a la cuenta corriente del proveedor); Presupuesto siempre en formato budget de Time Out con filtro por proyecto.
+- **Cash Flow:** proyección del Excel de Mari; el Real de un mes aparece cuando el mes terminó; detalle al hacer clic en cada importe.
+- **Cheques recibidos (cierre 1):** un cobro puede hacerse con cheque de terceros (queda en cartera, cuenta 11121 Valores a Depositar) y con retenciones certificadas (11408 Ganancias / 11409 IIBB). Al cargar el extracto, el sistema propone registrar el depósito (cartera → banco). Primer uso real: recibo RC-2026-000108 (FC 356 de MDA, 29/12/2026).
+- **Base:** columnas nuevas en `vencimientos_fiscales` (concepto, proveedor_id), `facturas_emitidas` (vencimiento_origen), `proveedores` (centro_costo_defecto), tabla `centros_costo`, y `cheques` (tipo, recibo_id, cliente_id, fecha_recepcion, fecha_deposito, linea_extracto_id, asiento_deposito_id); parámetro `cuenta_valores_a_depositar` = 11121. Todo incremental y repetible (migraciones en `src/lib/db.ts`).
+
+Pendiente de la etapa 11 (ver las decisiones en `docs/decisiones-pendientes.md`, sección 17): reconectar el Drive con permiso de escritura y cargar una clave de Claude válida; cargar del paquete del 29/12 las 23 facturas recibidas nuevas, la NC de Ali Néstor, los pagos de impuestos del 29/12 y los lotes de enero; el Excel real de Mari para comparar el Cash Flow; el banco de cada proveedor en el maestro.
+
 ## Etapa 11 (29/12/2026) — ContaFlow se alimenta solo desde el Drive
 
 Ver `docs/checklist-20-12.md` ítem 28, `docs/n8n-a-contaflow.md` y `docs/como-se-alimenta-contaflow.md`. Corrida diaria 00:00 (facturas y comprobantes), Bandeja de revisión, "Mails a enviar" para n8n, reglas del lote de Ro. Todo arranca apagado; falta reconectar Drive con escritura y la clave de Claude.
