@@ -1,7 +1,9 @@
 import db from "@/lib/db";
+import { chequesParaLinea } from "@/lib/cheques-recibidos";
 
 export type Propuesta =
   | { tipo: "recibo"; linea_id: number; fecha: string; importe: number; descripcion: string; factura_id: number; factura: string; cliente: string; texto: string }
+  | { tipo: "deposito_cheque"; linea_id: number; fecha: string; importe: number; descripcion: string; cheque_id: number; cheque: string; cliente: string; texto: string }
   | { tipo: "lote"; linea_id: number; fecha: string; importe: number; descripcion: string; lote_id: number; lote: string; texto: string };
 
 const dias = (a: string, b: string) => Math.abs(Math.round((new Date(a).getTime() - new Date(b).getTime()) / 86400000));
@@ -9,6 +11,7 @@ const dias = (a: string, b: string) => Math.abs(Math.round((new Date(a).getTime(
 /**
  * Lo que el sistema propone al conciliar un extracto (nunca lo hace solo):
  *  - un crédito que coincide con una factura emitida pendiente de cobro → generar el recibo
+ *  - un crédito que coincide con un cheque de terceros en cartera → registrar su depósito (cartera → banco)
  *  - un débito que coincide con un lote aprobado (total, o lo que se le paga a un proveedor del lote) → ejecutar el lote
  */
 export async function propuestasDeExtracto(extractoId: number): Promise<Propuesta[]> {
@@ -26,10 +29,20 @@ export async function propuestasDeExtracto(extractoId: number): Promise<Propuest
        FROM lotes_pago_items lpi LEFT JOIN facturas_recibidas fr ON fr.id=lpi.factura_id WHERE lpi.lote_id=? GROUP BY 1`, [l.id]);
     gruposLote.set(Number(l.id), g.map(x => Number(x.bruto)));
   }
-  const usadasFact = new Set<number>(), usadosLote = new Set<number>();
+  const usadasFact = new Set<number>(), usadosLote = new Set<number>(), usadosCheque = new Set<number>();
   const out: Propuesta[] = [];
   for (const ln of lineas) {
     if (Number(ln.credito) > 0) {
+      if (ln.referencia_tipo !== "factura_emitida") {
+        const ch = (await chequesParaLinea({ fecha: String(ln.fecha), credito: Number(ln.credito) })).find(x => !usadosCheque.has(Number(x.id)));
+        if (ch) {
+          usadosCheque.add(Number(ch.id));
+          out.push({ tipo: "deposito_cheque", linea_id: Number(ln.id), fecha: ln.fecha, importe: Number(ln.credito), descripcion: ln.descripcion, cheque_id: Number(ch.id),
+            cheque: `${ch.banco} N° ${ch.numero}`, cliente: ch.cliente || ch.beneficiario,
+            texto: `El crédito del ${ln.fecha} coincide con el cheque de terceros ${ch.banco} N° ${ch.numero} de ${ch.cliente || ch.beneficiario} (recibo ${ch.recibo || "—"}), que está en cartera. ¿Registrar el depósito (de cartera al banco)?` });
+          continue;
+        }
+      }
       const f = facturas.find(x => !usadasFact.has(Number(x.id)) && Math.abs(Number(x.importe_total) - Number(ln.credito)) < 1 && String(x.fecha_emision) <= String(ln.fecha));
       if (f) {
         usadasFact.add(Number(f.id));

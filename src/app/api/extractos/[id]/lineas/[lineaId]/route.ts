@@ -42,6 +42,12 @@ export async function PUT(
     linea.asiento_id = null;
   }
 
+  // Si la línea era el depósito de un cheque recibido y se desconcilia, el cheque vuelve a cartera
+  if (conciliado === false && linea.referencia_tipo === "cheque" && linea.referencia_id) {
+    await db.run(`UPDATE cheques SET estado='en_cartera', fecha_deposito='', linea_extracto_id=NULL, asiento_deposito_id=NULL WHERE id=? AND estado='depositado'`, [Number(linea.referencia_id)]);
+    await db.run(`UPDATE extractos_lineas SET referencia_tipo='', referencia_id=NULL WHERE id=?`, [params.lineaId]);
+  }
+
   // La cuenta se escribe aparte: con COALESCE, elegir "— Sin cuenta —" (null) no la borraba
   if (cuenta_contable_id !== undefined) {
     await db.run(`UPDATE extractos_lineas SET cuenta_contable_id=? WHERE id=?`,

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 
-type Propuesta = { tipo: "recibo" | "lote"; linea_id: number; fecha: string; importe: number; descripcion: string; texto: string; factura_id?: number; lote_id?: number };
+type Propuesta = { tipo: "recibo" | "lote" | "deposito_cheque"; linea_id: number; fecha: string; importe: number; descripcion: string; texto: string; factura_id?: number; lote_id?: number; cheque_id?: number };
 
 /** Propuestas del sistema al conciliar: generar el recibo de un cobro o ejecutar un lote aprobado. Siempre con confirmación. */
 export function PropuestasExtracto({ extractoId, onCambio }: { extractoId: number; onCambio: () => void }) {
@@ -18,12 +18,12 @@ export function PropuestasExtracto({ extractoId, onCambio }: { extractoId: numbe
     setTrabajando(p.linea_id); setMensaje("");
     const res = await fetch(`/api/extractos/${extractoId}/propuestas`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tipo: p.tipo, linea_id: p.linea_id, factura_id: p.factura_id, lote_id: p.lote_id }),
+      body: JSON.stringify({ tipo: p.tipo, linea_id: p.linea_id, factura_id: p.factura_id, lote_id: p.lote_id, cheque_id: p.cheque_id }),
     });
     const d = await res.json().catch(() => ({}));
     setTrabajando(null);
     if (!res.ok) { setMensaje(d.error || "No se pudo completar"); return; }
-    setMensaje(p.tipo === "recibo" ? "Recibo generado: la factura quedó cobrada y la línea conciliada." : `Lote ejecutado: ${d.ops} orden(es) de pago generadas, ${d.conciliadas} conciliadas con este extracto.`);
+    setMensaje(p.tipo === "recibo" ? "Recibo generado: la factura quedó cobrada y la línea conciliada." : p.tipo === "deposito_cheque" ? "Depósito registrado: el cheque pasó de cartera al banco y la línea quedó conciliada." : `Lote ejecutado: ${d.ops} orden(es) de pago generadas, ${d.conciliadas} conciliadas con este extracto.`);
     cargar(); onCambio();
   }
 
@@ -39,7 +39,7 @@ export function PropuestasExtracto({ extractoId, onCambio }: { extractoId: numbe
           <li key={p.tipo + p.linea_id} style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", fontSize: 13, borderTop: "1px solid var(--c-line)", paddingTop: 8 }}>
             <span style={{ flex: "1 1 320px", minWidth: 0 }}>{p.texto} <strong>{fmt.format(p.importe)}</strong></span>
             <button type="button" disabled={trabajando === p.linea_id} style={{ minHeight: 34, padding: "6px 14px", borderRadius: 8, border: 0, background: "var(--color-primary)", color: "#fff", fontWeight: 600, fontSize: 13, cursor: trabajando === p.linea_id ? "wait" : "pointer", opacity: trabajando === p.linea_id ? 0.6 : 1 }} onClick={() => void confirmar(p)}>
-              {p.tipo === "recibo" ? "Generar recibo" : "Ejecutar lote"}
+              {p.tipo === "recibo" ? "Generar recibo" : p.tipo === "deposito_cheque" ? "Registrar depósito" : "Ejecutar lote"}
             </button>
           </li>
         ))}

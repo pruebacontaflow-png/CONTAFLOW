@@ -8,6 +8,10 @@ export class ErrorCobro extends Error {
 }
 
 export type FacturaCobrada = { factura_id: number; importe: number };
+/** Retención que el cliente practicó al pagar (con su certificado): Ganancias va a 11408 e IIBB a 11409. */
+export type RetencionCobro = { tipo: "ganancias" | "iibb"; certificado_numero: string; importe: number; fecha?: string; certificado_path?: string; fuente?: string; observaciones?: string };
+/** Cheque de terceros con el que se cobra: queda en cartera hasta que el extracto muestre el depósito. */
+export type ChequeCobro = { banco: string; numero: string; fecha_emision?: string; fecha_cobro?: string; notas?: string };
 
 /** Próximo número de recibo del año, con el mismo formato que usa la pantalla (RC-2026-000001; los anteriores de 3 dígitos siguen siendo válidos). */
 export async function siguienteNumeroRecibo(fecha: string): Promise<string> {
@@ -27,6 +31,8 @@ export async function registrarRecibo(p: {
   clienteId: number; numero?: string; fecha: string; importe: number; concepto?: string;
   medioCobro?: string; cuentaBancariaId?: number | null; facturas: FacturaCobrada[];
   usuario: string; lineaExtractoId?: number | null;
+  /** Cobro con cheque de terceros (medio "cheque"): el importe del recibo es lo que entra en cartera. */
+  cheque?: ChequeCobro; retenciones?: RetencionCobro[]; estadoAsiento?: "confirmado" | "borrador";
 }): Promise<number> {
   const numero = (p.numero || "").trim() || await siguienteNumeroRecibo(p.fecha);
   if (await db.get(`SELECT id FROM recibos_cobro WHERE numero=?`, [numero])) throw new ErrorCobro(`Ya existe un recibo con el número ${numero}`, 409);
@@ -41,7 +47,18 @@ export async function registrarRecibo(p: {
     }
     suma += Number(f.importe) || 0;
   }
-  if (Math.abs(suma - Number(p.importe)) > 0.01) throw new ErrorCobro("El importe del recibo no coincide con la suma de las facturas imputadas");
+  const rets = (p.retenciones ?? []).filter(r => Number(r.importe) > 0);
+  const totalRet = rets.reduce((a, r) => a + Number(r.importe), 0);
+  if (p.medioCobro === "cheque") {
+    if (!p.cheque?.banco?.trim() || !p.cheque?.numero?.trim()) throw new ErrorCobro("Para cobrar con cheque indicá el banco y el número del cheque");
+    if (await db.get(`SELECT id FROM cheques WHERE tipo='recibido' AND banco=? COLLATE NOCASE AND numero=? AND estado<>'anulado'`, [p.cheque.banco.trim(), p.cheque.numero.trim()])) {
+      throw new ErrorCobro(`El cheque ${p.cheque.banco} N° ${p.cheque.numero} ya está cargado`, 409);
+    }
+  }
+  // Lo que entra (banco o cheque) más lo retenido por el cliente cancela las facturas
+  if (Math.abs(suma - (Number(p.importe) + totalRet)) > 0.01) {
+    throw new ErrorCobro(totalRet ? "El importe del recibo más las retenciones no coincide con la suma de las facturas imputadas" : "El importe del recibo no coincide con la suma de las facturas imputadas");
+  }
 
   const r = await db.run(
     `INSERT INTO recibos_cobro (numero, fecha, cliente_id, importe, concepto, medio_cobro, cuenta_bancaria_id, creado_por)
@@ -61,7 +78,20 @@ export async function registrarRecibo(p: {
       await db.run(`UPDATE extractos_lineas SET conciliado=1, referencia_tipo='factura_emitida', referencia_id=? WHERE id=?`, [Number(f.factura_id), Number(p.lineaExtractoId)]);
     }
   }
-  await asientoCobro(reciboId);
+  const cliente: any = await db.get(`SELECT razon_social FROM clientes WHERE id=?`, [Number(p.clienteId)]);
+  for (const r of rets) {
+    await db.run(
+      `INSERT INTO retenciones_sufridas (recibo_id,tipo,certificado_numero,fecha,importe,certificado_path,fuente,observaciones,cuenta_codigo) VALUES (?,?,?,?,?,?,?,?,?)`,
+      [reciboId, r.tipo, String(r.certificado_numero || ""), r.fecha || p.fecha, Number(r.importe), r.certificado_path || "", r.fuente || "Certificado", r.observaciones || "", r.tipo === "iibb" ? "11409" : "11408"]);
+  }
+  if (p.medioCobro === "cheque" && p.cheque) {
+    await db.run(
+      `INSERT INTO cheques (banco, numero, fecha_emision, fecha_cobro, beneficiario, importe, estado, moneda, notas, tipo, recibo_id, cliente_id, fecha_recepcion)
+       VALUES (?,?,?,?,?,?, 'en_cartera','ARS',?, 'recibido', ?,?,?)`,
+      [p.cheque.banco.trim(), p.cheque.numero.trim(), p.cheque.fecha_emision || "", p.cheque.fecha_cobro || "", String(cliente?.razon_social || ""), Number(p.importe),
+       p.cheque.notas || "", reciboId, Number(p.clienteId), p.fecha]);
+  }
+  await asientoCobro(reciboId, p.estadoAsiento ?? "confirmado");
   const asiento: any = await db.get(
     `SELECT id FROM asientos WHERE referencia_id=? AND referencia_tipo='recibo_cobro' AND reversa_de IS NULL AND reversado_por IS NULL`, [reciboId]);
   if (asiento) await db.run(`UPDATE recibos_cobro SET asiento_id=? WHERE id=?`, [Number(asiento.id), reciboId]);
@@ -85,6 +115,10 @@ export async function anularRecibo(id: number, usuario: string): Promise<void> {
       [Number(it.factura_id)]
     );
   }
+  // Un cheque que ya se depositó no se puede soltar: primero hay que revertir el depósito
+  const ch: any = await db.get(`SELECT id, estado FROM cheques WHERE recibo_id=? AND tipo='recibido' AND estado<>'anulado'`, [id]);
+  if (ch && ch.estado !== "en_cartera") throw new ErrorCobro(`El cheque de este recibo figura "${ch.estado}": revertí primero su depósito`, 409);
+  if (ch) await db.run(`UPDATE cheques SET estado='anulado', notas=COALESCE(notas,'') || ' | Recibo anulado' WHERE id=?`, [ch.id]);
   await reversarAsientosDe("recibo_cobro", id, { motivo: "Recibo anulado", usuario });
   await db.run(`UPDATE recibos_cobro SET anulado=1 WHERE id=?`, [id]);
 }

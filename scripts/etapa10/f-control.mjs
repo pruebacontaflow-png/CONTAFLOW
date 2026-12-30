@@ -23,7 +23,22 @@ w("", `Aparte, ${noPagar.n} facturas «No pagar» ($ ${pesos(noPagar.t)}) quedan
 
 // ── 2. Cobranzas pendientes ────────────────────────────────────────────────
 const cp = await q1(`select count(*) n, round(sum(importe_total),2) t from facturas_emitidas where estado='cobro_pendiente'`);
-w("## 2. Cobranzas pendientes (facturas emitidas)", "", "| | Paquete | ContaFlow | |", "|---|---:|---:|---|", `| Facturas | 12 | ${cp.n} | ${ok(cp.n === 12)} |`, `| Saldo | $ 65.414.266,40 | $ ${pesos(cp.t)} | ${ok(Math.abs(cp.t - 65414266.4) < 0.01)} |`, "");
+// Valores de control del paquete (hoja «Cobranzas por cliente» de 00_LEEME): se leen del archivo, no están fijos, porque Ro actualiza el paquete (29/12: la FC 356 de MDA se cobró y bajó $ 7.744.000).
+const cobPaq = hoja(P, "Cobranzas por cliente").filter(r => !/TOTAL/i.test(txt(r.Cliente)) && txt(r.Cliente) !== "Cliente" && !/sin facturar/i.test(txt(r.Cliente)));
+const nPaq = cobPaq.reduce((a, r) => a + Number(r.Comprobantes || 0), 0), sPaq = redondear(cobPaq.reduce((a, r) => a + Number(r.Saldo || 0), 0));
+w("## 2. Cobranzas pendientes (facturas emitidas)", "", "| | Paquete | ContaFlow | |", "|---|---:|---:|---|", `| Facturas | ${nPaq} | ${cp.n} | ${ok(cp.n === nPaq)} |`, `| Saldo | $ ${pesos(sPaq)} | $ ${pesos(cp.t)} | ${ok(Math.abs(cp.t - sPaq) < 0.01)} |`, "",
+  `Con el cobro de la FC 356 de MDA ($ 7.744.000, 29/12/2026) la cobranza pendiente bajó de $ 65.414.266,40 a $ ${pesos(sPaq)} y de 12 a ${nPaq} facturas.`, "");
+// Retenciones sufridas 2026 vs 09_Retenciones_en_Cobros («Cobros 2026 Banco vs FC»)
+const r09 = hoja("09_Retenciones_en_Cobros.xlsx", "Cobros 2026 Banco vs FC").filter(r => iso(r["Fecha cobro"]));
+const gP = redondear(r09.reduce((a, r) => a + Number(r["Ret. Ganancias (certificado)"] || 0), 0)), iP = redondear(r09.reduce((a, r) => a + Number(r["Ret. IIBB (certificado)"] || 0), 0)), sP09 = redondear(r09.reduce((a, r) => a + Number(r["Diferencia sin certificado"] || 0), 0));
+const rs26 = await db.all(`select s.tipo, round(sum(s.importe),2) t, round(sum(case when coalesce(s.certificado_path,'')<>'' then s.importe else 0 end),2) tc from retenciones_sufridas s join recibos_cobro r on r.id=s.recibo_id and coalesce(r.anulado,0)=0 where s.fecha>='2026-01-01' group by 1`);
+const gC = rs26.find(x => x.tipo === "ganancias") ?? { t: 0, tc: 0 }, iC = rs26.find(x => x.tipo === "iibb") ?? { t: 0, tc: 0 };
+const dif26 = (await q1("select round(sum(diferencia),2) t from recibos_cobro where coalesce(anulado,0)=0 and fecha>='2026-01-01' and diferencia>0")).t ?? 0;
+w("## 2b. Retenciones sufridas 2026 (planilla 09_Retenciones_en_Cobros, hoja «Cobros 2026 Banco vs FC»)", "", "| | Planilla 09 | ContaFlow | |", "|---|---:|---:|---|",
+  `| Ganancias con certificado (cuenta 11408) | $ ${pesos(gP)} | $ ${pesos(gC.t)} | ${ok(Math.abs(gC.t - gP) < 0.01)} |`,
+  `| IIBB con certificado (cuenta 11409) | $ ${pesos(iP)} | $ ${pesos(iC.tc)} con certificado (+ $ ${pesos(redondear(iC.t - iC.tc))} informada por Ro sin certificado) | ${ok(Math.abs(iC.tc - iP) < 0.01)} |`,
+  `| Diferencia sin certificado (a pedir al cliente, cuenta 11413) | $ ${pesos(sP09)} | $ ${pesos(dif26)} | ${ok(Math.abs(dif26 - sP09) < 0.01)} |`, "",
+  "Las retenciones de Ganancias 2026 de ContaFlow coinciden al centavo con la planilla (incluye la de $ 126.656,60 de MDA, certificado N° 10545 de la FC 356). La IIBB de ContaFlow trae $ 243.000 más que la planilla: es la retención de IIBB del recibo RC-2026-000105 que informó Ro (3% sobre $ 8.100.000), sin certificado todavía.", "");
 const cobP = hoja(P, "Cobranzas por cliente").filter(r => !/TOTAL|sin facturar/i.test(txt(r.Cliente)));
 const cfCli = await db.all(`select c.razon_social cli, count(*) n, round(sum(f.importe_total),2) t from facturas_emitidas f join clientes c on c.id=f.cliente_id where f.estado='cobro_pendiente' group by c.id`);
 const kc = s => norm(s).split(" ").slice(0, 2).join(" ");

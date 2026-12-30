@@ -1245,6 +1245,19 @@ async function initializeSchema() {
       descripcion LIKE 'SICORE%' OR descripcion LIKE 'Ganancias%' OR descripcion LIKE 'IVA%' OR descripcion LIKE 'BS. Pers%' OR descripcion LIKE 'DDJJ%' OR descripcion LIKE 'Ingresos Brutos%')`);
     await c.execute(`UPDATE vencimientos_fiscales SET concepto='Otro' WHERE COALESCE(concepto,'')=''`);
     await c.execute({ sql: `INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('seed_vencimientos_concepto_v1','1','Marca interna: ya se asignó el concepto a los vencimientos existentes')`, args: [] });
+  // Etapa 11 (cierre): cheques de terceros recibidos en un cobro. Quedan "en cartera" hasta que el extracto muestre el depósito.
+  await c.execute(`CREATE TABLE IF NOT EXISTS cheques (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, banco TEXT NOT NULL DEFAULT '', numero TEXT NOT NULL DEFAULT '', fecha_emision TEXT NOT NULL DEFAULT '',
+    fecha_cobro TEXT DEFAULT '', beneficiario TEXT NOT NULL DEFAULT '', importe REAL NOT NULL DEFAULT 0, estado TEXT DEFAULT 'en_cartera',
+    orden_pago_id INTEGER, moneda TEXT DEFAULT 'ARS', notas TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now')))`);
+  await addColumnIfMissing("cheques", "tipo TEXT DEFAULT 'emitido'");            // 'recibido' = cheque de tercero recibido de un cliente
+  await addColumnIfMissing("cheques", "recibo_id INTEGER");
+  await addColumnIfMissing("cheques", "cliente_id INTEGER");
+  await addColumnIfMissing("cheques", "fecha_recepcion TEXT DEFAULT ''");
+  await addColumnIfMissing("cheques", "fecha_deposito TEXT DEFAULT ''");
+  await addColumnIfMissing("cheques", "linea_extracto_id INTEGER");
+  await addColumnIfMissing("cheques", "asiento_deposito_id INTEGER");
+  await c.execute(`INSERT OR IGNORE INTO parametros (clave,valor,descripcion) VALUES ('cuenta_valores_a_depositar','11121','Cuenta contable de Valores a depositar (cheques de terceros en cartera)')`);
   }
 }
 

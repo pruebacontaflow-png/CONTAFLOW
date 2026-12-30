@@ -5,6 +5,7 @@ import db from "@/lib/db";
 import { propuestasDeExtracto } from "@/lib/propuestas-conciliacion";
 import { registrarRecibo, ErrorCobro } from "@/lib/cobros";
 import { ejecutarLote, ErrorLote } from "@/lib/lotes-ejecucion";
+import { depositarCheque, ErrorCheque } from "@/lib/cheques-recibidos";
 
 const dias = (a: string, b: string) => Math.abs(Math.round((new Date(a).getTime() - new Date(b).getTime()) / 86400000));
 
@@ -19,14 +20,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const session = await getServerSession(authOptions);
   if (!session || (session.user as any).role !== "admin") return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const usuario = (session.user as any).username || session.user?.name || "";
-  const { tipo, linea_id, factura_id, lote_id } = await req.json();
+  const { tipo, linea_id, factura_id, lote_id, cheque_id } = await req.json();
   const linea: any = await db.get(
     `SELECT el.*, eb.cuenta_bancaria_id FROM extractos_lineas el JOIN extractos_bancarios eb ON eb.id=el.extracto_id WHERE el.id=? AND el.extracto_id=?`,
     [Number(linea_id), Number(params.id)]);
   if (!linea) return NextResponse.json({ error: "Línea no encontrada" }, { status: 404 });
   // Solo se acepta lo que el sistema propone hoy para esa línea
   const vigente = (await propuestasDeExtracto(Number(params.id))).find(p => p.linea_id === Number(linea_id) && p.tipo === tipo &&
-    (tipo === "recibo" ? (p as any).factura_id === Number(factura_id) : (p as any).lote_id === Number(lote_id)));
+    (tipo === "recibo" ? (p as any).factura_id === Number(factura_id) : tipo === "deposito_cheque" ? (p as any).cheque_id === Number(cheque_id) : (p as any).lote_id === Number(lote_id)));
   if (!vigente) return NextResponse.json({ error: "Esa propuesta ya no está vigente" }, { status: 409 });
   try {
     if (tipo === "recibo") {
@@ -37,6 +38,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         facturas: [{ factura_id: Number(factura_id), importe: Number(fe.importe_total) }],
       });
       return NextResponse.json({ ok: true, recibo_id: id });
+    }
+    if (tipo === "deposito_cheque") {
+      const r = await depositarCheque(Number(cheque_id), Number(linea.id), usuario);
+      return NextResponse.json({ ok: true, asiento_id: r.asiento_id });
     }
     if (tipo === "lote") {
       const r = await ejecutarLote(Number(lote_id));
@@ -59,6 +64,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: "Tipo de propuesta inválido" }, { status: 400 });
   } catch (e) {
     if (e instanceof ErrorCobro) return NextResponse.json({ error: e.message }, { status: e.status });
+    if (e instanceof ErrorCheque) return NextResponse.json({ error: e.message }, { status: e.status });
     if (e instanceof ErrorLote) return NextResponse.json({ error: e.message }, { status: 400 });
     throw e;
   }

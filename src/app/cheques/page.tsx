@@ -88,16 +88,17 @@ export default function ChequesPage() {
           {loading ? <div style={{ padding: "40px", textAlign: "center", color: "var(--color-text-secondary)" }}>Cargando...</div> : (
             <table className="data-table">
               <thead>
-                <tr><th>Banco</th><th>Número</th><th>Emisión</th><th>Cobro</th><th>Beneficiario</th><th>Estado</th><th style={{ textAlign: "right" }}>Importe</th>{isAdmin && <th></th>}</tr>
+                <tr><th>Tipo</th><th>Banco</th><th>Número</th><th>Emisión / recepción</th><th>Cobro</th><th>Beneficiario / cliente</th><th>Estado</th><th style={{ textAlign: "right" }}>Importe</th>{isAdmin && <th></th>}</tr>
               </thead>
               <tbody>
                 {cheques.length === 0 ? (
-                  <tr><td colSpan={8} style={{ textAlign: "center", padding: "32px", color: "var(--c-text-muted)" }}>Sin cheques{search ? " para esa búsqueda" : ""}</td></tr>
+                  <tr><td colSpan={9} style={{ textAlign: "center", padding: "32px", color: "var(--c-text-muted)" }}>Sin cheques{search ? " para esa búsqueda" : ""}</td></tr>
                 ) : cheques.map(c => (
                   <tr key={c.id}>
+                    <td style={{ fontSize: "12px" }}>{c.tipo === "recibido" ? <span className="badge badge-green">Recibido{c.recibo_numero ? ` · ${c.recibo_numero}` : ""}</span> : <span className="badge badge-gray">Emitido</span>}</td>
                     <td style={{ fontWeight: "500" }}>{c.banco}</td>
                     <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{c.numero}</td>
-                    <td style={{ fontSize: "12px" }}>{formatDate(c.fecha_emision)}</td>
+                    <td style={{ fontSize: "12px" }}>{c.fecha_emision ? formatDate(c.fecha_emision) : c.fecha_recepcion ? `Recibido ${formatDate(c.fecha_recepcion)}` : "—"}{c.estado === "depositado" && c.fecha_deposito ? ` · depositado ${formatDate(c.fecha_deposito)}` : ""}</td>
                     <td style={{ fontSize: "12px", color: c.fecha_cobro ? "var(--c-text-2)" : "var(--c-text-muted)" }}>{c.fecha_cobro ? formatDate(c.fecha_cobro) : "—"}</td>
                     <td>{c.beneficiario}</td>
                     <td><span className={`badge ${ESTADOS[c.estado]?.cls || "badge-gray"}`}>{ESTADOS[c.estado]?.label || c.estado}</span></td>

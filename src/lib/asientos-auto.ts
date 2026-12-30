@@ -197,7 +197,7 @@ export async function asientoVenta(facturaId: number): Promise<void> {
 }
 
 /** Asiento cuando se registra un recibo de cobro */
-export async function asientoCobro(reciboId: number): Promise<void> {
+export async function asientoCobro(reciboId: number, estado: "confirmado" | "borrador" = "confirmado"): Promise<void> {
   const existente = await db.get(
     `SELECT a.id FROM asientos a WHERE a.referencia_id=? AND a.referencia_tipo='recibo_cobro' AND ${sqlVigente()}`,
     [reciboId]
@@ -205,7 +205,7 @@ export async function asientoCobro(reciboId: number): Promise<void> {
   if (existente) return;
 
   const recibo = await db.get(
-    `SELECT rc.fecha, rc.numero, rc.importe, rc.concepto, rc.cuenta_bancaria_id,
+    `SELECT rc.fecha, rc.numero, rc.importe, rc.concepto, rc.cuenta_bancaria_id, rc.medio_cobro,
             c.razon_social as cliente_nombre
      FROM recibos_cobro rc JOIN clientes c ON c.id = rc.cliente_id
      WHERE rc.id=?`,
@@ -213,9 +213,10 @@ export async function asientoCobro(reciboId: number): Promise<void> {
   );
   if (!recibo) return;
 
-  const [cClientes, cBanco] = await Promise.all([
+  const [cClientes, cBanco, cValores] = await Promise.all([
     getCuentaId("cuenta_creditos_clientes"),
     getCuentaId("cuenta_banco_default"),
+    getCuentaId("cuenta_valores_a_depositar"),
   ]);
   // Si el recibo indica la cuenta bancaria donde se cobró, el ingreso va a su cuenta contable
   let cBancoCobro = cBanco;
@@ -223,21 +224,28 @@ export async function asientoCobro(reciboId: number): Promise<void> {
     const cb = await db.get(`SELECT cuenta_contable_id FROM cuentas_bancarias WHERE id=?`, [Number(recibo.cuenta_bancaria_id)]);
     if (cb?.cuenta_contable_id) cBancoCobro = Number(cb.cuenta_contable_id);
   }
-  if (!cClientes || !cBancoCobro) return;
+  // Cobro con cheque de terceros: entra a "Valores a depositar" (cartera) y pasa al banco cuando se deposita
+  const conCheque = String(recibo.medio_cobro) === "cheque";
+  const cIngreso = conCheque ? cValores : cBancoCobro;
+  if (!cClientes || !cIngreso) return;
 
   const importe = Number(recibo.importe);
+  // Retenciones que el cliente practicó en este cobro (certificado cargado): van al activo de retenciones sufridas, no al ingreso
+  const rets: any[] = await db.all(
+    `SELECT s.tipo, s.cuenta_codigo, SUM(s.importe) AS importe FROM retenciones_sufridas s WHERE s.recibo_id=? AND s.importe>0 GROUP BY s.tipo, s.cuenta_codigo`, [reciboId]);
+  const lineas = [{ cuenta_id: cIngreso, descripcion: conCheque ? "Cheque en cartera (valores a depositar)" : "Ingreso banco", debe: importe, haber: 0 }];
+  let totalRet = 0;
+  for (const r of rets) {
+    const codigo = String(r.cuenta_codigo || "") || (String(r.tipo).startsWith("iibb") ? "11409" : "11408");
+    const cta = await db.get(`SELECT id FROM plan_cuentas WHERE codigo=? AND activo=1`, [codigo]);
+    if (!cta) return; // sin la cuenta de retenciones no se arma un asiento incompleto
+    const imp = Math.round(Number(r.importe) * 100) / 100;
+    totalRet += imp;
+    lineas.push({ cuenta_id: Number(cta.id), descripcion: `Retención de ${String(r.tipo).startsWith("iibb") ? "IIBB" : "Ganancias"} sufrida`, debe: imp, haber: 0 });
+  }
+  lineas.push({ cuenta_id: cClientes, descripcion: "Cancelación cliente", debe: 0, haber: Math.round((importe + totalRet) * 100) / 100 });
 
-  await insertarAsiento(
-    String(recibo.fecha),
-    `Cobro recibo ${recibo.numero} – ${recibo.cliente_nombre}`,
-    "automatico_cobro",
-    reciboId,
-    "recibo_cobro",
-    [
-      { cuenta_id: cBancoCobro, descripcion: "Ingreso banco", debe: importe, haber: 0     },
-      { cuenta_id: cClientes,  descripcion: "Cancelación cliente", debe: 0, haber: importe },
-    ]
-  );
+  await insertarAsiento(String(recibo.fecha), `Cobro recibo ${recibo.numero} – ${recibo.cliente_nombre}`, "automatico_cobro", reciboId, "recibo_cobro", lineas, estado);
 }
 
 /** Cuenta contable del Fondo fijo según la moneda. */
