@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { DocumentosAdjuntos } from "@/components/DocumentosAdjuntos";
+import { bancoPorCbu } from "@/lib/bancos-bcra";
 import { LegajoProveedor } from "@/components/LegajoProveedor";
 
 const CONDICIONES_IVA = [
@@ -323,7 +324,7 @@ export default function ProveedoresPage() {
             </FormField>
             <FormField label="Banco"><input value={form.banco} onChange={(e) => setForm(f => ({ ...f, banco: e.target.value }))} /></FormField>
             <FormField label="Alias"><input value={form.alias_cbu} onChange={(e) => setForm(f => ({ ...f, alias_cbu: e.target.value }))} /></FormField>
-            <FormField label="CBU (22 dígitos)" colSpan><input value={form.cbu} inputMode="numeric" onChange={(e) => setForm(f => ({ ...f, cbu: e.target.value.replace(/\s/g, '') }))} /></FormField>
+            <FormField label="CBU (22 dígitos)" colSpan><input value={form.cbu} inputMode="numeric" onChange={(e) => setForm(f => { const cbu = e.target.value.replace(/\s/g, ''); const auto = bancoPorCbu(cbu); return { ...f, cbu, banco: auto && (!f.banco || f.banco === bancoPorCbu(f.cbu)) ? auto : f.banco }; })} /></FormField>
             <FormField label="Domicilio" colSpan><input value={form.direccion} onChange={(e) => setForm(f => ({ ...f, direccion: e.target.value }))} /></FormField>
             <FormField label="Nº de Ingresos Brutos"><input value={form.nro_iibb} onChange={(e) => setForm(f => ({ ...f, nro_iibb: e.target.value }))} /></FormField>
             <FormField label="Jurisdicción IIBB"><input value={form.jurisdiccion_iibb} onChange={(e) => setForm(f => ({ ...f, jurisdiccion_iibb: e.target.value }))} /></FormField>

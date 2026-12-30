@@ -1,5 +1,6 @@
 import db from "@/lib/db";
 import { buscarCentro } from "@/lib/centros-costo";
+import { bancoPorCbu } from "@/lib/bancos-bcra";
 
 /** Validación de los datos impositivos y bancarios que vienen del alta o la edición. */
 export function errorProveedor(b: any, cbuAnterior = ""): string | null {
@@ -17,6 +18,14 @@ export function errorProveedor(b: any, cbuAnterior = ""): string | null {
 /** Graba los datos bancarios e impositivos; solo toca los campos que vienen en el pedido. */
 export async function guardarDatosProveedor(id: number, b: any) {
   const set: string[] = [], args: any[] = [];
+  // El banco sale solo de los tres primeros dígitos del CBU (tabla del BCRA) si no se cargó uno, o si el CBU cambió y el banco quedó el de antes.
+  if (b.cbu !== undefined) {
+    const prev: any = await db.get(`SELECT cbu, banco FROM proveedores WHERE id=?`, [id]);
+    const cbuNuevo = String(b.cbu ?? "").trim(), auto = bancoPorCbu(cbuNuevo);
+    const bancoEnviado = b.banco === undefined ? String(prev?.banco ?? "").trim() : String(b.banco ?? "").trim();
+    const cbuCambio = cbuNuevo !== String(prev?.cbu ?? "").trim();
+    if (auto && (!bancoEnviado || (cbuCambio && bancoEnviado === String(prev?.banco ?? "").trim()))) b = { ...b, banco: auto };
+  }
   for (const campo of ["banco", "cbu", "alias_cbu", "direccion", "nro_iibb", "jurisdiccion_iibb", "condicion_ganancias"]) {
     if (b[campo] !== undefined) { set.push(`${campo}=?`); args.push(String(b[campo] ?? "").trim()); }
   }

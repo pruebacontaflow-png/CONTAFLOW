@@ -4,6 +4,7 @@
  * Una línea por proveedor y proyecto, con el total por banco al final. Las facturas de Libero Contenidos llevan la nota
  * "SE PAGA DESDE EL BCO LBO". CSV con ; y números con coma decimal y punto de miles, para pegar o importar en Google Sheets.
  */
+import { bancoPorCbu } from "@/lib/bancos-bcra";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -43,7 +44,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     if (!g.cbu && it.cbu) g.cbu = it.cbu;
     grupos.set(k, g);
   }
-  const filas = Array.from(grupos.values()).map(g => ({ ...g, fechas: g.fechas.sort() }));
+  const filas = Array.from(grupos.values()).map(g => ({ ...g, banco: g.banco || bancoPorCbu(g.cbu), fechas: g.fechas.sort() }));
   filas.sort((a, b) => a.proyecto.localeCompare(b.proyecto) || (a.fechas[0] || "9999").localeCompare(b.fechas[0] || "9999") || a.proveedor.localeCompare(b.proveedor));
 
   const lineas: string[] = [["Empresa/Proyecto", "Mes", "Proveedor", "CUIT", "CBU", "Banco", "Facturas", "Monto neto", "Nota"].join(";")];
