@@ -14,10 +14,8 @@ export async function GET(req: NextRequest) {
     if (u.role !== "admin") return NextResponse.json({ error: "No autorizado" }, { status: 403 });
     return NextResponse.json({ activa, empresas: await listarEmpresas() });
   }
-  // Solo las empresas de su sesión (las que el token firmado dice que puede usar)
-  const permitidas: number[] = Array.isArray(u.empresas) ? u.empresas.map(Number) : [1];
-  const todas = await empresasDeUsuario(Number(u.id));
-  return NextResponse.json({ activa, empresas: todas.filter((e: any) => permitidas.includes(Number(e.id))) });
+  // Las empresas a las que el usuario entra hoy (al elegir una, la sesión vuelve a validar el acceso)
+  return NextResponse.json({ activa, empresas: await empresasDeUsuario(Number(u.id)) });
 }
 
 /** POST: crea una empresa (solo administrador). El que la crea queda con acceso. */

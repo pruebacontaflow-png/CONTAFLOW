@@ -2,14 +2,10 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import db from "@/lib/db";
+import { empresasVigentes, olvidarAccesos } from "@/lib/empresa-contexto";
 
-/** Empresas activas a las que entra el usuario. Sin filas en usuario_empresas entra solo a la empresa 1 (lo que pasaba antes de la multiempresa). */
-export async function empresasDelUsuario(userId: number): Promise<number[]> {
-  const filas = await db.all(
-    `SELECT ue.empresa_id AS id FROM usuario_empresas ue JOIN empresas e ON e.id=ue.empresa_id WHERE ue.usuario_id=? AND e.activa=1 ORDER BY ue.empresa_id`, [Number(userId)]);
-  const ids = filas.map(f => Number(f.id));
-  return ids.length ? ids : [1];
-}
+/** Empresas activas a las que entra el usuario (ver empresa-contexto). */
+export const empresasDelUsuario = (userId: number) => empresasVigentes(Number(userId));
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -70,6 +66,7 @@ export const authOptions: NextAuthOptions = {
       }
       // Cambio de empresa (selector): se relee la lista de accesos y solo se acepta una empresa a la que el usuario puede entrar
       if (trigger === "update" && token.userId) {
+        olvidarAccesos();
         token.empresas = await empresasDelUsuario(Number(token.userId));
         const pedida = Number((session as any)?.empresaId);
         if (pedida && token.empresas.includes(pedida)) token.empresaActiva = pedida;

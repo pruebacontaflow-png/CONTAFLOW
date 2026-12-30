@@ -1,6 +1,6 @@
 # Multiempresa en ContaFlow (Etapa 11, bloque 10 · punto 20 de la reunión del 29/12/2026)
 
-Estado: plan escrito el 30/12/2026, **antes** de tocar nada. Backup completo previo: `backups/contaflow-etapa11-bloque10-multiempresa-2026-12-30-00-36.db`.
+Estado: implementado y probado el 30/12/2026 (plan escrito **antes** de tocar nada). Backup completo previo: `backups/contaflow-etapa11-bloque10-multiempresa-2026-12-30-00-36.db`.
 El trabajo está en la rama `mejora/multiempresa`; solo se pasa a `master` si queda 100 % separado (ver «Qué quedó probado»).
 
 ## 1. Opción elegida: **una base de datos por empresa**
@@ -30,7 +30,7 @@ Se pierde: reportes que sumen varias empresas a la vez (no se pidieron).
 
 ## 3. Migración
 
-No hay migración de datos. Al arrancar la app: se crean (si no existen) las tablas `empresas` y `usuario_empresas` en la maestra y se agrega la fila de la empresa 1. Es incremental, repetible y no modifica ninguna tabla existente. Para crear una empresa: pantalla **Configuración → Empresas** (solo administrador): nombre y CUIT; crea la base y la carpeta, siembra la razón social y el CUIT y da acceso al usuario que la creó.
+No hay migración de datos. Al arrancar la app: se crean (si no existen) las tablas `empresas` y `usuario_empresas` en la maestra y se agrega la fila de la empresa 1. Es incremental, repetible y no modifica ninguna tabla existente. Para crear una empresa: pantalla **Sistema → Empresas** (solo administrador): nombre y CUIT; crea la base y la carpeta, siembra la razón social y el CUIT y da acceso al usuario que la creó.
 
 ## 4. Cómo se vuelve atrás
 
@@ -47,6 +47,40 @@ No hay migración de datos. Al arrancar la app: se crean (si no existen) las tab
 4. Un usuario sin acceso a la empresa de prueba no puede elegirla.
 5. Se borra la empresa de prueba y su carpeta.
 
-## 6. Qué quedó probado y qué no
+## 6. Qué se hizo (resumen técnico)
 
-(Se completa al terminar; ver abajo.)
+- `src/lib/empresa-contexto.ts`: empresa activa de cada solicitud (sesión firmada → `empresas` + `empresaActiva`; `conEmpresa(id, fn)` y `CONTAFLOW_EMPRESA` para scripts). El acceso se **vuelve a validar contra la base maestra** en cada solicitud (caché de 15 s): sacarle una empresa a un usuario rige enseguida.
+- `src/lib/db.ts`: un cliente y un esquema por empresa; `usuarios`, `usuario_empresas` y `empresas` van siempre a la maestra. Tablas nuevas en la maestra: `empresas`, `usuario_empresas`, `empresas_eliminadas`.
+- `src/lib/auth.ts`: la sesión lleva las empresas del usuario; el cambio de empresa (`update()`) solo se acepta si el usuario tiene acceso.
+- Selector «Empresa» arriba de «Inicio» en el menú; pantalla **Sistema → Empresas** (solo admin): alta, desactivar, eliminar (solo si está vacía) y qué usuarios entran a cada una.
+- Archivos por empresa: `facturas-pdf/`, legajos, firmas y token de Drive salen de `raizEmpresa()` (empresa 1 = raíz del proyecto, como siempre; las demás = `datos/empresas/eN/`). `/api/archivo` no deja que la empresa 1 entre a las carpetas de las otras.
+- Encabezado de PDF, asientos y lectura de facturas: salen de los parámetros de **cada** empresa (`src/lib/empresa-info.ts`). IT Click conserva sus valores de siempre; las demás empresas no heredan domicilio, firmante ni firma.
+- Tarea de las 00:00 (`/api/automatico/ejecutar`): recorre cada empresa activa con su propio Drive e interruptores (los de una empresa nueva arrancan apagados).
+- `scripts/backup-rapido.mjs` ahora también respalda la base de cada empresa nueva.
+
+## 7. Qué quedó probado
+
+`node scripts/etapa11/b10-prueba-aislamiento.mjs` (sobre una copia de la base) y prueba en pantalla con un usuario admin y uno contador de prueba:
+
+| Prueba | Resultado |
+|---|---|
+| Control de cuadre de IT Click (`f-control.mjs`) antes y después de migrar | **idéntico** (el archivo `docs/.control-tablas.md` no cambió); `run-controles.mjs` 10 ✅ / 11 🔴 igual que antes |
+| Empresa vacía: facturas recibidas/emitidas, proveedores, clientes, bancos, asientos, órdenes de pago, recibos, extractos, cheques, retenciones | 0 filas en todo (también el dashboard en pantalla) |
+| PDF de IT Click abierto desde la empresa de prueba | 404; archivos de datos/ de IT Click y base de datos: 404 / 403 |
+| Drive de la empresa de prueba | «no conectado» (token y carpeta propios); sin la cuenta sugerida de IT Click |
+| Cargar proveedor, cliente, factura (con su asiento automático) y un PDF en la empresa de prueba | quedan solo en ella (base y carpeta propias); IT Click sigue con las mismas filas y el asiento no aparece en IT Click |
+| Encabezado de PDF de la empresa de prueba | su razón social y CUIT; nada de IT Click (domicilio, firmante, firma) |
+| Contador sin acceso pide la empresa de prueba | la sesión lo rechaza; no ve el selector con ella; no puede crear ni administrar empresas (403) |
+| Sacar a alguien de su única empresa / eliminar la empresa 1 / eliminar una empresa con datos | rechazado (409) |
+| Desactivar una empresa o quitar un acceso | rige enseguida |
+| Eliminar la empresa de prueba | queda eliminada; el número no se reutiliza; la carpeta se borra al reiniciar la aplicación (en Windows el archivo queda abierto hasta entonces) |
+| `next build` completo | compila (separación cliente/servidor correcta) |
+
+## 8. Lo que no cambia con esto (para que Ro lo sepa)
+
+- **Claves de la aplicación** (`ANTHROPIC_API_KEY`, credenciales de la aplicación de Google): son de toda la instalación, no de cada empresa. Los datos y el token de Drive sí son por empresa.
+- **n8n** (cola de mails, `/api/ingesta`): no se tocó (regla de la etapa). Sigue atendiendo solo a IT Click; los mails que genere otra empresa quedan en su base y no salen hasta que se adapte el flujo (el endpoint ya acepta `x-empresa-id` con la clave de API).
+- **Scripts de `scripts/`**: trabajan sobre IT Click salvo que se indique `CONTAFLOW_EMPRESA=<n>`.
+- **Restaurar un backup**: la base de IT Click (que guarda el registro de empresas) y `datos/empresas/` tienen que restaurarse juntas. Al crear una empresa nunca se adopta una carpeta que ya existe.
+- No hay reportes que sumen varias empresas.
+- La empresa nueva arranca con el plan de cuentas y los parámetros estándar del sistema (los de IT Click vienen de su importación); cada empresa carga su propio plan.

@@ -27,8 +27,25 @@ export function validarId(id: any): number {
   return n;
 }
 
-const cache = new Map<string, number>();
 const NOMBRES_COOKIE = ["__Secure-next-auth.session-token", "next-auth.session-token"];
+const accesos = new Map<number, { hasta: number; ids: number[] }>();
+// Sesión ya leída (el token es el mismo en cientos de consultas de una pantalla): 15 s de memoria; el acceso a la empresa se vuelve a validar igual
+const tokens = new Map<string, { hasta: number; userId: number; activa: number }>();
+
+/** Empresas activas a las que entra un usuario HOY (se consulta la base maestra, con 15 s de caché): quitar un acceso rige enseguida, no cuando vence la sesión. Sin filas entra solo a la empresa 1. */
+export async function empresasVigentes(userId: number): Promise<number[]> {
+  const c = accesos.get(userId);
+  if (c && c.hasta > Date.now()) return c.ids;
+  const { default: db } = await import("./db");
+  const filas = await db.all(
+    `SELECT ue.empresa_id AS id FROM usuario_empresas ue JOIN empresas e ON e.id=ue.empresa_id WHERE ue.usuario_id=? AND e.activa=1 ORDER BY ue.empresa_id`, [userId]);
+  const ids = filas.map(f => Number(f.id));
+  const r = ids.length ? ids : [EMPRESA_MAESTRA];
+  if (accesos.size > 500) accesos.clear();
+  accesos.set(userId, { hasta: Date.now() + 15000, ids: r });
+  return r;
+}
+export function olvidarAccesos() { accesos.clear(); }
 
 /** Id de la empresa activa para lo que se esté ejecutando ahora. */
 export async function empresaActualId(): Promise<number> {
@@ -39,18 +56,18 @@ export async function empresaActualId(): Promise<number> {
   try { jar = cookies(); cab = headers(); } catch { return porDefecto; } // fuera de una solicitud web (scripts)
   const token = NOMBRES_COOKIE.map(n => jar.get(n)?.value).find(Boolean);
   if (token) {
-    const hit = cache.get(token);
-    if (hit) return hit;
     try {
-      const t: any = await decode({ token, secret: String(process.env.NEXTAUTH_SECRET) });
-      if (t) {
-        const permitidas: number[] = Array.isArray(t.empresas) ? t.empresas.map(Number) : [EMPRESA_MAESTRA];
-        const activa = Number(t.empresaActiva) || EMPRESA_MAESTRA;
-        const id = permitidas.includes(activa) ? activa : (permitidas[0] ?? EMPRESA_MAESTRA);
-        if (cache.size > 200) cache.clear();
-        cache.set(token, id);
-        return id;
+      let m = tokens.get(token);
+      if (!m || m.hasta < Date.now()) {
+        const t: any = await decode({ token, secret: String(process.env.NEXTAUTH_SECRET) });
+        if (!t?.userId) return EMPRESA_MAESTRA;
+        if (tokens.size > 200) tokens.clear();
+        m = { hasta: Date.now() + 15000, userId: Number(t.userId), activa: Number(t.empresaActiva) || EMPRESA_MAESTRA };
+        tokens.set(token, m);
       }
+      // La empresa elegida en la sesión solo vale si el usuario todavía tiene acceso a ella
+      const vigentes = await empresasVigentes(m.userId);
+      return vigentes.includes(m.activa) ? m.activa : vigentes[0];
     } catch { /* token inválido: se trata como sin sesión */ }
     return EMPRESA_MAESTRA; // sesión que no se pudo leer: nunca cae en otra empresa
   }

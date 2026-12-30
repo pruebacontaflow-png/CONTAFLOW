@@ -6,7 +6,8 @@ import fs from "fs";
 import path from "path";
 import { audit } from "@/lib/audit";
 import { usuarioDe } from "@/lib/ordenes-pago";
-import { EXTENSIONES, carpetaLegajo } from "@/lib/legajo-proveedor";
+import { EXTENSIONES } from "@/lib/legajo-proveedor";
+import { carpetaLegajo } from "@/lib/legajo-carpetas";
 
 type P = { params: { id: string; docId: string } };
 const buscar = (p: P["params"]) =>

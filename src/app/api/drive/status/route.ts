@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   }
 
   const conectado = await tokenExists();
-  const authUrl   = conectado ? null : getAuthUrl();
+  const authUrl   = conectado ? null : await getAuthUrl();
 
   // Últimos 20 logs
   const logs = await db.all(

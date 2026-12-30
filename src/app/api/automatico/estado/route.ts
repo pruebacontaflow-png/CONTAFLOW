@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
 
   const modoPrueba = (await param("drive_modo_prueba_ruta")) !== "";
   const conectado = await tokenExists();
-  const drive: any = { conectado: conectado || modoPrueba, escritura: modoPrueba || await tokenPermiteEscribir(), modo_prueba: modoPrueba, auth_url: conectado ? null : getAuthUrl() };
+  const drive: any = { conectado: conectado || modoPrueba, escritura: modoPrueba || await tokenPermiteEscribir(), modo_prueba: modoPrueba, auth_url: conectado ? null : await getAuthUrl() };
   if (probar && conectado && !modoPrueba) Object.assign(drive, await probarConexionDrive());
 
   const claude: any = { clave_cargada: !!process.env.ANTHROPIC_API_KEY, modelo: await param("claude_modelo_extraccion", "claude-sonnet-5-5") };

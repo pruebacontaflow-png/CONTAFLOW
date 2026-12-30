@@ -7,7 +7,8 @@ import path from "path";
 import { audit } from "@/lib/audit";
 import { usuarioDe } from "@/lib/ordenes-pago";
 import { EXTENSIONES, MAX_BYTES } from "@/lib/legajo-proveedor";
-import { TIPOS_DOCUMENTO_EMPRESA, carpetaLegajoEmpresa } from "@/lib/legajo-empresa";
+import { TIPOS_DOCUMENTO_EMPRESA } from "@/lib/legajo-empresa";
+import { carpetaLegajoEmpresa } from "@/lib/legajo-carpetas";
 
 export async function GET() {
   const session = await getServerSession(authOptions);

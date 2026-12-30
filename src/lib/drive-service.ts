@@ -26,12 +26,14 @@ export function getOAuthClient() {
   );
 }
 
-export function getAuthUrl(): string {
+export async function getAuthUrl(): Promise<string> {
+  // La cuenta sugerida (GOOGLE_ACCOUNT_HINT) es la de IT Click: las otras empresas eligen su propia cuenta de Google
+  const sugerida = (await empresaActualId()) === 1 ? (process.env.GOOGLE_ACCOUNT_HINT || "") : "";
   return getOAuthClient().generateAuthUrl({
     access_type: "offline",
     scope: SCOPES,
     prompt: "consent",
-    login_hint: process.env.GOOGLE_ACCOUNT_HINT || "",
+    login_hint: sugerida,
   });
 }
 
@@ -183,7 +185,7 @@ function localBackend(): DriveBackend {
 export async function getBackend(): Promise<DriveBackend> {
   const r = await db.get(`SELECT valor FROM parametros WHERE clave='drive_modo_prueba_ruta'`);
   if (r?.valor && String(r.valor).trim()) return localBackend();
-  if (!(await tokenExists())) throw new Error("Google Drive no está conectado. Conectá la cuenta de info@itclickmedia.com en Configuración → Google Drive.");
+  if (!(await tokenExists())) throw new Error("Google Drive no está conectado. Conectá la cuenta de Google de esta empresa en Configuración → Google Drive.");
   return googleBackend();
 }
 

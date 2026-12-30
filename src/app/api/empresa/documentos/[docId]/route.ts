@@ -7,7 +7,7 @@ import path from "path";
 import { audit } from "@/lib/audit";
 import { usuarioDe } from "@/lib/ordenes-pago";
 import { EXTENSIONES } from "@/lib/legajo-proveedor";
-import { carpetaLegajoEmpresa } from "@/lib/legajo-empresa";
+import { carpetaLegajoEmpresa } from "@/lib/legajo-carpetas";
 
 type P = { params: { docId: string } };
 const buscar = (id: string) => db.get(`SELECT * FROM empresa_documentos WHERE id=? AND anulado=0`, [Number(id)]);

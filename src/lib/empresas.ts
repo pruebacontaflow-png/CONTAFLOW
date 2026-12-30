@@ -5,7 +5,7 @@
 import fs from "fs";
 import path from "path";
 import db, { cerrarEmpresa } from "@/lib/db";
-import { raizDe, conEmpresa, EMPRESA_MAESTRA } from "@/lib/empresa-contexto";
+import { raizDe, conEmpresa, olvidarAccesos, EMPRESA_MAESTRA } from "@/lib/empresa-contexto";
 import { cuitValido } from "@/lib/cuit";
 
 const formatearCuit = (c: string) => { const d = String(c || "").replace(/\D/g, ""); return d.length === 11 ? `${d.slice(0, 2)}-${d.slice(2, 10)}-${d.slice(10)}` : String(c || "").trim(); };
@@ -36,7 +36,9 @@ export async function crearEmpresa(p: { nombre: string; cuit: string; usuario: s
   if (await db.get(`SELECT id FROM empresas WHERE replace(cuit,'-','')=?`, [cuit.replace(/\D/g, "")])) throw new ErrorEmpresa("Ya hay una empresa con ese CUIT", 409);
   // El número de una empresa eliminada no se reutiliza (su carpeta puede seguir en disco hasta reiniciar la aplicación)
   const mx: any = await db.get(`SELECT MAX(m) AS m FROM (SELECT MAX(id) AS m FROM empresas UNION ALL SELECT MAX(id) FROM empresas_eliminadas)`);
-  const id = Number(mx?.m || 1) + 1;
+  let id = Number(mx?.m || 1) + 1;
+  // Nunca se adopta una carpeta que ya existe (por ejemplo, de una base maestra restaurada de un backup viejo): se pasa al siguiente número libre
+  while (fs.existsSync(raizDe(id))) id++;
   await db.run(`INSERT INTO empresas (id, nombre, cuit, creada_por) VALUES (?,?,?,?)`, [id, nombre, cuit, p.usuario]);
   try {
     fs.mkdirSync(path.join(raizDe(id), "facturas-pdf"), { recursive: true });
@@ -50,7 +52,12 @@ export async function crearEmpresa(p: { nombre: string; cuit: string; usuario: s
     await db.run(`DELETE FROM empresas WHERE id=?`, [id]);
     throw e;
   }
-  if (p.usuarioId) await db.run(`INSERT OR IGNORE INTO usuario_empresas (usuario_id, empresa_id) VALUES (?,?)`, [Number(p.usuarioId), id]);
+  if (p.usuarioId) {
+    // Sin filas, un usuario entra solo a la empresa 1: antes de darle la nueva se deja escrita la 1 para que no la pierda
+    if (!(await db.get(`SELECT 1 AS x FROM usuario_empresas WHERE usuario_id=?`, [Number(p.usuarioId)]))) await db.run(`INSERT OR IGNORE INTO usuario_empresas (usuario_id, empresa_id) VALUES (?,1)`, [Number(p.usuarioId)]);
+    await db.run(`INSERT OR IGNORE INTO usuario_empresas (usuario_id, empresa_id) VALUES (?,?)`, [Number(p.usuarioId), id]);
+  }
+  olvidarAccesos();
   return id;
 }
 
@@ -79,5 +86,6 @@ export async function eliminarEmpresaVacia(id: number, usuario = ""): Promise<{ 
   let carpetaBorrada = false;
   try { fs.rmSync(raizDe(id), { recursive: true, force: true }); carpetaBorrada = true; } catch { /* queda pendiente */ }
   if (carpetaBorrada) await db.run(`UPDATE empresas_eliminadas SET carpeta_borrada=1 WHERE id=?`, [id]);
+  olvidarAccesos();
   return { carpetaBorrada };
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { olvidarAccesos } from "@/lib/empresa-contexto";
 import { eliminarEmpresaVacia, ErrorEmpresa } from "@/lib/empresas";
 
 async function admin() {
@@ -17,6 +18,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (activa !== undefined) {
     if (id === 1 && !activa) return NextResponse.json({ error: "La empresa 1 no se puede desactivar" }, { status: 409 });
     await db.run(`UPDATE empresas SET activa=? WHERE id=?`, [activa ? 1 : 0, id]);
+    olvidarAccesos();
   }
   return NextResponse.json({ ok: true });
 }

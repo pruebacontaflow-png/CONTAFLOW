@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 
 type Emp = { id: number; nombre: string; cuit: string; activa: number; creada_en: string };
@@ -82,8 +82,8 @@ export default function EmpresasPage() {
             <thead><tr><th>N°</th><th>Razón social</th><th>CUIT</th><th>Estado</th><th></th></tr></thead>
             <tbody>
               {empresas.map(e => (
-                <>
-                  <tr key={e.id}>
+                <Fragment key={e.id}>
+                  <tr>
                     <td>{e.id}</td><td style={{ fontWeight: 600 }}>{e.nombre}{e.id === activa ? " · (activa)" : ""}</td><td>{e.cuit}</td>
                     <td>{e.activa ? "Activa" : "Desactivada"}</td>
                     <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>
@@ -93,7 +93,7 @@ export default function EmpresasPage() {
                     </td>
                   </tr>
                   {abierta === e.id && (
-                    <tr key={`a${e.id}`}><td colSpan={5} style={{ background: "var(--c-surface)" }}>
+                    <tr><td colSpan={5} style={{ background: "var(--c-surface)" }}>
                       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
                         {usuarios.map(u => (
                           <label key={u.id} style={{ fontSize: 13, display: "flex", gap: 6, alignItems: "center" }}>
@@ -105,7 +105,7 @@ export default function EmpresasPage() {
                       </div>
                     </td></tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>

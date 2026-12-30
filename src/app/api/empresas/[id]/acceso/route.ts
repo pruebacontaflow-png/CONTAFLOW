@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { olvidarAccesos } from "@/lib/empresa-contexto";
 
 async function admin() {
   const s = await getServerSession(authOptions);
@@ -45,5 +46,6 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     if (nuevos.has(uid)) await db.run(`INSERT OR IGNORE INTO usuario_empresas (usuario_id, empresa_id) VALUES (?,?)`, [uid, id]);
     else await db.run(`DELETE FROM usuario_empresas WHERE usuario_id=? AND empresa_id=?`, [uid, id]);
   }
+  olvidarAccesos();
   return NextResponse.json({ ok: true });
 }

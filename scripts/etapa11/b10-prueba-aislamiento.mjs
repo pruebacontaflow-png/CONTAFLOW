@@ -8,6 +8,7 @@ const jiti = require("jiti")(import.meta.url, { alias: { "@": path.resolve("src"
 const ctx = jiti(path.resolve("src/lib/empresa-contexto.ts"));
 const dbm = jiti(path.resolve("src/lib/db.ts"));
 const emp = jiti(path.resolve("src/lib/empresas.ts"));
+const info = jiti(path.resolve("src/lib/empresa-info.ts"));
 const db = dbm.default ?? dbm.db;
 if (!process.env.CONTAFLOW_DB || /^contaflow\.db$/.test(path.basename(process.env.CONTAFLOW_DB))) { console.error("Usar solo con CONTAFLOW_DB apuntando a una copia."); process.exit(1); }
 
@@ -43,6 +44,10 @@ try {
     for (const t of tablas) ok((await n(t)) === 0, `La empresa de prueba ve 0 filas en ${t}`);
     const rz = await db.get(`SELECT valor FROM parametros WHERE clave='empresa_razon_social'`);
     ok(rz?.valor === "EMPRESA DE PRUEBA SRL", "Razón social propia en los parámetros de la empresa de prueba");
+    const e = await info.getEmpresaInfo();
+    ok(e.razonSocial === "EMPRESA DE PRUEBA SRL" && e.cuit === "30-50001234-6", "Encabezado de PDF: razón social y CUIT de la empresa de prueba");
+    ok(!/CLICK|Libertador|Jinkis/i.test(JSON.stringify(e)), "Encabezado de PDF: nada de IT Click (domicilio, firmante) en la empresa de prueba");
+    ok(!fs.existsSync(path.join(ctx.raizDe(id), "datos", "firmas")), "Sin firma de IT Click en la carpeta de la empresa de prueba");
     // Cargar datos en la empresa de prueba
     const pr = await db.run(`INSERT INTO proveedores (razon_social, cuit) VALUES ('PROVEEDOR SOLO EN PRUEBA', '30-11111111-1')`);
     ok(Number(pr.lastInsertRowid) > 0, "Proveedor cargado en la empresa de prueba");
@@ -52,6 +57,16 @@ try {
     fs.writeFileSync(path.join(raiz, "facturas-pdf", "prueba.pdf"), "x");
     ok(!fs.existsSync(path.resolve("facturas-pdf", "prueba.pdf")), "El PDF de la empresa de prueba no está en la carpeta de IT Click");
   });
+  const e1 = await info.getEmpresaInfo();
+  ok(e1.razonSocial === "IT CLICK VIDEO SA" && e1.cuit === "30-71475972-4", "IT Click conserva su encabezado de PDF");
+  // Accesos: sin filas entra solo a la 1; con la empresa nueva y sin tocar nada, sigue en la 1
+  ok(JSON.stringify(await ctx.empresasVigentes(999001)) === "[1]", "Un usuario sin accesos escritos entra solo a la empresa 1");
+  await db.run(`INSERT INTO usuario_empresas (usuario_id, empresa_id) VALUES (999002, ?)`, [id]); ctx.olvidarAccesos();
+  ok(JSON.stringify(await ctx.empresasVigentes(999002)) === `[${id}]`, "Un usuario con acceso solo a la empresa de prueba no ve la 1");
+  await db.run(`UPDATE empresas SET activa=0 WHERE id=?`, [id]); ctx.olvidarAccesos();
+  ok(JSON.stringify(await ctx.empresasVigentes(999002)) === "[1]", "Al desactivar la empresa, nadie entra a ella");
+  await db.run(`UPDATE empresas SET activa=1 WHERE id=?`, [id]);
+  await db.run(`DELETE FROM usuario_empresas WHERE usuario_id IN (999001, 999002)`); ctx.olvidarAccesos();
   // IT Click no cambió
   for (const t of tablas) ok((await n(t)) === antes[t], `IT Click sigue con ${antes[t]} filas en ${t}`);
   const visible = await db.get(`SELECT id FROM proveedores WHERE razon_social='PROVEEDOR SOLO EN PRUEBA'`);

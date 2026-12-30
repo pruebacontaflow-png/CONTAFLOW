@@ -6,7 +6,8 @@ import fs from "fs";
 import path from "path";
 import { audit } from "@/lib/audit";
 import { usuarioDe } from "@/lib/ordenes-pago";
-import { TIPOS_DOCUMENTO, EXTENSIONES, MAX_BYTES, carpetaLegajo } from "@/lib/legajo-proveedor";
+import { TIPOS_DOCUMENTO, EXTENSIONES, MAX_BYTES } from "@/lib/legajo-proveedor";
+import { carpetaLegajo } from "@/lib/legajo-carpetas";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
