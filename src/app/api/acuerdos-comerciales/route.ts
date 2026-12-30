@@ -38,16 +38,18 @@ export async function GET(req: NextRequest) {
   }
 }
 
+const iso = (v: any, previo: any) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : String(previo ?? ""));
+
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || (session.user as any).role !== "admin") return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   try {
-    const { cliente_id, descripcion, tipo, fecha_inicio, fecha_fin, importe_mensual, moneda, comision_pct, responsable, notas } = await req.json();
+    const { cliente_id, descripcion, tipo, fecha_inicio, fecha_fin, importe_mensual, importe_total_acuerdo, moneda, comision_pct, responsable, notas } = await req.json();
     if (!descripcion) return NextResponse.json({ error: "Descripción es requerida" }, { status: 400 });
     const result = await db.run(
-      `INSERT INTO acuerdos_comerciales (cliente_id, descripcion, tipo, fecha_inicio, fecha_fin, importe_mensual, moneda, comision_pct, responsable, notas)
-       VALUES (?,?,?,?,?,?,?,?,?,?)`,
-      [cliente_id || null, descripcion, tipo || "servicio", fecha_inicio || null, fecha_fin || null, parseFloat(importe_mensual) || 0, moneda || "ARS", parseFloat(comision_pct) || 0, responsable || "", notas || ""]
+      `INSERT INTO acuerdos_comerciales (cliente_id, descripcion, tipo, fecha_inicio, fecha_fin, importe_mensual, importe_total_acuerdo, fecha_inicio_iso, fecha_fin_iso, moneda, comision_pct, responsable, notas)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [cliente_id || null, descripcion, tipo || "servicio", fecha_inicio || null, fecha_fin || null, parseFloat(importe_mensual) || 0, parseFloat(importe_total_acuerdo) || 0, iso(fecha_inicio, ""), iso(fecha_fin, ""), moneda || "ARS", parseFloat(comision_pct) || 0, responsable || "", notas || ""]
     );
     return NextResponse.json({ id: String(result.lastInsertRowid) }, { status: 201 });
   } catch {

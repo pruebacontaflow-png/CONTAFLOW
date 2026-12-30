@@ -41,6 +41,18 @@ function mesesVigentes(a: any, p: Periodo): number {
   return p.meses.filter(m => m >= ini && (!fin || m <= fin)).length;
 }
 
+/** Acuerdo por importe total (sin importe mensual): su total se reparte en partes iguales entre los meses de su vigencia; sin fecha de fin, va todo en el mes de inicio. */
+function proyectadoTotal(a: any, p: Periodo): number | null {
+  const total = Number(a.importe_total_acuerdo || 0);
+  if (!(total > 0) || Number(a.importe_mensual || 0) > 0) return null;
+  const ini = String(a.fecha_inicio_iso || "").slice(0, 7);
+  if (!ini) return 0;
+  const fin = String(a.fecha_fin_iso || "").slice(0, 7) || ini;
+  const n = (Number(fin.slice(0, 4)) * 12 + Number(fin.slice(5, 7))) - (Number(ini.slice(0, 4)) * 12 + Number(ini.slice(5, 7))) + 1;
+  if (n < 1) return 0;
+  return total * p.meses.filter(m => m >= ini && m <= fin).length / n;
+}
+
 async function acuerdosBase(): Promise<any[]> {
   return db.all(
     `SELECT a.id, a.cliente_id, a.descripcion, a.campania, a.estado, a.importe_mensual, a.importe_total_acuerdo, a.moneda,
@@ -75,7 +87,7 @@ export async function resumenClientes(p: Periodo) {
     if (a.comercial) f.comerciales.add(a.comercial);
     if (!/^ARS/i.test(a.moneda || "ARS")) { f.usd++; continue; }       // los acuerdos en otra moneda no se suman a pesos
     if (!a.fecha_inicio_iso && Number(a.importe_mensual) > 0) { f.sin_fecha++; continue; }
-    f.proyectado += Number(a.importe_mensual || 0) * mesesVigentes(a, p);
+    f.proyectado += proyectadoTotal(a, p) ?? Number(a.importe_mensual || 0) * mesesVigentes(a, p);
   }
 
   // Facturado del período (por cliente)
@@ -142,7 +154,8 @@ export async function detalleCliente(key: string, p: Periodo) {
     id: a.id, descripcion: a.campania || a.descripcion, estado: a.estado, comercial: a.comercial,
     desde: a.fecha_inicio_iso || "", hasta: a.fecha_fin_iso || "", importe_mensual: Number(a.importe_mensual || 0), moneda: a.moneda,
     meses: mesesVigentes(a, p),
-    proyectado: /^ARS/i.test(a.moneda || "ARS") ? redondear(Number(a.importe_mensual || 0) * mesesVigentes(a, p)) : null,
+    proyectado: /^ARS/i.test(a.moneda || "ARS") ? redondear(proyectadoTotal(a, p) ?? Number(a.importe_mensual || 0) * mesesVigentes(a, p)) : null,
+    importe_total: Number(a.importe_total_acuerdo || 0),
   }));
   let facturas: any[] = [];
   let cobros: any[] = [];

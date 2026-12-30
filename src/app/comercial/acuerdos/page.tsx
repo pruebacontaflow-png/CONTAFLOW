@@ -13,7 +13,7 @@ const ESTADOS: Record<string, { label: string; cls: string }> = {
   finalizado: { label: "Finalizado", cls: "badge-gray" },
 };
 
-const emptyForm = { cliente_id: "", descripcion: "", tipo: "servicio", fecha_inicio: "", fecha_fin: "", importe_mensual: "", moneda: "ARS", comision_pct: "", responsable: "", estado: "activo", notas: "" };
+const emptyForm = { cliente_id: "", descripcion: "", tipo: "servicio", fecha_inicio: "", fecha_fin: "", importe_mensual: "", importe_total_acuerdo: "", moneda: "ARS", comision_pct: "", responsable: "", estado: "activo", notas: "" };
 
 export default function AcuerdosPage() {
   const { data: session } = useSession();
@@ -41,14 +41,14 @@ export default function AcuerdosPage() {
   useEffect(() => { (async () => { setClientes(await (await fetch("/api/clientes")).json()); })(); }, []);
 
   const openEdit = (a: any) => {
-    setForm({ cliente_id: a.cliente_id ? String(a.cliente_id) : "", descripcion: a.descripcion, tipo: a.tipo, fecha_inicio: a.fecha_inicio || "", fecha_fin: a.fecha_fin || "", importe_mensual: String(a.importe_mensual || ""), moneda: a.moneda, comision_pct: String(a.comision_pct || ""), responsable: a.responsable || "", estado: a.estado, notas: a.notas || "" });
+    setForm({ cliente_id: a.cliente_id ? String(a.cliente_id) : "", descripcion: a.descripcion, tipo: a.tipo, fecha_inicio: a.fecha_inicio || "", fecha_fin: a.fecha_fin || "", importe_mensual: String(a.importe_mensual || ""), importe_total_acuerdo: String(a.importe_total_acuerdo || ""), moneda: a.moneda, comision_pct: String(a.comision_pct || ""), responsable: a.responsable || "", estado: a.estado, notas: a.notas || "" });
     setEditId(a.id); setError(""); setShowForm(true);
   };
 
   const handleSave = async () => {
     setSaving(true); setError("");
     const url = editId ? `/api/acuerdos-comerciales/${editId}` : "/api/acuerdos-comerciales";
-    const res = await fetch(url, { method: editId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, cliente_id: form.cliente_id ? parseInt(form.cliente_id) : null, importe_mensual: parseFloat(form.importe_mensual) || 0, comision_pct: parseFloat(form.comision_pct) || 0 }) });
+    const res = await fetch(url, { method: editId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, cliente_id: form.cliente_id ? parseInt(form.cliente_id) : null, importe_mensual: parseFloat(form.importe_mensual) || 0, importe_total_acuerdo: parseFloat(form.importe_total_acuerdo) || 0, comision_pct: parseFloat(form.comision_pct) || 0 }) });
     if (res.ok) { setShowForm(false); fetch_(); } else { const j = await res.json(); setError(j.error || "Error"); }
     setSaving(false);
   };
@@ -181,6 +181,7 @@ export default function AcuerdosPage() {
               <div><label style={lbl}>Inicio vigencia</label><input type="date" value={form.fecha_inicio} onChange={e => setForm(f => ({ ...f, fecha_inicio: e.target.value }))} /></div>
               <div><label style={lbl}>Fin vigencia</label><input type="date" value={form.fecha_fin} onChange={e => setForm(f => ({ ...f, fecha_fin: e.target.value }))} /></div>
               <div><label style={lbl}>Importe mensual</label><input type="number" value={form.importe_mensual} onChange={e => setForm(f => ({ ...f, importe_mensual: e.target.value }))} placeholder="0.00" step="0.01" /></div>
+              <div><label style={lbl}>Importe total del acuerdo</label><input type="number" value={form.importe_total_acuerdo} onChange={e => setForm(f => ({ ...f, importe_total_acuerdo: e.target.value }))} placeholder="0.00" step="0.01" title="Para un acuerdo por importe total (no mensual): dejá el mensual en 0. Se reparte entre los meses de la vigencia." /></div>
               <div><label style={lbl}>Moneda</label>
                 <select value={form.moneda} onChange={e => setForm(f => ({ ...f, moneda: e.target.value }))}>
                   <option value="ARS">ARS</option><option value="USD">USD</option>
