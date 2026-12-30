@@ -1,4 +1,5 @@
 import db from "@/lib/db";
+import { buscarCentro } from "@/lib/centros-costo";
 
 /** Validación de los datos impositivos y bancarios que vienen del alta o la edición. */
 export function errorProveedor(b: any, cbuAnterior = ""): string | null {
@@ -29,8 +30,8 @@ export async function guardarDatosProveedor(id: number, b: any) {
   }
   if (b.centro_costo_defecto !== undefined) {
     // Solo se admite un centro del maestro (activo); con cualquier otro valor queda sin centro por defecto
-    const c: any = String(b.centro_costo_defecto || "").trim()
-      ? await db.get(`SELECT nombre FROM centros_costo WHERE nombre=? COLLATE NOCASE AND activo=1`, [String(b.centro_costo_defecto).trim()]) : null;
+    const hallado: any = await buscarCentro(String(b.centro_costo_defecto || ""));
+    const c: any = hallado?.activo ? hallado : null;
     set.push("centro_costo_defecto=?"); args.push(c?.nombre ?? "");
   }
   if (set.length) await db.run(`UPDATE proveedores SET ${set.join(", ")} WHERE id=?`, [...args, id]);

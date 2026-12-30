@@ -2,6 +2,7 @@
  * Editar, anular o borrar una factura corrige su asiento con un reverso (nunca se borra un asiento).
  */
 import db from "@/lib/db";
+import { buscarCentro } from "@/lib/centros-costo";
 import { asientoCompra, asientoVenta } from "@/lib/asientos-auto";
 import { puedeReversar, reversarAsientosDe, sqlVigente } from "@/lib/asientos-reverso";
 
@@ -62,9 +63,9 @@ export async function editarFactura(tipo: TipoFactura, id: number, body: any, us
      nuevo.tipo_iva, nuevo.importe_iva, nuevo.importe_total, nuevo.concepto, nuevo.estado, id]
   );
   if (centroNuevo !== undefined && centroNuevo !== String(actual.centro_costo ?? "").trim()) {
-    const c: any = centroNuevo ? await db.get(`SELECT nombre FROM centros_costo WHERE nombre=? COLLATE NOCASE`, [centroNuevo]) : null;
+    const c: any = centroNuevo ? await buscarCentro(centroNuevo) : null;
     if (centroNuevo && !c) return { ok: false, error: "Ese centro de costo no existe en el maestro", status: 400 };
-    await db.run(`UPDATE facturas_recibidas SET centro_costo=? WHERE id=?`, [c?.nombre ?? "", id]);
+    await db.run(`UPDATE facturas_recibidas SET centro_costo=?, centro_origen='', centro_nota='' WHERE id=?`, [c?.nombre ?? "", id]);
   }
   // Un vencimiento cargado a mano en una emitida es dato del documento (deja de figurar como "calculado")
   if (tipo === "emitida" && String(nuevo.fecha_vencimiento) !== String(actual.fecha_vencimiento)) {

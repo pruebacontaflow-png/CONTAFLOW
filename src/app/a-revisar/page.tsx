@@ -33,6 +33,51 @@ function Tabla({ titulo, filas, vacio }: { titulo: string; filas: any[]; vacio: 
   );
 }
 
+const ESTADO_FAC: Record<string, string> = { pagada: "Pagada", pendiente_pago: "Pendiente de pago", anulada: "Anulada", nc_aplicada: "NC aplicada", a_revisar: "A revisar" };
+
+/** Facturas recibidas sin centro de costo («A revisar») y las que se completaron por historial del proveedor. Con filtro. */
+function SinCentro({ filas }: { filas: any[] }) {
+  const [ver, setVer] = useState<"a_revisar" | "historial" | "todas">("a_revisar");
+  const [texto, setTexto] = useState("");
+  const [soloVigentes, setSoloVigentes] = useState(false);
+  const aRev = filas.filter(f => f.centro_origen === "a_revisar").length, porHist = filas.length - aRev;
+  const q = texto.trim().toLowerCase();
+  const vis = filas.filter(f => (ver === "todas" || f.centro_origen === ver)
+    && (!soloVigentes || !["anulada", "nc_aplicada"].includes(f.estado))
+    && (!q || `${f.entidad} ${f.numero} ${f.centro_costo} ${f.centro_nota}`.toLowerCase().includes(q)));
+  const total = vis.reduce((s, f) => s + Number(f.importe_total || 0), 0);
+  return (
+    <section style={{ marginBottom: 28 }}>
+      <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Facturas recibidas sin centro de costo <span style={{ color: "var(--c-text-muted)", fontWeight: 500 }}>· {aRev} a revisar · {porHist} asignadas por historial</span></h2>
+      <p style={{ color: "var(--c-text-muted)", fontSize: 12, marginBottom: 8 }}>
+        «A revisar»: el proveedor usa varios centros o nunca tuvo uno, así que no se asignó ninguno. «Por historial»: el proveedor usa el mismo centro en el 80 % o más de sus facturas, y se completó solo; se puede cambiar editando la factura.
+      </p>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+        <select aria-label="Mostrar" value={ver} onChange={e => setVer(e.target.value as any)} style={{ width: "auto", fontSize: 12, padding: "5px 10px" }}>
+          <option value="a_revisar">A revisar (sin centro)</option><option value="historial">Asignadas por historial</option><option value="todas">Todas</option>
+        </select>
+        <input aria-label="Buscar" placeholder="Buscar proveedor, número o centro" value={texto} onChange={e => setTexto(e.target.value)} style={{ width: 240, fontSize: 12, padding: "5px 10px" }} />
+        <label style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}><input type="checkbox" checked={soloVigentes} onChange={e => setSoloVigentes(e.target.checked)} style={{ width: "auto" }} />Ocultar anuladas y NC aplicadas</label>
+        <span style={{ fontSize: 12, color: "var(--c-text-muted)" }}>{vis.length} facturas · {formatCurrency(total)}</span>
+      </div>
+      {vis.length === 0 ? <p style={{ color: "var(--c-text-muted)", fontSize: 13 }}>No hay facturas con ese filtro.</p> : (
+        <div style={{ overflowX: "auto", maxHeight: 420, overflowY: "auto" }}>
+          <table className="table" style={{ width: "100%", fontSize: 12 }}>
+            <thead><tr><th>Fecha</th><th>Proveedor</th><th>Comprobante</th><th>Estado</th><th style={{ textAlign: "right" }}>Importe</th><th>Centro</th><th>Detalle</th></tr></thead>
+            <tbody>{vis.map(f => (
+              <tr key={f.id}>
+                <td>{formatDate(f.fecha_emision)}</td><td>{f.entidad}</td><td>{f.tipo_comprobante} {f.punto_venta}-{f.numero}</td><td>{ESTADO_FAC[f.estado] ?? f.estado}</td>
+                <td style={{ textAlign: "right" }}>{formatCurrency(f.importe_total)}</td>
+                <td>{f.centro_costo || <span style={{ color: "var(--color-warning-text)", fontWeight: 600 }}>A revisar</span>}</td>
+                <td style={{ maxWidth: 420 }}>{f.centro_nota}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function ARevisarPage() {
   const [d, setD] = useState<any>(null);
   useEffect(() => { fetch("/api/a-revisar").then(r => r.json()).then(setD); }, []);
@@ -58,6 +103,7 @@ export default function ARevisarPage() {
                 </div>
               </section>
             )}
+            <SinCentro filas={d.centros ?? []} />
             <Tabla titulo="Facturas recibidas a revisar" filas={d.recibidas} vacio="No hay facturas recibidas a revisar." />
             <Tabla titulo="Facturas emitidas a revisar" filas={d.emitidas} vacio="No hay facturas emitidas a revisar." />
             <section style={{ marginBottom: 28 }}>

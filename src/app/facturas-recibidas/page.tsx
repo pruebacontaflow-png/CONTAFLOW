@@ -316,7 +316,7 @@ export default function FacturasRecibidasPage() {
                     {f.concepto && <div style={{ fontSize: '11px', color: 'var(--c-text-muted)' }}>{f.concepto}</div>}
                   </>
                 ) },
-                { key: 'centro', titulo: 'Centro de costo', valor: f => f.centro_costo || '', cellStyle: { fontSize: '12px' }, render: f => f.centro_costo || <span style={{ color: 'var(--c-text-muted)' }}>—</span> },
+                { key: 'centro', titulo: 'Centro de costo', valor: f => f.centro_costo || '', cellStyle: { fontSize: '12px' }, render: f => f.centro_origen === 'a_revisar' ? <span title={f.centro_nota} style={{ color: 'var(--color-warning-text)', fontWeight: 600 }}>A revisar</span> : f.centro_costo ? <>{f.centro_costo}{f.centro_origen === 'historial' && <small title={f.centro_nota} style={{ marginLeft: 4, color: 'var(--c-text-muted)' }}>(por historial)</small>}</> : <span style={{ color: 'var(--c-text-muted)' }}>—</span> },
                 { key: 'emision', titulo: 'Fecha emisión', tipo: 'fecha', valor: f => f.fecha_emision, cellStyle: { fontSize: '12px' }, render: f => formatDate(f.fecha_emision) },
                 { key: 'vto', titulo: 'Vencimiento', tipo: 'fecha', valor: f => f.fecha_vencimiento, render: f => {
                   const col = getColorVencimiento(getDiasHastaVencimiento(f.fecha_vencimiento));

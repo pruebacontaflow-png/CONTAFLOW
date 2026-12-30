@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
 import { checkPeriodoCerrado } from "@/lib/periodos";
 import { asientoCompra } from "@/lib/asientos-auto";
-import { centroPorDefecto, filtroCentro } from "@/lib/centros-costo";
+import { buscarCentro, centroPorDefecto, filtroCentro } from "@/lib/centros-costo";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     // Centro de costo: el que se eligió o, si no, el que tiene por defecto el proveedor
     let centroElegido = String(body.centro_costo ?? "").trim();
     if (centroElegido) {
-      const c: any = await db.get(`SELECT nombre FROM centros_costo WHERE nombre=? COLLATE NOCASE`, [centroElegido]);
+      const c: any = await buscarCentro(centroElegido);
       if (!c) return NextResponse.json({ error: "Ese centro de costo no existe en el maestro" }, { status: 400 });
       centroElegido = c.nombre;
     } else if (body.centro_costo === undefined) {

@@ -1280,6 +1280,17 @@ async function initializeSchema() {
     created_at TEXT DEFAULT (datetime('now','localtime'))
   )`);
   await addColumnIfMissing("proveedores", "centro_costo_defecto TEXT DEFAULT ''");
+  // Pendientes etapa 11, punto 2: nombres viejos de un centro unificado (siguen valiendo al cargar o importar) y registro de cada cambio de centro (permite deshacer).
+  await c.execute(`CREATE TABLE IF NOT EXISTS centros_costo_alias (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, alias TEXT NOT NULL UNIQUE COLLATE NOCASE, centro_id INTEGER NOT NULL,
+    created_at TEXT DEFAULT (datetime('now','localtime')))`);
+  await c.execute(`CREATE TABLE IF NOT EXISTS centros_costo_cambios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, lote TEXT NOT NULL, tabla TEXT NOT NULL, registro_id INTEGER NOT NULL, campo TEXT NOT NULL,
+    valor_anterior TEXT, valor_nuevo TEXT, motivo TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now','localtime')))`);
+  await c.execute(`CREATE INDEX IF NOT EXISTS centros_costo_cambios_lote ON centros_costo_cambios(lote)`);
+  // De dónde salió el centro de la factura: '' (cargado a mano o con el centro del proveedor), 'historial' (asignado por historial del proveedor) o 'a_revisar' (sin centro: el proveedor usa varios o nunca tuvo).
+  await addColumnIfMissing("facturas_recibidas", "centro_origen TEXT DEFAULT ''");
+  await addColumnIfMissing("facturas_recibidas", "centro_nota TEXT DEFAULT ''");
   const sembradoCC = await c.execute(`SELECT valor FROM parametros WHERE clave='seed_centros_costo_v1'`);
   if (!sembradoCC.rows.length) {
     // Variantes que solo cambian en mayúsculas/minúsculas son el mismo centro: se toma la forma más usada.

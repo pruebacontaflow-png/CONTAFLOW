@@ -364,3 +364,12 @@ Cargadas 112 de 138 filas de la solapa CxC.
 1. **Asientos de cobro en borrador:** el del recibo RC-2026-000108 (Valores a Depositar 11121 + 11408 contra 11301) queda en borrador como los otros cobros del paquete; confirmarlo cuando corresponda. El de depósito del cheque también nacerá en borrador mientras el del cobro lo esté.
 2. **Cuenta 11121 «Valores a Depositar»:** se usa como cartera de cheques de terceros. Confirmar que es la cuenta que quiere usar para eso.
 
+
+## 18. Pendientes de la etapa 11 resueltos el 30/12/2026 (respuestas de Ro)
+
+### Centros de costo (punto 7 del checklist)
+- **Unificados:** Viaticos + Viáticos → **Viáticos**; LJ + LUCAS JINKIS + Lucas Jinkis → **Lucas Jinkis**; Barreda + BARREDA → **Barreda**. Los nombres viejos quedan como alias (se aceptan al cargar o importar facturas y se traducen al centro vigente) y cada factura que cambió de centro queda registrada en `centros_costo_cambios` (valor anterior y nuevo). Se deshace con `node scripts/etapa11/p2-centros-costo.mjs --revertir`.
+- **No se unificaron** (Ro los pidió separados): «Viáticos Comerciales» (rendiciones del área comercial) y «VB - BARREDA» / «VB - PEPITA PISTO.» (hasta que Mari confirme).
+- **La hoja «1 - Unificar nombres» propone una unificación que Ro no incluyó: «Varios» + «VARIOS»** (3 facturas). Es solo de mayúsculas y el maestro y los filtros ya las tratan como el mismo centro; no se tocó el texto de la factura. Si Ro lo aprueba, se agrega al mismo script.
+- **Facturas sin centro (615 en la base; la hoja tenía 618, tres ya tienen centro):** se asignó el centro solo a los proveedores que usan el mismo en el 80 % o más de sus facturas con centro (**163 facturas «asignadas por historial»**, con el detalle en la nota de cada factura). **452 quedan sin centro y marcadas «A revisar»** (309 de proveedores que usan varios centros y 143 de proveedores que nunca tuvieron uno). Se ven en **A revisar → Facturas recibidas sin centro de costo** (con filtro) y en Facturas recibidas con la marca «A revisar» / «por historial». Los números coinciden con la hoja de Ro (164 / 309 / 145, menos las 3 que ya tienen centro).
+- **Pendiente de Ro:** definir el centro de las 452 facturas «A revisar» (o el centro por defecto de cada proveedor, que ahora se puede cargar en Proveedores y se completa solo en las facturas nuevas).

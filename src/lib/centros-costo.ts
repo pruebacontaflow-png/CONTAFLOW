@@ -7,6 +7,17 @@ import db from "@/lib/db";
 
 export const SIN_CENTRO = "__sin__";
 
+/** Busca un centro del maestro por su nombre o por un nombre viejo (alias de un centro unificado). Devuelve el centro vigente. */
+export async function buscarCentro(nombre: string): Promise<{ id: number; nombre: string; activo: number } | null> {
+  const t = String(nombre ?? "").trim();
+  if (!t) return null;
+  const c: any = await db.get(`SELECT id, nombre, activo FROM centros_costo WHERE nombre=? COLLATE NOCASE`, [t]);
+  if (c && c.activo) return c;
+  const a: any = await db.get(
+    `SELECT c.id, c.nombre, c.activo FROM centros_costo_alias a JOIN centros_costo c ON c.id=a.centro_id WHERE a.alias=? COLLATE NOCASE`, [t]);
+  return a ?? c ?? null;
+}
+
 /** Centro por defecto del proveedor (solo si sigue activo en el maestro). */
 export async function centroPorDefecto(proveedorId: number | null | undefined): Promise<string> {
   if (!proveedorId) return "";
