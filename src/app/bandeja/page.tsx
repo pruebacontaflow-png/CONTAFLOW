@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { ComprobantesSinVincular } from "./ComprobantesSinVincular";
+import { DocumentosDrive } from "./DocumentosDrive";
 
-type TabKey = "compras" | "ventas" | "comprobantes";
+type TabKey = "compras" | "ventas" | "comprobantes" | "documentos";
 type EstadoBandeja = "pendiente_revision" | "requiere_revision";
 
 const ESTADO_INFO: Record<EstadoBandeja, { label: string; color: string; bg: string }> = {
@@ -92,6 +93,7 @@ export default function BandejaPage() {
   const [compras, setCompras] = useState<Comprobante[]>([]);
   const [ventas, setVentas] = useState<Comprobante[]>([]);
   const [comprobantes, setComprobantes] = useState<any[]>([]);
+  const [nDocumentos, setNDocumentos] = useState(0);
   const [aviso, setAviso] = useState("");
   const [proveedores, setProveedores] = useState<any[]>([]);
   const [clientes, setClientes] = useState<any[]>([]);
@@ -117,6 +119,7 @@ export default function BandejaPage() {
       fetch("/api/comprobantes-drive").then(r => r.json()).catch(() => []),
     ]);
     setComprobantes(Array.isArray(rCp) ? rCp : []);
+    fetch("/api/documentos-drive").then(r => r.json()).then(d => setNDocumentos(Array.isArray(d?.items) ? d.items.length : 0)).catch(() => {});
     setCompras(Array.isArray(rC) ? rC : []);
     setVentas(Array.isArray(rV) ? rV : []);
     setProveedores(Array.isArray(rP) ? rP : []);
@@ -237,8 +240,8 @@ export default function BandejaPage() {
       <div style={{ padding: "24px 28px", flex: 1, display: "flex", flexDirection: "column", gap: "16px" }}>
         {/* Tabs */}
         <div style={{ display: "flex", gap: "4px", borderBottom: "1px solid var(--c-line)", paddingBottom: "0" }}>
-          {(["compras", "ventas", "comprobantes"] as TabKey[]).map(t => {
-            const count = (t === "compras" ? compras : t === "ventas" ? ventas : comprobantes).length;
+          {(["compras", "ventas", "comprobantes", "documentos"] as TabKey[]).map(t => {
+            const count = t === "documentos" ? nDocumentos : (t === "compras" ? compras : t === "ventas" ? ventas : comprobantes).length;
             return (
               <button key={t} onClick={() => { setTab(t); setSelected(null); setSelectedIds(new Set()); }}
                 style={{
@@ -250,7 +253,7 @@ export default function BandejaPage() {
                   marginBottom: "-1px",
                 }}
               >
-                {t === "compras" ? "Compras" : t === "ventas" ? "Ventas" : "Comprobantes de pago"}
+                {t === "compras" ? "Compras" : t === "ventas" ? "Ventas" : t === "comprobantes" ? "Comprobantes de pago" : "Documentos del Drive"}
                 {count > 0 && (
                   <span style={{ background: "var(--color-primary-light)", color: "var(--color-primary-text)", borderRadius: "10px", padding: "1px 7px", fontSize: "11px", fontWeight: "700" }}>
                     {count}
@@ -266,7 +269,9 @@ export default function BandejaPage() {
             <span>{aviso}</span><button onClick={() => setAviso("")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "inherit" }}><X size={14} /></button>
           </div>
         )}
-        {tab === "comprobantes" ? (
+        {tab === "documentos" ? (
+          <DocumentosDrive onChange={fetchData} onAviso={setAviso} />
+        ) : tab === "comprobantes" ? (
           <ComprobantesSinVincular items={comprobantes} onChange={fetchData} onAviso={setAviso} />
         ) : loading ? (
           <div style={{ textAlign: "center", padding: "60px", color: "var(--color-text-secondary)" }}>Cargando bandeja...</div>

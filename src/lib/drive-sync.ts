@@ -1,6 +1,7 @@
 /**
  * Corrida diaria de facturas de proveedores: Drive → ContaFlow.
- *  - Recorre la carpeta raíz de proveedores y todas sus subcarpetas (una por proveedor).
+ *  - Busca, dentro de la carpeta madre, la carpeta «Facturas de Proveedores» del año en curso (en enero también la del año anterior)
+ *    y recorre sus subcarpetas (una por proveedor). Mientras no se confirme la madre usa la raíz de proveedores de antes.
  *  - Lee PDF e imágenes que no empiecen con el prefijo de cargada (CXP - / CXP-).
  *  - Valida, carga con asiento o manda a la Bandeja con el motivo, y renombra las cargadas.
  * Todo configurable en /configuracion-drive (parametros), sin rutas escritas en el código.
@@ -11,8 +12,10 @@ import { getBackend, tokenPermiteEscribir, type DriveBackend, type DriveItem, MI
 import { leerFactura, normalizarLectura, probarClaude, ClaudeNoDisponibleError, type LecturaFactura } from "@/lib/drive-extractor";
 import { cargarFacturaAuto } from "@/lib/carga-auto";
 import { abrirCorrida, cerrarCorrida, estaActiva, param } from "@/lib/automatizaciones";
+import { detectarEstructura, subcarpetasDe } from "@/lib/drive-madre";
 
 const MIMES_LEIBLES = ["application/pdf", "image/jpeg", "image/png"];
+/** Profundidad máxima DESDE la carpeta «Facturas de Proveedores»: proveedor (1) → subcarpetas del proveedor (2 y 3) → archivos. Desde la madre son año → tipo → proveedor → … */
 const PROFUNDIDAD_MAX = 3;
 
 export const yaCargado = (nombre: string) => /^\s*CXP\s*-/i.test(nombre);
@@ -37,17 +40,18 @@ async function proveedorDeCarpeta(carpetaId: string): Promise<number | null> {
   return b ? Number(b.proveedor_id) : null;
 }
 
-async function recorrer(b: DriveBackend, raizId: string): Promise<Candidato[]> {
+async function recorrer(b: DriveBackend, raizId: string, etiqueta = ""): Promise<Candidato[]> {
   const out: Candidato[] = [];
+  const pre = etiqueta ? etiqueta + "/" : "";
   const bajar = async (carpeta: DriveItem, prov: DriveItem, ruta: string, nivel: number) => {
-    for (const f of await b.listarArchivos(carpeta.id)) out.push({ item: f, carpetaProveedor: prov, ruta: ruta });
+    for (const f of await b.listarArchivos(carpeta.id)) out.push({ item: f, carpetaProveedor: prov, ruta: pre + ruta });
     if (nivel >= PROFUNDIDAD_MAX) return;
     for (const sub of await b.listarCarpetas(carpeta.id)) await bajar(sub, prov, `${ruta}/${sub.name}`, nivel + 1);
   };
   for (const prov of await b.listarCarpetas(raizId)) await bajar(prov, prov, prov.name, 1);
   // los archivos sueltos en la raíz también se leen (carpeta = la raíz)
   const raiz: DriveItem = { id: raizId, name: "(raíz)", mimeType: MIME_CARPETA };
-  for (const f of await b.listarArchivos(raizId)) out.push({ item: f, carpetaProveedor: raiz, ruta: "(raíz)" });
+  for (const f of await b.listarArchivos(raizId)) out.push({ item: f, carpetaProveedor: raiz, ruta: pre + "(raíz)" });
   return out;
 }
 
@@ -64,11 +68,14 @@ export async function correrFacturasDrive(opts: { disparo: string; usuario: stri
   const enCurso = await db.get(`SELECT id FROM corridas_automaticas WHERE clave='drive_facturas' AND estado='en_curso' AND inicio > datetime('now','localtime','-60 minutes')`);
   if (enCurso) return vacio("Ya hay una sincronización en curso. Esperá a que termine.", { omitida: true });
 
-  const raizId = await param("drive_raiz_proveedores_id");
-  if (!raizId) return vacio("Falta elegir la carpeta raíz de proveedores en Configuración → Google Drive.");
-
   let b: DriveBackend;
   try { b = await getBackend(); } catch (e: any) { return vacio(String(e.message || e)); }
+  let raices: { anio: number; id: string; nombre: string }[];
+  try {
+    const est = await detectarEstructura(b, { guardar: true });
+    raices = subcarpetasDe(est, "facturas");
+    if (!raices.length) return vacio(est.modo === "" ? "Falta elegir la carpeta madre de la empresa en Configuración → Google Drive." : (est.avisos.filter(a => !a.startsWith("Todavía")).join(" ") || "No se encontró la carpeta de facturas de proveedores."));
+  } catch (e: any) { return vacio("No se pudo leer la estructura del Drive: " + String(e?.message || e).slice(0, 200)); }
 
   const corridaId = await abrirCorrida("drive_facturas", opts.disparo, opts.usuario);
   const detalle: ItemDetalle[] = [];
@@ -82,24 +89,27 @@ export async function correrFacturasDrive(opts: { disparo: string; usuario: stri
   try {
     const puedeEscribir = b.tipo === "local" || (await tokenPermiteEscribir());
     const prefijo = await param("drive_prefijo_cargado", "CXP - ");
-    const candidatos = await recorrer(b, raizId);
+    const candidatos: Candidato[] = [];
+    for (const r of raices) candidatos.push(...await recorrer(b, r.id, raices.length > 1 ? String(r.anio) : ""));
     let claudeProbado = b.tipo === "local";
 
     for (const c of candidatos) {
       const f = c.item, nombre = f.name;
       if (yaCargado(nombre)) { cont.ignorados++; continue; }                                  // ya cargada: se saltea
       if (!MIMES_LEIBLES.includes(f.mimeType)) { cont.ignorados++; continue; }                // solo PDF, JPG y PNG
-      const visto = await db.get(`SELECT resultado, intentos FROM drive_archivos_vistos WHERE drive_file_id=?`, [f.id]);
-      if (visto && visto.resultado !== "error") { cont.ignorados++; continue; }               // ya procesado en otra corrida
+      const visto = await db.get(`SELECT resultado, intentos, modificado FROM drive_archivos_vistos WHERE drive_file_id=?`, [f.id]);
+      // Solo lo nuevo o modificado desde la última corrida: un archivo ya procesado se saltea, salvo que se haya modificado después
+      const modificadoDespues = !!(visto && f.modifiedTime && visto.modificado && String(f.modifiedTime) > String(visto.modificado) && visto.resultado !== "cargada");
+      if (visto && visto.resultado !== "error" && !modificadoDespues) { cont.ignorados++; continue; }  // ya procesado en otra corrida
       if (visto && Number(visto.intentos) >= 3) { cont.ignorados++; continue; }
       const yaEnSistema = await db.get(`SELECT id FROM facturas_recibidas WHERE drive_file_id=?`, [f.id]);
       if (yaEnSistema) { cont.ignorados++; continue; }
 
       cont.archivos++;
       const marcar = (res: string, fid?: number, err = "") => db.run(
-        `INSERT INTO drive_archivos_vistos (drive_file_id,nombre,carpeta,resultado,factura_id,intentos,ultimo_error,corrida_id) VALUES (?,?,?,?,?,1,?,?)
-         ON CONFLICT(drive_file_id) DO UPDATE SET resultado=excluded.resultado, factura_id=excluded.factura_id, intentos=intentos+1, ultimo_error=excluded.ultimo_error, corrida_id=excluded.corrida_id, actualizado_en=datetime('now','localtime')`,
-        [f.id, nombre, c.ruta, res, fid ?? null, err, corridaId]);
+        `INSERT INTO drive_archivos_vistos (drive_file_id,nombre,carpeta,resultado,factura_id,intentos,ultimo_error,corrida_id,modificado) VALUES (?,?,?,?,?,1,?,?,?)
+         ON CONFLICT(drive_file_id) DO UPDATE SET resultado=excluded.resultado, factura_id=excluded.factura_id, intentos=intentos+1, ultimo_error=excluded.ultimo_error, corrida_id=excluded.corrida_id, modificado=excluded.modificado, actualizado_en=datetime('now','localtime')`,
+        [f.id, nombre, c.ruta, res, fid ?? null, err, corridaId, f.modifiedTime || ""]);
       try {
         const buffer = await b.descargar(f.id);
         if (!claudeProbado && !(b.tipo === "local" && fs.existsSync(f.id + ".extraccion.json"))) {

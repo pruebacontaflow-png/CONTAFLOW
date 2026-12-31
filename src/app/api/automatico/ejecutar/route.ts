@@ -25,12 +25,12 @@ export async function POST(req: NextRequest) {
       salida.push(await conEmpresa(id, async () => {
         // Al iniciar sesión / recuperación: solo corre si la de las 00:00 de hoy no se hizo (PC apagada)
         if (disparo !== "00:00") {
-          const [f, c] = await Promise.all([estaActiva("drive_facturas"), estaActiva("drive_comprobantes")]);
-          const falta = (f && await corridaPendiente("drive_facturas")) || (c && await corridaPendiente("drive_comprobantes"));
+          const [f, c, d] = await Promise.all([estaActiva("drive_facturas"), estaActiva("drive_comprobantes"), estaActiva("drive_documentos")]);
+          const falta = (f && await corridaPendiente("drive_facturas")) || (c && await corridaPendiente("drive_comprobantes")) || (d && await corridaPendiente("drive_documentos"));
           if (!falta) return { empresa: id, omitida: "La corrida de hoy ya se hizo o no hay tareas prendidas" };
         }
         const r = await ejecutarCorridaDiaria(disparo, "tarea programada");
-        return { empresa: id, facturas: r.facturas?.resumen ?? "apagada", comprobantes: r.comprobantes?.resumen ?? "apagada" };
+        return { empresa: id, facturas: r.facturas?.resumen ?? "apagada", comprobantes: r.comprobantes?.resumen ?? "apagada", documentos: r.documentos?.resumen ?? "apagada" };
       }));
     } catch (err: any) {
       salida.push({ empresa: id, error: String(err?.message || err).slice(0, 200) });

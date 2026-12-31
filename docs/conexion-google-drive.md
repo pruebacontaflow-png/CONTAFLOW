@@ -45,12 +45,48 @@ ANTHROPIC_API_KEY=sk-ant-xxxxx
 
 ---
 
-## 4. Elegir la carpeta de facturas
+## 4. Elegir la carpeta madre (una sola vez)
 
-1. En la página de configuración, hacer clic en **"Elegir carpeta"**
-2. Navegar por las carpetas del Drive de `info@itclickmedia.com`
-3. Seleccionar la carpeta que contiene los PDFs de facturas de proveedores
-4. Hacer clic en **"Usar esta carpeta"**
+En **Configuración → Google Drive y tareas → Carpeta madre de la empresa** se elige **una sola carpeta**: la que contiene una carpeta por año. ContaFlow encuentra solo todo lo demás.
+
+1. Hacer clic en **"Elegir carpeta"**, navegar el Drive de `info@itclickmedia.com` y elegir **«Usar esta»** en la carpeta madre (la que tiene adentro «00. Año 2026», «00. Año 2027»…).
+2. Si antes había una carpeta de proveedores o de comprobantes configurada, la pantalla **propone** la carpeta madre que la contiene y pide confirmación («Confirmar … como carpeta madre»). Hasta que se confirma siguen usándose las carpetas viejas; después quedan sin uso (no se borran).
+3. En la misma pantalla se ve **qué detectó**: el año, y la subcarpeta de facturas de proveedores, pagos, ventas, impuestos y legal. Las que no reconoce figuran como «no reconocidas».
+
+La carpeta madre es **por empresa** (cada empresa tiene la suya, con su propia cuenta de Google).
+
+### Cómo armar la carpeta del año nuevo (la hace Ro cada diciembre/enero)
+
+Copiar la del año anterior **con los mismos nombres, cambiando solo el año**:
+
+```
+<Carpeta madre>
+└── 00. Año 2027
+    ├── 01. Facturas de Proveedores - 2027   → una subcarpeta por proveedor
+    ├── 02. Pago de Proveedores - 2027       → una subcarpeta por mes (ENERO … DICIEMBRE)
+    ├── 03. Facturación y Ventas             → una subcarpeta por cliente o proyecto
+    ├── 04. Impuestos y Contabilidad
+    └── 05. Legal y Societario
+```
+
+- **No hace falta tocar ContaFlow**: en la próxima corrida (00:00) detecta la carpeta 2027.
+- La carpeta del año se reconoce porque su nombre **contiene el año de 4 dígitos** («00. Año 2027» o «2027»). Cada subcarpeta se reconoce por palabras de su nombre, sin importar el número de adelante, las mayúsculas ni las tildes:
+
+| Palabras en el nombre | Qué hace ContaFlow |
+|---|---|
+| «Facturas de Proveedores» | Carga automática de facturas (cada subcarpeta es un proveedor; los archivos «CXP-…» se saltean) |
+| «Pago de Proveedores» o «Comprobantes» | Comprobantes de pago atados al lote ejecutado (una subcarpeta por mes) |
+| «Facturación» o «Ventas» | Vincula cada PDF a su **factura emitida por número** (si no existe, va a la Bandeja; no se crea sola) |
+| «Impuestos» | Propone vincular DDJJ, VEP y acuses al impuesto y período; **se confirma en la Bandeja** |
+| «Legal» o «Societario» | Propone sumarlo al Legajo de la empresa; **se confirma en la Bandeja** |
+
+- Si un año cambia un nombre y no coincide con ninguna palabra, queda «no reconocida» y se la **asigna a mano** en Configuración (selector al lado de cada subcarpeta); la corrección se guarda para ese año.
+- **Qué año se revisa:** el año en curso. **Del 1 al 31 de enero también el anterior** (facturas y comprobantes de diciembre que se suben tarde).
+- **Si todavía no existe la carpeta del año** (por ejemplo el 1/1 antes de crearla) no hay error: ContaFlow sigue con la del año anterior y muestra en el Inicio **«No se encontró la carpeta 2027 en el Drive»** hasta que aparece.
+- Nombres de los números de factura en Ventas: para vincular por número el nombre del PDF tiene que traerlo («FC 00001-00000156.pdf», «NC 00001-00000012.pdf», «00003-00000356.pdf»); con «FC A» / «FC B» se distingue el mismo número de dos letras. Si no se puede leer, va a la Bandeja.
+
+### Profundidad y solo lo nuevo
+Se recorre año → tipo → proveedor o mes → archivos (hasta 3 niveles debajo de cada carpeta de tipo), sin recorrer el resto del Drive ni los años anteriores. Cada archivo procesado se guarda con su id y su fecha de modificación: en cada corrida solo se procesan los **nuevos o modificados**. La misma factura (CUIT + tipo + punto de venta + número) no se carga dos veces aunque esté en dos carpetas.
 
 ---
 

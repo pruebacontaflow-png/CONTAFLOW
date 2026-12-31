@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { AppLayout } from "@/components/AppLayout";
 import { Topbar } from "@/components/Topbar";
+import { CarpetaMadre } from "./CarpetaMadre";
 import { HardDrive, RefreshCw, FolderOpen, ChevronRight, ChevronLeft, Loader2, ChevronDown, X, ExternalLink } from "lucide-react";
 
 type Luz = "verde" | "rojo" | "ambar" | "gris";
@@ -17,12 +18,13 @@ interface Estado {
   tarea_programada: { existe: boolean; estado?: string; proxima?: string; ultima?: string; resultado?: number; detalle?: string; nombre: string };
   raiz_proveedores: { id: string; nombre: string };
   raiz_comprobantes: { id: string; nombre: string };
+  madre: { id: string; nombre: string }; aviso_anio: string;
   prefijo: string; confianza_minima: string;
   automatizaciones: Auto[]; corridas: Corrida[]; es_admin: boolean;
 }
 
 const COLOR: Record<Luz, string> = { verde: "var(--color-positive)", rojo: "var(--color-negative)", ambar: "var(--color-warning)", gris: "var(--color-border-strong)" };
-const NOMBRE_TAREA: Record<string, string> = { drive_facturas: "Facturas de proveedores", drive_comprobantes: "Comprobantes de pago" };
+const NOMBRE_TAREA: Record<string, string> = { drive_facturas: "Facturas de proveedores", drive_comprobantes: "Comprobantes de pago", drive_documentos: "Ventas, impuestos y legal" };
 const card: React.CSSProperties = { background: "var(--color-card)", border: "0.5px solid var(--color-border)", borderRadius: "12px", padding: "18px 22px" };
 const h2: React.CSSProperties = { fontSize: "15px", fontWeight: 600, margin: "0 0 4px", color: "var(--color-text)" };
 const sub: React.CSSProperties = { fontSize: "12.5px", color: "var(--color-text-secondary)", margin: "0 0 14px" };
@@ -53,7 +55,8 @@ export default function ConfiguracionDrivePage() {
   const [error, setError] = useState("");
   const [sincronizando, setSincronizando] = useState(false);
   const [resultado, setResultado] = useState<any>(null);
-  const [picker, setPicker] = useState<null | "proveedores" | "comprobantes">(null);
+  const [picker, setPicker] = useState<null | "madre">(null);
+  const [refrescarMadre, setRefrescarMadre] = useState(0);
   const [pila, setPila] = useState<Folder[]>([]);
   const [carpetas, setCarpetas] = useState<Folder[]>([]);
   const [cargandoCarpetas, setCargandoCarpetas] = useState(false);
@@ -85,7 +88,7 @@ export default function ConfiguracionDrivePage() {
 
   const isAdmin = (session?.user as any)?.role === "admin";
 
-  const abrirPicker = async (tipo: "proveedores" | "comprobantes") => { setPicker(tipo); setPila([]); await listar(); };
+  const abrirPicker = async (tipo: "madre") => { setPicker(tipo); setPila([]); await listar(); };
   const listar = async (parent?: string) => {
     setCargandoCarpetas(true); setCarpetas([]);
     try {
@@ -100,11 +103,11 @@ export default function ConfiguracionDrivePage() {
   const elegir = async (f: Folder) => {
     const r = await fetch("/api/drive/folders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: picker, carpeta_id: f.id, carpeta_nombre: f.name }) });
     const d = await r.json();
-    if (d.ok) { setPicker(null); cargar(false); } else setError(d.error || "No se pudo guardar la carpeta");
+    if (d.ok) { setPicker(null); cargar(false); setRefrescarMadre(x => x + 1); } else setError(d.error || "No se pudo guardar la carpeta");
   };
 
   const sincronizar = async () => {
-    const apagadas = est!.automatizaciones.filter(a => ["drive_facturas", "drive_comprobantes"].includes(a.clave) && !a.activa);
+    const apagadas = est!.automatizaciones.filter(a => ["drive_facturas", "drive_comprobantes", "drive_documentos"].includes(a.clave) && !a.activa);
     if (apagadas.length && !confirm(`Las tareas «${apagadas.map(a => NOMBRE_TAREA[a.clave]).join("» y «")}» están APAGADAS (siguen a cargo de n8n).\n\nSi seguís, ContaFlow va a leer, cargar y renombrar archivos del Drive de verdad. ¿Continuar?`)) return;
     setSincronizando(true); setResultado(null); setError("");
     try {
@@ -138,7 +141,7 @@ export default function ConfiguracionDrivePage() {
   const luzDrive: Luz = probando && d.ok === undefined ? "gris" : !d.conectado ? "rojo" : d.modo_prueba ? "ambar" : d.ok === false ? "rojo" : !d.escritura ? "ambar" : d.ok ? "verde" : "gris";
   const luzClaude: Luz = probando && c.ok === undefined ? "gris" : !c.clave_cargada ? "rojo" : c.ok === false ? "rojo" : c.ok ? "verde" : "gris";
   const luzTarea: Luz = !t.existe ? "rojo" : t.estado === "Disabled" ? "rojo" : "verde";
-  const luzCarpeta: Luz = est.raiz_proveedores.id ? "verde" : "rojo";
+  const luzCarpeta: Luz = est.aviso_anio ? "rojo" : (est.madre.id || est.raiz_proveedores.id) ? (est.madre.id ? "verde" : "ambar") : "rojo";
 
   return (
     <AppLayout>
@@ -161,28 +164,15 @@ export default function ConfiguracionDrivePage() {
             detalle={!c.clave_cargada ? "No hay clave. Hay que cargar una nueva en el archivo .env.local (línea ANTHROPIC_API_KEY) y reiniciar ContaFlow. No se carga desde acá ni se manda por chat." : c.ok === false ? `${c.error} Cargá una nueva en .env.local (ANTHROPIC_API_KEY) y reiniciá ContaFlow.` : c.ok === undefined ? "Comprobando…" : `Clave válida. Modelo en uso: ${c.modelo}.`} />
           <Semaforo luz={luzTarea} titulo="Tarea programada de las 00:00 (Programador de tareas de Windows)"
             detalle={!t.existe ? <>No está instalada en esta PC. Se instala con <code>scripts\instalar-tarea-programada.ps1</code> (ver docs/conexion-google-drive.md). Mientras tanto la sincronización corre sola al abrir ContaFlow.</> : t.estado === "Disabled" ? "Está desactivada en Windows." : <>Instalada. Próxima ejecución: {fmtFecha(t.proxima)}. Última: {t.ultima ? fmtFecha(t.ultima) : "todavía no corrió"}. Si la PC está apagada a las 00:00, corre al prenderla o al abrir ContaFlow.</>} />
-          <Semaforo luz={luzCarpeta} titulo="Carpeta raíz de proveedores"
-            detalle={est.raiz_proveedores.id ? <>Configurada: <b>{est.raiz_proveedores.nombre || est.raiz_proveedores.id}</b>. Se leen todas sus subcarpetas (una por proveedor).</> : "Falta elegirla (abajo, en «Carpetas»)."} />
+          <Semaforo luz={luzCarpeta} titulo="Carpeta madre y carpeta del año"
+            detalle={est.aviso_anio ? <b>{est.aviso_anio}: se sigue con la del año anterior hasta que la crees.</b> : est.madre.id ? <>Configurada: <b>{est.madre.nombre || est.madre.id}</b>. ContaFlow encuentra solo la carpeta del año.</> : est.raiz_proveedores.id ? "Todavía se usan las carpetas viejas: confirmá la carpeta madre (abajo)." : "Falta elegir la carpeta madre (abajo)."} />
         </section>
 
-        {/* ── Carpetas ── */}
-        <section style={card} aria-labelledby="carp-h">
-          <h2 id="carp-h" style={h2}>Carpetas</h2>
-          <p style={sub}>Se eligen acá; no están escritas en el código. El Drive tiene que estar conectado.</p>
-          {([["proveedores", "Raíz de proveedores", "Cada proveedor sube sus facturas a su propia subcarpeta. Se leen PDF, JPG y PNG.", est.raiz_proveedores], ["comprobantes", "Raíz de comprobantes", "Contiene una carpeta por mes (ENERO, FEBRERO…) con los comprobantes de pago, las OP y los certificados.", est.raiz_comprobantes]] as const).map(([tipo, titulo, desc, v]) => (
-            <div key={tipo} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 0", borderTop: "0.5px solid var(--color-border)" }}>
-              <FolderOpen size={18} color="var(--color-primary-text)" />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600 }}>{titulo}: <span style={{ fontWeight: 400 }}>{v.id ? (v.nombre || v.id) : "sin elegir"}</span></div>
-                <div style={{ fontSize: 12.5, color: "var(--color-text-secondary)" }}>{desc}</div>
-              </div>
-              {isAdmin && <button style={btn} onClick={() => abrirPicker(tipo)} disabled={!d.conectado}>{v.id ? "Cambiar" : "Elegir carpeta"}</button>}
-            </div>
-          ))}
-          <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--color-text-secondary)" }}>
-            Prefijo de «ya cargada»: <b>«{est.prefijo}»</b> (n8n usa «CXP - »; ContaFlow saltea los archivos que empiecen con <b>CXP -</b> o <b>CXP-</b>).
-          </div>
-        </section>
+        {/* ── Carpeta madre ── */}
+        <CarpetaMadre isAdmin={isAdmin} conectado={d.conectado} onElegir={() => abrirPicker("madre")} refrescar={refrescarMadre} onError={setError} />
+        <div style={{ fontSize: 12.5, color: "var(--color-text-secondary)", marginTop: -6 }}>
+          Prefijo de «ya cargada»: <b>«{est.prefijo}»</b> (n8n usa «CXP - »; ContaFlow saltea los archivos que empiecen con <b>CXP -</b> o <b>CXP-</b>).
+        </div>
 
         {/* ── Sincronizar ahora ── */}
         <section style={card} aria-labelledby="sync-h">
@@ -195,6 +185,7 @@ export default function ConfiguracionDrivePage() {
             <div style={{ marginTop: 14, fontSize: 13, display: "flex", flexDirection: "column", gap: 6 }}>
               {resultado.facturas && <div><b>Facturas:</b> {resultado.facturas.resumen}</div>}
               {resultado.comprobantes && <div><b>Comprobantes de pago:</b> {resultado.comprobantes.resumen}</div>}
+              {resultado.documentos && <div><b>Ventas, impuestos y legal:</b> {resultado.documentos.resumen}</div>}
             </div>
           )}
         </section>
@@ -219,7 +210,7 @@ export default function ConfiguracionDrivePage() {
                   {a.descripcion} · Reemplaza el flujo de n8n «{a.n8n_flujo}». Última corrida: {fmtFecha(a.ultima_corrida)}
                 </div>
               </div>
-              {a.clave !== "drive_facturas" && (
+              {a.clave === "drive_comprobantes" && (
                 <select value={a.modo} disabled={!isAdmin} onChange={e => cambiar({ clave: a.clave, modo: e.target.value })} aria-label={`Modo del mail de ${a.nombre}`}
                   style={{ padding: "6px 8px", borderRadius: 8, border: "0.5px solid var(--color-border-strong)", background: "var(--color-card)", color: "var(--color-text)", fontSize: 12.5 }}>
                   <option value="borrador">Mail en borrador</option>
@@ -282,7 +273,7 @@ export default function ConfiguracionDrivePage() {
         <div role="dialog" aria-modal="true" aria-label="Elegir carpeta" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>
           <div style={{ ...card, width: 520, maxHeight: "80vh", display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h2 style={h2}>Elegir {picker === "proveedores" ? "la raíz de proveedores" : "la raíz de comprobantes"}</h2>
+              <h2 style={h2}>Elegir la carpeta madre de la empresa</h2>
               <button style={{ ...btn, padding: "3px 8px" }} onClick={() => setPicker(null)} aria-label="Cerrar"><X size={14} /></button>
             </div>
             <div style={{ fontSize: 12.5, color: "var(--color-text-secondary)", marginBottom: 8 }}>{["Mi unidad", ...pila.map(p => p.name)].join(" › ")}</div>

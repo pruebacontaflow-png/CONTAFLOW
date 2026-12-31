@@ -21,6 +21,10 @@ Ver `docs/checklist-20-12.md` ítem 29 (puntos 1 a 20 de la reunión, con el est
 
 Pendiente de la etapa 11 (ver las decisiones en `docs/decisiones-pendientes.md`, secciones 17 y 18): reconectar el Drive con permiso de escritura y cargar una clave de Claude válida; cargar del paquete del 29/12 las 23 facturas recibidas nuevas, la NC de Ali Néstor, los pagos de impuestos del 29/12 y los lotes de enero; que Ro defina el centro de las 452 facturas «A revisar»; confirmar con Mari si «VB» y «MatchMedia» de su planilla son VISIT BUE y MACHMEDIA. Resueltos el 30/12: proyección 2027 de Mari, centros de costo, acuerdos Miniguías y banco de cada proveedor.
 
+## Drive: una sola carpeta madre (31/12/2026)
+
+Ver `docs/checklist-20-12.md` («Drive: carpeta madre y detección del año») y `docs/conexion-google-drive.md` sección 4. En Configuración se conecta **una sola carpeta madre por empresa**; ContaFlow detecta solo la carpeta del año (en enero también la del año anterior; si falta avisa en el Inicio y sigue con la anterior) y reconoce cada subcarpeta por su nombre (facturas, pagos, ventas, impuestos, legal), con corrección a mano por año. Ventas se vincula solo por número de factura; impuestos y legal esperan confirmación en Bandeja → Documentos del Drive. Solo se procesan archivos nuevos o modificados. Código: `src/lib/drive-madre.ts`, `src/lib/drive-documentos.ts`; prueba: `scripts/etapa11/test-carpeta-madre.mjs`.
+
 ## Etapa 11 (29/12/2026) — ContaFlow se alimenta solo desde el Drive
 
 Ver `docs/checklist-20-12.md` ítem 28, `docs/n8n-a-contaflow.md` y `docs/como-se-alimenta-contaflow.md`. Corrida diaria 00:00 (facturas y comprobantes), Bandeja de revisión, "Mails a enviar" para n8n, reglas del lote de Ro. Todo arranca apagado; falta reconectar Drive con escritura y la clave de Claude.

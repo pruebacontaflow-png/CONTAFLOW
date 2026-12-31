@@ -38,13 +38,16 @@ export async function GET(req: NextRequest) {
   if (probar) Object.assign(claude, await probarClaude());
 
   const tarea = await tareaProgramada();
-  const [automatizaciones, corridas, raizProv, raizComp] = await Promise.all([
+  const [automatizaciones, corridas, raizProv, raizComp, madreId, madreNombre, detectada, avisoAnio] = await Promise.all([
     db.all(`SELECT a.*, (SELECT MAX(inicio) FROM corridas_automaticas c WHERE c.clave=a.clave AND c.estado IN ('ok','parcial')) AS ultima_corrida FROM automatizaciones a ORDER BY rowid`),
     db.all(`SELECT id, clave, inicio, fin, disparo, iniciado_por, estado, archivos, cargadas, a_bandeja, duplicados, ignorados, errores, resumen FROM corridas_automaticas ORDER BY id DESC LIMIT 30`),
-    param("drive_raiz_proveedores_id"), param("drive_raiz_comprobantes_id"),
+    param("drive_raiz_proveedores_id"), param("drive_raiz_comprobantes_id"), param("drive_madre_id"), param("drive_madre_nombre"),
+    param("drive_estructura_detectada"), param("drive_aviso_anio"),
   ]);
+  let estructura: any = null; try { estructura = detectada ? JSON.parse(detectada) : null; } catch { estructura = null; }
   return NextResponse.json({
     drive, claude, tarea_programada: { ...tarea, nombre: NOMBRE_TAREA },
+    madre: { id: madreId, nombre: madreNombre }, estructura_detectada: estructura, aviso_anio: avisoAnio,
     raiz_proveedores: { id: raizProv, nombre: await param("drive_raiz_proveedores_nombre") },
     raiz_comprobantes: { id: raizComp, nombre: await param("drive_raiz_comprobantes_nombre") },
     prefijo: await param("drive_prefijo_cargado", "CXP - "), confianza_minima: await param("claude_confianza_minima", "0.85"),

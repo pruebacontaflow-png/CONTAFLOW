@@ -13,6 +13,7 @@ import db from "@/lib/db";
 import { getBackend, tokenPermiteEscribir, type DriveBackend, type DriveItem } from "@/lib/drive-service";
 import { leerComprobante, normalizarComprobante, ClaudeNoDisponibleError, probarClaude, type LecturaComprobante } from "@/lib/drive-extractor";
 import { abrirCorrida, cerrarCorrida, estaActiva, param, ahoraAR } from "@/lib/automatizaciones";
+import { detectarEstructura, subcarpetasDe, hoyDrive } from "@/lib/drive-madre";
 import { encolarMail, htmlAvisoPago } from "@/lib/mails";
 import { registrarPago } from "@/lib/ordenes-pago";
 import { checkPeriodoCerrado } from "@/lib/periodos";
@@ -135,10 +136,14 @@ export async function correrComprobantesDrive(opts: { disparo: string; usuario: 
   const vacio = (resumen: string, extra: Partial<ResultadoCorrida> = {}): ResultadoCorrida => ({ ok: false, resumen, archivos: 0, cargadas: 0, a_bandeja: 0, duplicados: 0, ignorados: 0, errores: 0, detalle: [], ...extra });
   if (!opts.forzar && !(await estaActiva("drive_comprobantes"))) return vacio("La tarea «Comprobantes de pago desde el Drive» está apagada.", { omitida: true });
   if (!opts.loteId && !(await lotesEsperandoComprobantes()).length) return vacio("Ningún lote ejecutado está esperando comprobantes: no hay nada que buscar.", { omitida: true });
-  const raizId = await param("drive_raiz_comprobantes_id");
-  if (!raizId) return vacio("Falta elegir la carpeta raíz de comprobantes en Configuración → Google Drive.");
   let b: DriveBackend;
   try { b = await getBackend(); } catch (e: any) { return vacio(String(e.message || e)); }
+  let raicesPagos: { anio: number; id: string; nombre: string }[];
+  try {
+    const est = await detectarEstructura(b, { guardar: true });
+    raicesPagos = subcarpetasDe(est, "pagos");
+    if (!raicesPagos.length) return vacio(est.modo === "" ? "Falta elegir la carpeta madre de la empresa en Configuración → Google Drive." : (est.avisos.filter(a => !a.startsWith("Todavía")).join(" ") || "No se encontró la carpeta de pagos a proveedores."));
+  } catch (e: any) { return vacio("No se pudo leer la estructura del Drive: " + String(e?.message || e).slice(0, 200)); }
 
   const corridaId = await abrirCorrida("drive_comprobantes", opts.disparo, opts.usuario);
   const detalle: ItemDetalle[] = [];
@@ -152,9 +157,11 @@ export async function correrComprobantesDrive(opts: { disparo: string; usuario: 
     const puedeEscribir = b.tipo === "local" || (await tokenPermiteEscribir());
     let nombresFijos: Record<string, string> = {};
     try { nombresFijos = JSON.parse(await param("comprobantes_nombres_fijos", "{}")); } catch { nombresFijos = {}; }
-    const hoy = ahoraAR();
+    const hoy = await hoyDrive();
     const mesesBuscar = [MESES[hoy.mes - 1], MESES[(hoy.mes + 10) % 12]];
-    const carpetasMes = (await b.listarCarpetas(raizId)).filter(c => mesesBuscar.some(m => norm(c.name).includes(m)));
+    // En cada carpeta de pagos (la del año en curso y, en enero, la del año anterior) se miran el mes actual y el anterior
+    const carpetasMes: DriveItem[] = [];
+    for (const r of raicesPagos) carpetasMes.push(...(await b.listarCarpetas(r.id)).filter(c => mesesBuscar.some(m => norm(c.name).includes(m))));
     let claudeProbado = b.tipo === "local";
 
     for (const mes of carpetasMes) {

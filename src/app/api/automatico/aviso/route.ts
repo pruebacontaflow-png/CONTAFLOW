@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import db from "@/lib/db";
+import { param } from "@/lib/automatizaciones";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -19,7 +20,9 @@ export async function GET() {
   const sinRevisar = await db.all(
     `SELECT fr.id, fr.tipo_comprobante, fr.punto_venta, fr.numero, fr.fecha_emision, fr.importe_total, fr.pdf_path, p.razon_social AS proveedor
      FROM facturas_recibidas fr LEFT JOIN proveedores p ON p.id=fr.proveedor_id WHERE fr.revision_auto='sin_revisar' ORDER BY fr.id DESC LIMIT 50`);
-  return NextResponse.json({ corridas: rows, bandeja: Number(bandeja?.n || 0), comprobantes_sin_vincular: Number(compr?.n || 0), sin_revisar: sinRevisar });
+  const avisoAnio = await param("drive_aviso_anio");
+  const docs = await db.get(`SELECT COUNT(*) AS n FROM drive_documentos WHERE estado='pendiente'`);
+  return NextResponse.json({ avisos_drive: avisoAnio ? [avisoAnio] : [], documentos_drive: Number(docs?.n || 0), corridas: rows, bandeja: Number(bandeja?.n || 0), comprobantes_sin_vincular: Number(compr?.n || 0), sin_revisar: sinRevisar });
 }
 
 export async function POST(req: NextRequest) {

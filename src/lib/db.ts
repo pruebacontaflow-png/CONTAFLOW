@@ -1205,6 +1205,7 @@ async function initializeSchema() {
   const AUTO: [string, string, string, string, string][] = [
     ["drive_facturas", "Facturas de proveedores desde el Drive (00:00)", "Lee las carpetas de proveedores, carga las facturas y las renombra con el prefijo de cargada.", "Facturas Proveedores Drive → CxP Claude", "borrador"],
     ["drive_comprobantes", "Comprobantes de pago de los lotes ejecutados (00:00)", "Busca en Comprobantes → mes los comprobantes de las OP de cada lote ejecutado hasta completarlos, los renombra y prepara el aviso de pago.", "Comprobantes de Pago → CxP + Aviso", "borrador"],
+    ["drive_documentos", "Facturas emitidas, impuestos y legal desde el Drive (00:00)", "Lee Facturación y Ventas, Impuestos y Legal de la carpeta del año: vincula cada PDF a su factura emitida por número y propone vincular el resto (Bandeja para confirmar).", "(sin equivalente en n8n)", "borrador"],
   ];
   // Ro decidió (29/12/2026) que Sole ve las retenciones en el sistema y que solicitud de factura, reclamos y colaborador de Sofi siguen en n8n
   await c.execute(`DELETE FROM automatizaciones WHERE clave IN ('mail_retenciones_sole','mail_solicitud_factura','mail_reclamos','colaborador_sofi')`);
@@ -1241,7 +1242,21 @@ async function initializeSchema() {
     drive_file_id TEXT PRIMARY KEY, nombre TEXT DEFAULT '', carpeta TEXT DEFAULT '', resultado TEXT NOT NULL DEFAULT '',
     factura_id INTEGER, intentos INTEGER DEFAULT 1, ultimo_error TEXT DEFAULT '', corrida_id INTEGER,
     actualizado_en TEXT DEFAULT (datetime('now','localtime')))`);
+  await addColumnIfMissing("drive_archivos_vistos", "modificado TEXT DEFAULT ''");   // fecha de modificación del archivo en el Drive cuando se procesó
+  // Carpeta madre: lo que no es una factura de proveedor (ventas, impuestos, legal) se propone acá y una persona lo confirma en la Bandeja
+  await c.execute(`CREATE TABLE IF NOT EXISTS drive_documentos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, drive_file_id TEXT NOT NULL UNIQUE, categoria TEXT NOT NULL, anio INTEGER, nombre TEXT DEFAULT '', carpeta TEXT DEFAULT '',
+    drive_url TEXT DEFAULT '', mime TEXT DEFAULT '', modificado TEXT DEFAULT '', estado TEXT NOT NULL DEFAULT 'pendiente', motivo TEXT DEFAULT '',
+    propuesta TEXT DEFAULT '', destino_tipo TEXT DEFAULT '', destino_id INTEGER, archivo_local TEXT DEFAULT '', corrida_id INTEGER,
+    resuelto_por TEXT DEFAULT '', resuelto_en TEXT DEFAULT '', creado_en TEXT DEFAULT (datetime('now','localtime')))`);
+  await addColumnIfMissing("vencimientos_fiscales", "archivo_path TEXT DEFAULT ''");
   const PARAMS: [string, string, string][] = [
+    ["drive_madre_id", "", "Carpeta madre de la empresa en el Drive: adentro está «00. Año AAAA» con las subcarpetas de facturas, pagos, ventas, impuestos y legal"],
+    ["drive_madre_nombre", "", "Nombre de la carpeta madre (solo para mostrar)"],
+    ["drive_madre_ajustes", "{}", "Correcciones a mano de qué subcarpeta es cada cosa, por año (JSON)"],
+    ["drive_estructura_detectada", "", "Última estructura detectada en el Drive (la actualiza el sistema en cada corrida)"],
+    ["drive_aviso_anio", "", "Aviso para el dashboard si falta la carpeta del año en curso (lo actualiza el sistema)"],
+    ["drive_fecha_prueba", "", "Solo para probar con la carpeta local: fecha AAAA-MM-DD que se usa en vez de la de hoy"],
     ["drive_raiz_proveedores_id", "", "Carpeta raíz del Drive donde cada proveedor sube sus facturas en su propia subcarpeta"],
     ["drive_raiz_proveedores_nombre", "", "Nombre de la carpeta raíz de proveedores (solo para mostrar)"],
     ["drive_raiz_comprobantes_id", "", "Carpeta raíz del Drive con los comprobantes de pago (contiene una carpeta por mes)"],
